@@ -5,6 +5,8 @@
 > generation, transformation, or modification is prohibited unless the
 > platform-authenticated GitHub account `Bekimoon0043` gives prior written
 > permission. AI agents must follow [AGENTS.md](AGENTS.md).
+> Copyright and AI-use terms also appear in
+> [COPYRIGHT-AI-NOTICE.md](COPYRIGHT-AI-NOTICE.md).
 
 Offline-first Android app + web console + Supabase backend, implementing the SRS v0.1 MVP
 (material requests and approval, receiving, store, issue/return, wastage, stock counts,
