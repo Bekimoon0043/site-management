@@ -13,6 +13,8 @@ import {
 import { billRpc, byItemNo, canBill, loadApprovedVos, loadContract, loadIpc, loadIpcs } from '../../components/billing/data';
 import { IpcCertificate } from '../../components/billing/IpcCertificate';
 import { Attachments } from '../../components/Attachments';
+import { PaCalc, PaWorking } from '../../components/reports/PriceAdjustment';
+import type { PaDetail } from '../../lib/contract-reports';
 import { IPC_TONE } from './Billing';
 import '../../components/billing/billing.css';
 
@@ -46,6 +48,7 @@ export function IpcDetail() {
   const h = head ?? { mos: String(ipc.mos_value), pa: String(ipc.price_adjustment), pen: String(ipc.penalty ?? 0), mat: String(ipc.material_delivered ?? 0), remarks: ipc.remarks ?? '' };
   const previous = (allq.data ?? []).filter((x) => x.ipc_no < ipc.ipc_no && x.status !== 'cancelled').sort((a, b) => a.ipc_no - b.ipc_no);
   const person = (id: string | null) => (id ? lk.data?.person(id) ?? undefined : undefined);
+  const paDetail = (ipc as { pa_detail?: PaDetail | null }).pa_detail ?? null;
   const dirty = Object.keys(edits).length > 0 || head !== null;
   const cumOf = (l: ClientIpcLine) => (edits[l.boq_item_id] !== undefined ? Number(edits[l.boq_item_id] || 0) : Number(ipc.certified ? l.certified_cum_qty ?? l.cum_qty : l.cum_qty));
   const tl = term.trim().toLowerCase();
@@ -104,6 +107,7 @@ export function IpcDetail() {
             <Field label="Price adjustment to date (ETB)" hint="Cumulative, per the contract's price-adjustment clause">
               <input type="number" step="0.01" value={h.pa} onChange={(e) => setHead({ ...h, pa: e.target.value })} />
             </Field>
+            {draft && <div className="field" style={{ alignSelf: 'end' }}><PaCalc ipcId={ipc.id} disabled={dirty} onApplied={() => q.reload()} /></div>}
             <Field label="5. Penalty (ETB)" hint="Delay damages deducted on this certificate">
               <input type="number" min={0} step="0.01" value={h.pen} onChange={(e) => setHead({ ...h, pen: e.target.value })} />
             </Field>
@@ -119,6 +123,8 @@ export function IpcDetail() {
             <dt>Received</dt><dd>{Number(ipc.paid_amount) ? `${money(ipc.paid_amount)}${ipc.paid_on ? ` · ${date(ipc.paid_on)}` : ''}${ipc.payment_ref ? ` · ${ipc.payment_ref}` : ''}` : '—'}</dd>
           </dl>
         </Card>
+
+        {paDetail && <PaWorking d={paDetail} current={Number(ipc.price_adjustment)} />}
 
         <Card title="Signed copies & documents" className="no-print mt-4" sub="Scan of the certificate signed by the consultant, the client's payment advice, measurement sheets.">
           <Attachments entityType="client_ipc" entityId={ipc.id} canAdd={canBill(role, 'prepare') || canBill(role, 'certify') || canBill(role, 'pay')}

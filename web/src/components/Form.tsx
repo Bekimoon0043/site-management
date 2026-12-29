@@ -1,5 +1,13 @@
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { isValidElement, useEffect, useId, useState, type ReactNode } from 'react';
 import { CircleAlert, Search, X } from 'lucide-react';
+import { ethiopianLabel } from '../lib/calendar';
+
+/** Ethiopian read-back of a native date input's value, for users who chose the Ethiopian calendar. */
+function ethiopianHint(children: ReactNode): string | null {
+  if (!isValidElement(children)) return null;
+  const p = children.props as { type?: string; value?: unknown };
+  return p.type === 'date' && typeof p.value === 'string' && p.value ? ethiopianLabel(p.value) : null;
+}
 
 /**
  * Labelled form control. Label above (12/500), hint/error below, "*" when required.
@@ -10,10 +18,12 @@ export function Field({ label, children, hint, error, wide, required, check }: {
   /** Checkbox layout: control left, label right. */
   check?: boolean;
 }) {
+  const eth = ethiopianHint(children);
   return (
     <label className={`field${wide ? ' wide' : ''}${check ? ' check' : ''}`}>
       <span>{label}{required && <span className="req" aria-hidden>*</span>}</span>
       {children}
+      {eth && <small className="hint eth-date" lang="am">{eth}</small>}
       {error ? <small className="err"><CircleAlert size={12} aria-hidden />{error}</small> : hint && <small className="hint">{hint}</small>}
     </label>
   );

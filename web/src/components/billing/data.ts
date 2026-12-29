@@ -6,12 +6,17 @@ import type {
 } from '../../lib/contract-billing';
 import type { AppRole } from '../../lib/contract';
 import { BILLING_ROLES } from '../../lib/contract-billing';
+import { withStepUp } from '../Mfa';
 
 type DistOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
 export async function billRpc<N extends keyof RpcMapBilling>(name: N, payload: DistOmit<RpcMapBilling[N], 'op_id'>): Promise<Record<string, unknown>> {
-  const { data, error } = await supabase.rpc(name, { p: { op_id: crypto.randomUUID(), ...payload } });
-  if (error) throw new Error(error.message);
+  // Approving / paying may ask for the authenticator code first (two-factor step-up), then retries.
+  const data = await withStepUp(async () => {
+    const { data: d, error } = await supabase.rpc(name, { p: { op_id: crypto.randomUUID(), ...payload } });
+    if (error) throw new Error(error.message);
+    return d;
+  });
   invalidateAfterWrite();
   return (data ?? {}) as Record<string, unknown>;
 }

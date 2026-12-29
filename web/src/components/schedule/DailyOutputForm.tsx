@@ -132,7 +132,7 @@ export function DailyOutputForm({ taskId, date, blockId = null, onDone, title = 
             );
           })}
         </div>
-      ) : <Banner tone="warn">No BoQ items are linked to this activity yet. Ask the office engineer to create the BoQ (Planning › Import BoQ) or link it.</Banner>)}
+      ) : <Banner tone="warn">No BoQ items are linked to this activity yet. Ask the office engineer to create the BoQ (Schedule › ⋯ › Import BoQ) or link it.</Banner>)}
 
       {m === 'steps' && detail.steps.map((s) => (
         <div key={s.id} className="daily-out-row">

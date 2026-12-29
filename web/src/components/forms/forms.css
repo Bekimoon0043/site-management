@@ -1,0 +1,42 @@
+/* Site forms: builder, fill, answers sheet. Tokens only. */
+@layer pages {
+  .form-section { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--sp-3) var(--sp-4); margin: 0; }
+  .form-section > legend { font-weight: var(--fw-semibold); padding: 0 var(--sp-2); }
+  .seg-choice { display: inline-flex; border: 1px solid var(--border-strong); border-radius: var(--radius); overflow: hidden; }
+  .seg-choice button { border: 0; border-radius: 0; min-width: 64px; min-height: 40px; background: var(--surface); }
+  .seg-choice button + button { border-left: 1px solid var(--border-strong); }
+  .seg-choice button.on { background: var(--primary-soft); color: var(--primary-on); font-weight: var(--fw-semibold); box-shadow: inset 0 0 0 2px var(--primary); }
+  .seg-choice button.on.fail { background: var(--danger-soft); color: var(--danger-on); box-shadow: inset 0 0 0 2px var(--danger); }
+  .seg-choice button.on.pass { background: var(--success-soft); color: var(--success-on); box-shadow: inset 0 0 0 2px var(--success); }
+  .sig-input { display: flex; align-items: flex-end; gap: var(--sp-2); flex-wrap: wrap; }
+  .sig-input svg { width: 100%; max-width: 420px; aspect-ratio: 320 / 140; border: 1px dashed var(--border-strong); border-radius: var(--radius);
+    background: var(--surface); touch-action: none; cursor: crosshair; }
+  .sig-base { stroke: var(--border); stroke-width: 1; }
+  .sig-ink { stroke: var(--text); stroke-width: 2.2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .sig-view { width: 200px; height: auto; display: block; }
+  .form-answers { display: flex; flex-direction: column; gap: var(--sp-3); }
+  .form-answers-table { width: 100%; border-collapse: collapse; }
+  .form-answers-table caption { text-align: left; font-weight: var(--fw-semibold); padding: var(--sp-2) 0; }
+  .form-answers-table th, .form-answers-table td { border: 1px solid var(--border); padding: 6px 8px; height: auto; vertical-align: top; text-align: left;
+    position: static; background: none; font-weight: 400; white-space: normal; }
+  .form-answers-table th { width: 45%; color: var(--text-muted); }
+  .form-answers-table tr.fail td { color: var(--danger); font-weight: var(--fw-semibold); }
+  .fb-field { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) auto; gap: var(--sp-2); align-items: end;
+    padding: var(--sp-2); border: 1px solid var(--border); border-radius: var(--radius); }
+  .fb-field .fb-extra { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: end; }
+  .fb-tools { display: flex; gap: 4px; }
+  .fb-split { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--sp-4); align-items: start; }
+  @media (max-width: 1100px) { .fb-split { grid-template-columns: 1fr; } }
+  .form-sheet-head { display: flex; align-items: center; gap: var(--sp-4); border-bottom: 2px solid var(--text); padding-bottom: var(--sp-2); margin-bottom: var(--sp-3); }
+  .form-sheet-head img { max-height: 56px; max-width: 180px; }
+  .form-sheet-head .t { flex: 1; text-align: center; }
+  .form-sheet-head h2 { margin: 0; text-transform: uppercase; letter-spacing: .03em; font-size: 1.15rem; }
+  .form-sheet-meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px var(--sp-4); margin-bottom: var(--sp-3); font-size: .9em; }
+  .form-sheet-sign { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--sp-6); margin-top: var(--sp-6); }
+  .form-sheet-sign div { border-top: 1px solid var(--text); padding-top: 4px; font-size: .9em; }
+}
+@media print {
+  .form-answers-table th, .form-answers-table td { border-color: #666 !important; }
+  .form-answers-table { break-inside: auto; }
+  .form-answers-table tr { break-inside: avoid; }
+}

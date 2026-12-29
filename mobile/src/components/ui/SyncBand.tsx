@@ -129,6 +129,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   pillHit: { minWidth: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   pill: { height: 32, minWidth: 32, paddingHorizontal: 8, borderRadius: radius.pill, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
-  band: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[4] },
-  last: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, alignSelf: 'center' },
+  band: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[4] },
+  last: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 48, alignSelf: 'center' },
 });

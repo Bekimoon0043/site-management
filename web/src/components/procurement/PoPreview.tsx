@@ -5,7 +5,7 @@ import { useAuth } from '../../lib/auth';
 import { useAsync, type Lookups } from '../../lib/hooks';
 import type { PoQueueRow } from '../../lib/approvals';
 import { loadPoDetail, procRpc } from '../../lib/procurement';
-import { date, dateTime, hoursSince, money, num } from '../../lib/format';
+import { date, dateTime, hoursSince, money, num, waited } from '../../lib/format';
 import { Badge, Banner, DataTable, ErrorBanner, Loading, useBusy } from '../ui';
 import { PoBadge } from './badges';
 
@@ -36,7 +36,7 @@ export function PoPreview({ row, L, onDone, onActions }: Props) {
       <div className="inbox-preview-body">
         <div className="inbox-preview-head">
           <h2><Link to={`/procurement/po/${row.id}?from=approvals`}>{row.number} <ExternalLink size={14} aria-hidden /></Link><PoBadge status={row.status} />{row.revision > 0 && <Badge tone="neutral" label={`Rev ${row.revision}`} icon={null} />}</h2>
-          <div className="meta">{row.suppliers?.name ?? '?'} · deliver to {L.store(row.delivery_store_id)} · ordered {date(row.order_date)}{row.expected_date ? ` · expected ${date(row.expected_date)}` : ''} · by {L.person(row.created_by)} · <span className={waiting > 48 ? 'danger-text' : ''}>waiting {num(waiting, 0)} h</span></div>
+          <div className="meta">{row.suppliers?.name ?? '?'} · deliver to {L.store(row.delivery_store_id)} · ordered {date(row.order_date)}{row.expected_date ? ` · expected ${date(row.expected_date)}` : ''} · by {L.person(row.created_by)} · <span className={waiting > 48 ? 'danger-text' : ''}>waiting {waited(waiting)}</span></div>
         </div>
         <ErrorBanner error={q.error ?? error} />
         {amended && <Banner tone="attention">Amended after approval (revision {row.revision}) — the value increased. It can be approved, or cancelled/amended again from the PO page.</Banner>}

@@ -15,8 +15,9 @@ import {
 import { billRpc, canBill, loadBoqRated, loadContract, loadIpcs, loadVariations, totalsOf } from '../../components/billing/data';
 import { todayStr } from '../../components/schedule/data';
 import { Attachments } from '../../components/Attachments';
+import { PaFormulaCard, PriceIndices } from '../../components/reports/PriceAdjustment';
 
-const TABS = ['ipcs', 'variations', 'terms'] as const;
+const TABS = ['ipcs', 'variations', 'terms', 'indices'] as const;
 export const IPC_TONE: Record<IpcStatus, Tone> = {
   draft: 'neutral', prepared: 'warning', checked: 'warning', submitted: 'info', certified: 'primary', paid: 'success', cancelled: 'neutral',
 };
@@ -32,11 +33,13 @@ export function Billing() {
   }
   return (
     <Page title="Client billing" subtitle="Payment certificates to the client from verified progress, variations and the contract's payment terms">
-      <Tabs value={tab} onChange={setTab} tabs={[{ key: 'ipcs', label: 'Payment certificates' }, { key: 'variations', label: 'Variations' }, { key: 'terms', label: 'Contract terms' }]} />
+      <Tabs value={tab} onChange={setTab} tabs={[{ key: 'ipcs', label: 'Payment certificates' }, { key: 'variations', label: 'Variations' }, { key: 'terms', label: 'Contract terms' },
+        { key: 'indices', label: 'Price indices' }]} />
       <div className="mt-3">
         <ErrorBanner error={cq.error} onRetry={cq.reload} />
-        {cq.data === undefined ? <Loading lines={5} />
-          : tab === 'terms' ? <Terms projectId={projectId} c={cq.data} />
+        {tab === 'indices' ? <PriceIndices />
+          : cq.data === undefined ? <Loading lines={5} />
+          : tab === 'terms' ? <div className="stack"><Terms projectId={projectId} c={cq.data} /><PaFormulaCard projectId={projectId} /></div>
           : tab === 'variations' ? <Variations projectId={projectId} />
           : <Ipcs projectId={projectId} contract={cq.data} onTerms={() => setTab('terms')} />}
       </div>

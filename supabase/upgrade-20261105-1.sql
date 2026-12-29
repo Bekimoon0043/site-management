@@ -3820,4 +3820,503 @@ grant execute on function public.cash_flow_forecast(uuid, int), public.cash_flow
   public.tax_report(uuid, date), public.user_pending_items(uuid) to authenticated;
 
 
+-- >>>>>>>>>>>>>>>>>>>> 20261106000000_client_role.sql
+
+-- Client / owner representative: a read-only external portal role.
+-- Keep this migration enum-only: PostgreSQL cannot use a newly-added enum
+-- value until the transaction that adds it has committed.
+alter type public.app_role add value if not exists 'client';
+
+
+-- >>>>>>>>>>>>>>>>>>>> 20261106000001_client_portal.sql
+
+-- =============================================================================
+-- Read-only client portal
+--
+-- Client accounts are project members so the normal project picker works, but
+-- they must not inherit the broad internal visibility of ordinary members.
+-- Restrictive policies below deny every base table by default and expose only:
+--   * the client's own profile;
+--   * projects assigned to the client;
+--   * company identity from app_settings.
+-- All project progress is published through narrow, owner-filtered views.
+-- =============================================================================
+
+-- A restrictive policy is ANDed with every existing permissive policy. This
+-- makes the role safe even where older migrations grant all project members
+-- read access.
+do $$
+declare
+  r record;
+  read_expr text;
+begin
+  for r in
+    select c.relname
+    from pg_class c
+    join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public' and c.relkind = 'r' and c.relrowsecurity
+  loop
+    execute format('drop policy if exists client_portal_read_guard on public.%I', r.relname);
+    execute format('drop policy if exists client_portal_insert_guard on public.%I', r.relname);
+    execute format('drop policy if exists client_portal_update_guard on public.%I', r.relname);
+    execute format('drop policy if exists client_portal_delete_guard on public.%I', r.relname);
+
+    read_expr := case r.relname
+      when 'profiles' then '(app.my_role()::text <> ''client'' or id = auth.uid())'
+      when 'projects' then '(app.my_role()::text <> ''client'' or app.is_member(id))'
+      when 'app_settings' then 'true'
+      else '(app.my_role()::text <> ''client'')'
+    end;
+
+    execute format('create policy client_portal_read_guard on public.%I as restrictive for select to authenticated using (%s)', r.relname, read_expr);
+    execute format('create policy client_portal_insert_guard on public.%I as restrictive for insert to authenticated with check (app.my_role()::text <> ''client'')', r.relname);
+    execute format('create policy client_portal_update_guard on public.%I as restrictive for update to authenticated using (app.my_role()::text <> ''client'') with check (app.my_role()::text <> ''client'')', r.relname);
+    execute format('create policy client_portal_delete_guard on public.%I as restrictive for delete to authenticated using (app.my_role()::text <> ''client'')', r.relname);
+  end loop;
+end $$;
+
+-- Safe schedule header. Deliberately omits import metadata, users and costs.
+create or replace view public.v_client_schedules with (security_barrier = true) as
+select s.id, s.project_id, s.code, s.name, s.status, s.planned_start, s.planned_finish,
+       s.status_date, s.fc_finish, s.es_finish
+from public.schedules s
+where app.my_role()::text = 'client' and app.is_member(s.project_id)
+  and s.status <> 'archived';
+
+-- Public programme fields only. task_no is always a dense 1..N sequence for
+-- the current rows of each schedule and is intentionally separate from WBS.
+create or replace view public.v_client_schedule_tasks with (security_barrier = true) as
+select row_number() over (
+         partition by t.schedule_id
+         order by t.sort_order, t.msp_uid, t.id
+       )::int as task_no,
+       t.id, t.project_id, t.schedule_id, t.wbs, t.outline_level, t.parent_id,
+       t.name, t.is_summary, t.is_milestone,
+       t.planned_start, t.planned_finish, t.baseline_start, t.baseline_finish,
+       t.forecast_start, t.forecast_finish, t.actual_start, t.actual_finish,
+       t.duration_days, t.pct_complete, t.is_critical, t.total_float_days
+from public.schedule_tasks t
+where app.my_role()::text = 'client' and app.is_member(t.project_id)
+  and t.deleted_at is null and t.source_state = 'active';
+
+-- Non-financial earned-value/progress measures. BAC, PV, EV, AC, costs and
+-- rates are intentionally absent; clients receive percentage and schedule
+-- performance only.
+create or replace view public.v_client_progress_overview with (security_barrier = true) as
+select s.project_id, s.id as schedule_id, m.*
+from public.schedules s
+cross join lateral app.progress_overview(s.id, s.status_date) m
+where app.my_role()::text = 'client' and app.is_member(s.project_id)
+  and s.status <> 'archived';
+
+-- Element progress aggregated to block/level. No quantities, material usage,
+-- requests, costs, people, remarks or audit data are exposed.
+create or replace view public.v_client_progress_rollup with (security_barrier = true) as
+select e.project_id, e.block_id, b.code as block_code, e.level_id, lv.code as level_code,
+       count(*)::int as elements,
+       count(*) filter (where e.status = 'completed')::int as completed,
+       round(avg(e.progress_pct), 2) as avg_progress_pct,
+       count(*) filter (where e.planned_finish < current_date and e.status <> 'completed')::int as delayed
+from public.elements e
+left join public.blocks b on b.id = e.block_id
+left join public.levels lv on lv.id = e.level_id
+where app.my_role()::text = 'client' and app.is_member(e.project_id)
+  and e.deleted_at is null
+group by e.project_id, e.block_id, b.code, e.level_id, lv.code;
+
+grant select on public.v_client_schedules, public.v_client_schedule_tasks,
+  public.v_client_progress_overview, public.v_client_progress_rollup to authenticated;
+
+comment on view public.v_client_schedule_tasks is
+  'Client-safe schedule rows. task_no is a dense 1..N display identifier; WBS remains the hierarchy identifier.';
+
+
+-- >>>>>>>>>>>>>>>>>>>> 20261106000002_client_dashboard.sql
+
+-- =============================================================================
+-- Client dashboard: plain-language EVM, commercial position and daily updates.
+--
+-- These security-definer views expose deliberately narrow, client-safe fields.
+-- Contractor actual cost (AC), CPI, supplier rates, payroll, labour/equipment
+-- details, draft diaries, internal notes and workflow metadata remain private.
+-- =============================================================================
+
+create or replace view public.v_client_dashboard_evm with (security_barrier = true) as
+select s.project_id, s.id as schedule_id, p.status_date,
+       coalesce(c.contract_sum, 0)::numeric as contract_value,
+       p.pct_planned, p.pct_earned, p.spi, p.spi_status, p.spi_t, p.sv_t_days,
+       p.forecast_finish, p.baseline_finish, p.late_tasks, p.critical_tasks,
+       round(coalesce(c.contract_sum, 0) * coalesce(p.pct_planned, 0) / 100, 2) as planned_value,
+       round(coalesce(c.contract_sum, 0) * coalesce(p.pct_earned, 0) / 100, 2) as earned_value,
+       round(coalesce(c.contract_sum, 0) * (coalesce(p.pct_earned, 0) - coalesce(p.pct_planned, 0)) / 100, 2) as schedule_variance_value,
+       round(coalesce(p.pct_earned, 0) - coalesce(p.pct_planned, 0), 2) as schedule_variance_points
+from public.schedules s
+cross join lateral app.progress_overview(s.id, s.status_date) p
+left join public.client_contracts c on c.project_id = s.project_id
+where p.level = 'project'
+  and app.my_role()::text = 'client' and app.is_member(s.project_id)
+  and s.status <> 'archived';
+
+create or replace view public.v_client_financial_summary with (security_barrier = true) as
+select c.project_id,
+       c.contract_no,
+       greatest(c.contract_sum - coalesce(v.approved_variations, 0), 0)::numeric as original_contract_value,
+       coalesce(v.approved_variations, 0)::numeric as approved_variations,
+       coalesce(v.approved_variation_count, 0)::int as approved_variation_count,
+       c.contract_sum::numeric as current_contract_value,
+       coalesce(cert.certified_to_date, 0)::numeric as certified_to_date,
+       coalesce(pay.total_payable, 0)::numeric as total_payable,
+       coalesce(pay.total_paid, 0)::numeric as total_paid,
+       greatest(coalesce(pay.total_payable, 0) - coalesce(pay.total_paid, 0), 0)::numeric as payment_outstanding,
+       cert.latest_ipc_no, cert.latest_certificate_date
+from public.client_contracts c
+left join lateral (
+  select sum(x.amount) filter (where x.status = 'approved') as approved_variations,
+         count(*) filter (where x.status = 'approved') as approved_variation_count
+  from public.variations x where x.project_id = c.project_id
+) v on true
+left join lateral (
+  select i.ipc_no as latest_ipc_no, coalesce(i.certified_on, i.period_to) as latest_certificate_date,
+         coalesce((coalesce(i.certified, i.claimed) ->> 'value_cum')::numeric,
+                  (coalesce(i.certified, i.claimed) ->> 'gross_cum')::numeric, 0) as certified_to_date
+  from public.client_ipcs i
+  where i.project_id = c.project_id and i.status in ('certified','paid')
+  order by i.ipc_no desc limit 1
+) cert on true
+left join lateral (
+  select sum(coalesce((coalesce(i.certified, i.claimed) ->> 'payable')::numeric,
+                      (coalesce(i.certified, i.claimed) ->> 'total_incl_vat')::numeric, 0)) as total_payable,
+         sum(coalesce(i.paid_amount, 0)) as total_paid
+  from public.client_ipcs i
+  where i.project_id = c.project_id and i.status in ('certified','paid')
+) pay on true
+where app.my_role()::text = 'client' and app.is_member(c.project_id);
+
+create or replace view public.v_client_daily_updates with (security_barrier = true) as
+select d.id, d.project_id, d.number, d.diary_date, b.code as block_code,
+       d.weather_am, d.weather_pm, d.rain_hours, d.temp_min, d.temp_max,
+       d.work_summary, d.status,
+       coalesce(a.activities, 0)::int as activities,
+       coalesce(x.delay_events, 0)::int as delay_events,
+       coalesce(x.hours_lost, 0)::numeric as hours_lost
+from public.site_diaries d
+left join public.blocks b on b.id = d.block_id
+left join lateral (
+  select count(*) as activities from public.diary_activities a
+  where a.diary_id = d.id and a.deleted_at is null
+) a on true
+left join lateral (
+  select count(*) as delay_events, sum(coalesce(x.hours_lost, 0)) as hours_lost
+  from public.diary_delays x where x.diary_id = d.id and x.deleted_at is null
+) x on true
+where d.status in ('submitted','signed')
+  and app.my_role()::text = 'client' and app.is_member(d.project_id);
+
+grant select on public.v_client_dashboard_evm, public.v_client_financial_summary,
+  public.v_client_daily_updates to authenticated;
+
+comment on view public.v_client_dashboard_evm is
+  'Client-safe EVM using contract value and verified physical progress; contractor AC and CPI are intentionally excluded.';
+comment on view public.v_client_daily_updates is
+  'Submitted/signed client daily summary; internal notes, people and equipment details are intentionally excluded.';
+
+
+-- >>>>>>>>>>>>>>>>>>>> 20261106000003_client_insights.sql
+
+-- =============================================================================
+-- Client insights: historical progress, approved photos, milestone recovery,
+-- approved variations, client-safe risks and publication timestamps.
+--
+-- Base tables remain hidden from client accounts by the restrictive policies in
+-- 20261106000001_client_portal.sql. Clients read only the narrow views/functions
+-- below. Publication actions are restricted to office/management roles.
+-- =============================================================================
+
+alter table public.attachments add column if not exists client_visible boolean not null default false;
+alter table public.attachments add column if not exists client_approved_at timestamptz;
+alter table public.attachments add column if not exists client_approved_by uuid references public.profiles (id);
+
+alter table public.risks add column if not exists client_visible boolean not null default false;
+alter table public.risks add column if not exists client_summary text;
+alter table public.risks add column if not exists client_mitigation text;
+alter table public.risks add column if not exists client_approved_at timestamptz;
+alter table public.risks add column if not exists client_approved_by uuid references public.profiles (id);
+
+alter table public.schedule_tasks add column if not exists client_recovery_action text;
+alter table public.schedule_tasks add column if not exists client_recovery_updated_at timestamptz;
+alter table public.schedule_tasks add column if not exists client_recovery_updated_by uuid references public.profiles (id);
+
+alter table public.variations add column if not exists completion_date_impact_days int;
+alter table public.variations add column if not exists revised_completion_date date;
+
+create index if not exists attachments_client_visible_idx
+  on public.attachments (project_id, client_approved_at desc)
+  where client_visible and deleted_at is null;
+create index if not exists risks_client_visible_idx
+  on public.risks (project_id, updated_at desc)
+  where client_visible;
+
+-- Publishing is deliberately separate from ordinary attachment editing so a
+-- photo uploader cannot accidentally expose a file to the external client.
+create or replace function public.set_attachment_client_visibility(p jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare a public.attachments; v_visible boolean := coalesce((p ->> 'visible')::boolean, false);
+begin
+  select * into a from public.attachments where id = (p ->> 'id')::uuid for update;
+  if not found or a.deleted_at is not null then raise exception 'Photo not found'; end if;
+  perform app.require_member(a.project_id);
+  perform app.require_role_txt('coordinator', 'manager', 'admin');
+  if coalesce(a.mime_type, '') not like 'image/%' then raise exception 'Only photos can be published to the client'; end if;
+  if v_visible and nullif(trim(a.caption), '') is null then raise exception 'Add a client-friendly caption before publishing'; end if;
+  update public.attachments set client_visible = v_visible,
+    client_approved_at = case when v_visible then now() else null end,
+    client_approved_by = case when v_visible then auth.uid() else null end,
+    updated_at = now()
+  where id = a.id;
+  return jsonb_build_object('ok', true, 'id', a.id, 'client_visible', v_visible);
+end $$;
+revoke execute on function public.set_attachment_client_visibility(jsonb) from public;
+grant execute on function public.set_attachment_client_visibility(jsonb) to authenticated;
+
+create or replace function public.set_risk_client_visibility(p jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r public.risks; v_visible boolean := coalesce((p ->> 'visible')::boolean, false);
+begin
+  select * into r from public.risks where id = (p ->> 'id')::uuid for update;
+  if not found then raise exception 'Risk not found'; end if;
+  perform app.require_member(r.project_id);
+  perform app.require_role_txt('coordinator', 'manager', 'admin');
+  if v_visible and nullif(trim(p ->> 'summary'), '') is null then
+    raise exception 'Add a client-safe summary before publishing';
+  end if;
+  update public.risks set client_visible = v_visible,
+    client_summary = case when p ? 'summary' then nullif(trim(p ->> 'summary'), '') else client_summary end,
+    client_mitigation = case when p ? 'mitigation' then nullif(trim(p ->> 'mitigation'), '') else client_mitigation end,
+    client_approved_at = case when v_visible then now() else null end,
+    client_approved_by = case when v_visible then auth.uid() else null end
+  where id = r.id;
+  return jsonb_build_object('ok', true, 'id', r.id, 'client_visible', v_visible);
+end $$;
+revoke execute on function public.set_risk_client_visibility(jsonb) from public;
+grant execute on function public.set_risk_client_visibility(jsonb) to authenticated;
+
+create or replace function public.set_client_milestone_update(p jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare t public.schedule_tasks; v_action text := nullif(trim(p ->> 'recovery_action'), '');
+begin
+  select * into t from public.schedule_tasks where id = (p ->> 'task_id')::uuid for update;
+  if not found or t.deleted_at is not null or not t.is_milestone then raise exception 'Milestone not found'; end if;
+  perform app.require_member(t.project_id);
+  perform app.require_role_txt('office_engineer', 'coordinator', 'manager', 'admin');
+  update public.schedule_tasks set client_recovery_action = v_action,
+    client_recovery_updated_at = case when v_action is null then null else now() end,
+    client_recovery_updated_by = case when v_action is null then null else auth.uid() end
+  where id = t.id;
+  return jsonb_build_object('ok', true, 'task_id', t.id, 'published', v_action is not null);
+end $$;
+revoke execute on function public.set_client_milestone_update(jsonb) from public;
+grant execute on function public.set_client_milestone_update(jsonb) to authenticated;
+
+create or replace function public.set_variation_client_impact(p jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v public.variations;
+begin
+  select * into v from public.variations where id = (p ->> 'variation_id')::uuid for update;
+  if not found then raise exception 'Variation not found'; end if;
+  perform app.billing_guard(v.project_id, 'office_engineer', 'coordinator', 'manager', 'admin');
+  update public.variations set
+    completion_date_impact_days = nullif(p ->> 'completion_date_impact_days', '')::int,
+    revised_completion_date = nullif(p ->> 'revised_completion_date', '')::date
+  where id = v.id;
+  return jsonb_build_object('ok', true, 'id', v.id);
+end $$;
+revoke execute on function public.set_variation_client_impact(jsonb) from public;
+grant execute on function public.set_variation_client_impact(jsonb) to authenticated;
+
+-- Signed storage URLs for client photos are allowed only when the attachment
+-- row was explicitly approved. Internal roles retain the existing entity rules.
+create or replace function app.storage_path_visible(p_name text) returns boolean
+language plpgsql stable security definer set search_path = public as $$
+declare f text[] := storage.foldername(p_name); v_project uuid; v_entity text;
+begin
+  begin v_project := f[1]::uuid; exception when others then return false; end;
+  v_entity := coalesce(f[2], '');
+  if app.my_role()::text = 'client' then
+    return exists (
+      select 1 from public.attachments a
+      where a.storage_path = p_name and a.project_id = v_project
+        and a.client_visible and a.deleted_at is null and coalesce(a.mime_type, '') like 'image/%'
+        and app.is_member(a.project_id)
+    );
+  end if;
+  return app.attachment_visible(v_entity, v_project);
+end $$;
+revoke execute on function app.storage_path_visible(text) from public;
+grant execute on function app.storage_path_visible(text) to authenticated;
+
+-- Historical planned vs verified progress. It is calculated at the requested
+-- daily or weekly cut-offs from verified task progress; no cost fields exist in
+-- the return type. Limit prevents an accidental unbounded series.
+create or replace function public.client_progress_history(
+  p_schedule uuid, p_grain text default 'week', p_points int default 26
+) returns table (
+  period_end date, pct_planned numeric, pct_verified numeric, spi numeric,
+  forecast_finish date, verified_through date
+)
+language plpgsql stable security definer set search_path = public as $$
+declare sc public.schedules; v_step interval; v_points int := least(greatest(coalesce(p_points, 26), 2), 366);
+begin
+  select * into sc from public.schedules where id = p_schedule;
+  if not found or app.my_role()::text <> 'client' or not app.is_member(sc.project_id) then return; end if;
+  if p_grain not in ('day', 'week') then raise exception 'Grain must be day or week'; end if;
+  v_step := case p_grain when 'day' then interval '1 day' else interval '7 days' end;
+  return query
+  select g.d::date, o.pct_planned, o.pct_earned, o.spi, o.forecast_finish,
+         least(g.d::date, coalesce(sc.status_date, app.eat_date(now())))
+  from generate_series(
+         coalesce(sc.status_date, app.eat_date(now()))::timestamp - v_step * (v_points - 1),
+         coalesce(sc.status_date, app.eat_date(now()))::timestamp,
+         v_step
+       ) g(d)
+  cross join lateral app.progress_overview(sc.id, g.d::date) o
+  where o.level = 'project'
+  order by g.d;
+end $$;
+revoke execute on function public.client_progress_history(uuid, text, int) from public;
+grant execute on function public.client_progress_history(uuid, text, int) to authenticated;
+
+-- Drop before recreation so this migration remains replay-safe after later
+-- migrations append client-safe metadata columns to these views.
+drop view if exists public.v_client_photos;
+create view public.v_client_photos with (security_barrier = true) as
+select a.id, a.project_id, a.storage_path, a.mime_type, a.caption, a.tag,
+       a.block_id, b.code as block_code, a.level_id, l.code as level_code,
+       a.captured_at, a.client_approved_at
+from public.attachments a
+left join public.blocks b on b.id = a.block_id
+left join public.levels l on l.id = a.level_id
+where a.client_visible and a.deleted_at is null and coalesce(a.mime_type, '') like 'image/%'
+  and app.my_role()::text = 'client' and app.is_member(a.project_id);
+
+drop view if exists public.v_client_risks;
+create view public.v_client_risks with (security_barrier = true) as
+select r.id, r.project_id, r.number, r.kind, r.category, r.client_summary as summary,
+       r.client_mitigation as mitigation,
+       case when r.score >= 15 then 'critical' when r.score >= 8 then 'attention' else 'watch' end as rating,
+       r.status, r.review_by, r.updated_at
+from public.risks r
+where r.client_visible
+  and app.my_role()::text = 'client' and app.is_member(r.project_id);
+
+drop view if exists public.v_client_variations;
+create view public.v_client_variations with (security_barrier = true) as
+select v.id, v.project_id, v.number, v.title, v.instruction_ref, v.instruction_date,
+       v.amount, v.client_ref, v.decided_at, v.completion_date_impact_days,
+       v.revised_completion_date
+from public.variations v
+where v.status = 'approved'
+  and app.my_role()::text = 'client' and app.is_member(v.project_id);
+
+drop view if exists public.v_client_milestones;
+create view public.v_client_milestones with (security_barrier = true) as
+select row_number() over (partition by t.schedule_id order by t.sort_order, t.msp_uid, t.id)::int as milestone_no,
+       t.id, t.project_id, t.schedule_id, t.name, t.wbs,
+       coalesce(t.baseline_finish, t.planned_finish) as baseline_date,
+       coalesce(t.forecast_finish, t.planned_finish) as forecast_date,
+       case when coalesce(t.forecast_finish, t.planned_finish) is not null
+                  and coalesce(t.baseline_finish, t.planned_finish) is not null
+            then coalesce(t.forecast_finish, t.planned_finish) - coalesce(t.baseline_finish, t.planned_finish) end as variance_days,
+       t.is_critical, t.actual_finish, t.client_recovery_action as recovery_action,
+       t.client_recovery_updated_at
+from public.schedule_tasks t
+where t.is_milestone and t.deleted_at is null and t.source_state = 'active'
+  and app.my_role()::text = 'client' and app.is_member(t.project_id);
+
+create or replace view public.v_client_publication_status with (security_barrier = true) as
+select s.project_id, s.id as schedule_id,
+       greatest(
+         coalesce(s.updated_at, '-infinity'::timestamptz),
+         coalesce((select max(d.updated_at) from public.site_diaries d where d.project_id = s.project_id and d.status in ('submitted','signed')), '-infinity'::timestamptz),
+         coalesce((select max(a.client_approved_at) from public.attachments a where a.project_id = s.project_id and a.client_visible), '-infinity'::timestamptz),
+         coalesce((select max(r.client_approved_at) from public.risks r where r.project_id = s.project_id and r.client_visible), '-infinity'::timestamptz),
+         coalesce((select max(v.decided_at) from public.variations v where v.project_id = s.project_id and v.status = 'approved'), '-infinity'::timestamptz)
+       ) as last_updated,
+       coalesce((select max(t.progress_as_of) from public.schedule_tasks t where t.schedule_id = s.id and t.deleted_at is null), s.status_date) as verified_through
+from public.schedules s
+where s.status <> 'archived'
+  and app.my_role()::text = 'client' and app.is_member(s.project_id);
+
+grant select on public.v_client_photos, public.v_client_risks, public.v_client_variations,
+  public.v_client_milestones, public.v_client_publication_status to authenticated;
+
+comment on view public.v_client_photos is 'Only image attachments explicitly approved for the external client.';
+comment on view public.v_client_risks is 'Only explicitly approved client wording; internal risk descriptions, owners and cost exposure are excluded.';
+comment on view public.v_client_variations is 'Approved change orders and client-facing time/contract effects only.';
+
+-- Supabase PostgREST normally notices DDL automatically, but an explicit reload
+-- prevents a short-lived "function not found in schema cache" error immediately
+-- after this migration is applied through the SQL editor or CLI.
+notify pgrst, 'reload schema';
+
+
+-- >>>>>>>>>>>>>>>>>>>> 20261106000004_client_experience.sql
+
+-- =============================================================================
+-- Client experience metadata: expose the approving role (never the person's
+-- name or contact details) so external readers know how each item was verified.
+-- Re-runnable; base tables remain protected by the restrictive client policies.
+-- =============================================================================
+
+create or replace view public.v_client_photos with (security_barrier = true) as
+select a.id, a.project_id, a.storage_path, a.mime_type, a.caption, a.tag,
+       a.block_id, b.code as block_code, a.level_id, l.code as level_code,
+       a.captured_at, a.client_approved_at, ap.role::text as approved_by_role
+from public.attachments a
+left join public.blocks b on b.id = a.block_id
+left join public.levels l on l.id = a.level_id
+left join public.profiles ap on ap.id = a.client_approved_by
+where a.client_visible and a.deleted_at is null and coalesce(a.mime_type, '') like 'image/%'
+  and app.my_role()::text = 'client' and app.is_member(a.project_id);
+
+create or replace view public.v_client_risks with (security_barrier = true) as
+select r.id, r.project_id, r.number, r.kind, r.category, r.client_summary as summary,
+       r.client_mitigation as mitigation,
+       case when r.score >= 15 then 'critical' when r.score >= 8 then 'attention' else 'watch' end as rating,
+       r.status, r.review_by, r.updated_at, r.client_approved_at,
+       ap.role::text as approved_by_role
+from public.risks r
+left join public.profiles ap on ap.id = r.client_approved_by
+where r.client_visible
+  and app.my_role()::text = 'client' and app.is_member(r.project_id);
+
+create or replace view public.v_client_variations with (security_barrier = true) as
+select v.id, v.project_id, v.number, v.title, v.instruction_ref, v.instruction_date,
+       v.amount, v.client_ref, v.decided_at, v.completion_date_impact_days,
+       v.revised_completion_date, ap.role::text as approved_by_role
+from public.variations v
+left join public.profiles ap on ap.id = v.approved_by
+where v.status = 'approved'
+  and app.my_role()::text = 'client' and app.is_member(v.project_id);
+
+create or replace view public.v_client_milestones with (security_barrier = true) as
+select row_number() over (partition by t.schedule_id order by t.sort_order, t.msp_uid, t.id)::int as milestone_no,
+       t.id, t.project_id, t.schedule_id, t.name, t.wbs,
+       coalesce(t.baseline_finish, t.planned_finish) as baseline_date,
+       coalesce(t.forecast_finish, t.planned_finish) as forecast_date,
+       case when coalesce(t.forecast_finish, t.planned_finish) is not null
+                  and coalesce(t.baseline_finish, t.planned_finish) is not null
+            then coalesce(t.forecast_finish, t.planned_finish) - coalesce(t.baseline_finish, t.planned_finish) end as variance_days,
+       t.is_critical, t.actual_finish, t.client_recovery_action as recovery_action,
+       t.client_recovery_updated_at, ap.role::text as recovery_updated_by_role
+from public.schedule_tasks t
+left join public.profiles ap on ap.id = t.client_recovery_updated_by
+where t.is_milestone and t.deleted_at is null and t.source_state = 'active'
+  and app.my_role()::text = 'client' and app.is_member(t.project_id);
+
+grant select on public.v_client_photos, public.v_client_risks,
+  public.v_client_variations, public.v_client_milestones to authenticated;
+
+notify pgrst, 'reload schema';
+
+
 notify pgrst, 'reload schema';

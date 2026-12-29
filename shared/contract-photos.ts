@@ -19,6 +19,7 @@ export interface AttachmentRow {
   captured_at: string | null; source: AttachmentSource | null; sha256: string | null; outside_site: boolean | null;
   caption: string | null; tag: AttachmentTag | null; block_id: string | null; level_id: string | null;
   file_name: string | null; size_bytes: number | null; deleted_at: string | null; deleted_by: string | null;
+  client_visible: boolean; client_approved_at: string | null; client_approved_by: string | null;
 }
 
 /** public.update_attachment — caption / tag / location, or delete (uploader within 24 h, coordinator / manager / admin). */

@@ -279,7 +279,7 @@ async function main() {
   // 4. Value limit → endorse up
   // =====================================================================================
   console.log('\n4. Value limit endorse-up');
-  await as(U.manager, () => db.query(`insert into approval_limits (project_id, role, doc_type, max_value) values ($1, 'manager', 'purchase_request', 500000)`, [P]));
+  await as(U.admin, () => db.query(`insert into approval_limits (project_id, role, doc_type, max_value) values ($1, 'manager', 'purchase_request', 500000)`, [P]));
   await as(U.admin, () => db.query(`insert into approval_limits (project_id, role, doc_type, user_id, max_value) values (null, 'manager', 'purchase_request', $1, 5000000)`, [U.gm]));
   const PR4 = uuid();
   await as(U.office_engineer, () => rpc('save_mr', prPayload(PR4, uuid(), 'BOLE-PR-D001-0004', 800)));

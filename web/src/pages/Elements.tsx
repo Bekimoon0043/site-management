@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { NoSchedule } from '../components/schedule/NoSchedule';
 import { Link } from 'react-router-dom';
 import { CalendarRange, Layers, ListTree, Ruler } from 'lucide-react';
 import { useAuth, useProjectId } from '../lib/auth';
@@ -31,7 +32,8 @@ export function Elements() {
   const canEdit = auth.can('master.edit');
 
   return (
-    <Page title="Elements & BoQ" subtitle="Structural element register, take-off quantities and bill of quantities">
+    <Page title="Elements & BoQ" subtitle="Structural element register, take-off quantities and bill of quantities"
+      actions={canEdit ? <><Link className="button" to="/boq/import">Import BoQ</Link><Link className="button" to="/schedule/import">Import schedule</Link></> : undefined}>
       <Tabs value={tab} onChange={setTab} tabs={[
         { key: 'elements', label: 'Elements', count: lk.data?.elements.length },
         { key: 'takeoffs', label: 'Take-off quantities' },
@@ -366,7 +368,7 @@ function ScheduleElements({ projectId }: { projectId: string }) {
   const sched = list.find((x) => x.id === sid) ?? list[0];
   if (sq.error) return <ErrorBanner error={sq.error} onRetry={sq.reload} />;
   if (!sq.data) return <Loading lines={3} />;
-  if (!sched) return <Empty title="No schedule imported yet">Import the MS Project schedule first (Planning › Import schedule).</Empty>;
+  if (!sched) return <NoSchedule />;
   return (
     <div className="stack">
       {list.length > 1 && (

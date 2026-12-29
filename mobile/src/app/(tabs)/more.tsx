@@ -15,6 +15,15 @@ import { canControl, ROLE_LABELS_AM } from '../../lib/contract-control';
 import { pcCounts } from '../../lib/pc';
 import { t as tr, useLocale } from '../../lib/i18n';
 import { useDataVersion } from '../../lib/app';
+import { canWorkforce } from '../../lib/contract-workforce';
+import { wt } from '../../lib/workforce-i18n';
+import { mt } from '../../lib/messages-i18n';
+import { unreadMessages } from '../../lib/sync-messages';
+import { dt } from '../../lib/design-i18n';
+import { myDesignReviews } from '../../components/DesignHome';
+
+/** What the external design team (kind 'design') sees here; everything else is internal. */
+const DESIGN_KIND_HREFS = new Set(['/design', '/messages', '/notifications', '/sync', '/search', '/settings']);
 
 export default function More() {
   const { profile, project } = useSession();
@@ -28,14 +37,19 @@ export default function More() {
   const { locale } = useLocale();
   const v = useDataVersion();
   const pc = useData(() => pcCounts(project.id, v), [project.id]);
+  const msgUnread = useData(() => unreadMessages(project.id), [project.id]);
+  const designWaiting = useData(() => myDesignReviews(project.id, profile.id).length, [project.id, profile.id]);
 
   const items: { icon: IconName; label: string; sub?: string; href: Href; show?: boolean; badge?: string }[] = [
+    { icon: 'ruler-square', label: dt('dz.title'), sub: designWaiting ? dt('dz.reviewsN', { n: designWaiting }) : dt('dz.hint'), href: '/design' as Href, show: profile.role !== 'client' },
+    { icon: 'forum-outline', label: mt('msg.title'), sub: msgUnread ? mt('msg.unread', { n: msgUnread }) : mt('msg.hint'), href: '/messages' as Href },
     { icon: 'bell-outline', label: tr('title.notifications'), sub: unread ? `${unread} unread` : 'All read', href: '/notifications' },
     { icon: 'bell-alert-outline', label: tr('title.alerts'), href: '/alerts', show: canControl(profile.role, 'alert.manage'),
       sub: pc.openAlerts ? `${pc.openAlerts} open${pc.criticalAlerts ? ` · ${pc.criticalAlerts} critical` : ''}` : 'No open alerts' },
     { icon: 'boom-gate-outline', label: tr('gate.passes'), href: '/passes', show: kind !== 'gate' && (canControl(profile.role, 'gatepass.create') || canControl(profile.role, 'gatepass.verify')),
       sub: [pc.pendingExit ? `${pc.pendingExit} ${tr('gate.pendingExit').toLowerCase()}` : null, pc.onLoan ? `${pc.onLoan} ${tr('gate.onLoan').toLowerCase()}` : null, pc.overdue ? `${pc.overdue} ${tr('gate.overdue').toLowerCase()}` : null].filter(Boolean).join(' · ') || undefined },
     { icon: 'car-outline', label: tr('gate.vehicle'), href: '/gate/vehicle', show: canControl(profile.role, 'vehicle.log') },
+    { icon: 'card-account-details-outline', label: wt('gatew.title'), sub: wt('gatew.hint'), href: '/gate/worker' as Href, show: canWorkforce(profile.role, 'gate.check') },
     { icon: 'truck-delivery-outline', label: tr('home.expected'), href: '/procurement/deliveries', show: canProcure(profile.role, 'po.receive'),
       sub: pc.expected ? `${pc.expected} PO(s)${pc.expectedDelayed ? ` · ${tr('home.delayed', { n: pc.expectedDelayed })}` : ''}` : undefined },
     { icon: 'cart-outline', label: tr('act.purchaseOrders'), href: '/procurement', show: kind === 'procurement' || kind === 'management' },
@@ -49,6 +63,7 @@ export default function More() {
         canField(profile.role, 'inspection.perform') && field.inspectionsRequested ? `${field.inspectionsRequested} inspection(s) requested` : null].filter(Boolean).join(' · ') || 'Diary, inspections, snags, pours, cubes, rebar' },
     { icon: 'dump-truck', label: 'Ready-mix trucks to receive', href: '/pours/receive', show: canField(profile.role, 'pour.receiveTruck') && kind === 'store',
       sub: field.trucksAwaiting ? `${field.trucksAwaiting} waiting` : 'None waiting' },
+    { icon: 'account-clock-outline', label: wt('wf.title'), sub: wt('wf.hint'), href: '/crew' as Href, show: canWorkforce(profile.role, 'timecard.record') || canWorkforce(profile.role, 'timecard.approve') },
     { icon: 'notebook-outline', label: 'Site diary', href: '/diary', show: canField(profile.role, 'diary.write') },
     { icon: 'bug-outline', label: 'Snags', href: '/snags', show: kind !== 'procurement' && profile.role !== 'security', sub: field.snagsOpen ? `${field.snagsOpen} open${field.snagsOverdue ? ` · ${field.snagsOverdue} overdue` : ''}` : undefined },
     { icon: 'clipboard-list-outline', label: 'Requests', href: '/requests', show: kind === 'store' },
@@ -76,13 +91,13 @@ export default function More() {
         </View>
       </Card>
       <Card flush>
-        {items.filter((i) => i.show !== false).map((i) => (
+        {items.filter((i) => i.show !== false && (kind !== 'design' || DESIGN_KIND_HREFS.has(String(i.href)))).map((i) => (
           <ListRow key={i.label} id={i.label} title={i.label} subtitle={i.sub} icon={i.icon} chevron onPress={() => router.push(i.href)} />
         ))}
       </Card>
       <Section title={tr('set.theme')}>
         <Segmented<ThemeMode> value={mode} onChange={setThemeMode} accessibilityLabel="Theme" options={[
-          { value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }, { value: 'sunlight', label: 'Sunlight' },
+          { value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }, { value: 'sunlight', label: 'Outdoor' },
         ]} />
       </Section>
       <Card flush>

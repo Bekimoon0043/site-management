@@ -17,6 +17,8 @@ interface AuthState {
   companyName: string;
   /** data: URL of the company logo for printed forms (app_settings.company_logo). */
   companyLogo: string | null;
+  /** Two-factor rule (app_settings.mfa_enforced / mfa_roles); enforced only on hosted Supabase by default. */
+  mfa: { enforced: boolean; roles: AppRole[] };
   canSeePrices: boolean;
   can: (action: Action) => boolean;
   reload: () => Promise<void>;
@@ -40,6 +42,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [priceRoles, setPriceRoles] = useState<AppRole[]>([]);
   const [companyName, setCompanyName] = useState('Company');
   const [companyLogo, setCompanyLogo] = useState<string | null>(null);
+  const [mfa, setMfa] = useState<{ enforced: boolean; roles: AppRole[] }>({ enforced: false, roles: [] });
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -63,10 +66,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const projs = check(await supabase.from('projects').select('*').order('code')) as Project[];
       setProjects(projs);
       const app = check(await supabase.from('app_settings').select('*').eq('id', 1).maybeSingle()) as
-        { price_roles: AppRole[]; company_name: string; company_logo?: string | null } | null;
+        { price_roles: AppRole[]; company_name: string; company_logo?: string | null; mfa_enforced?: boolean; mfa_roles?: AppRole[] } | null;
       setPriceRoles(app?.price_roles ?? []);
       setCompanyName(app?.company_name ?? 'Company');
       setCompanyLogo(app?.company_logo ?? null);
+      setMfa({ enforced: !!app?.mfa_enforced, roles: app?.mfa_roles ?? [] });
       setProjectIdState((cur) => (cur && projs.some((p) => p.id === cur) ? cur : projs[0]?.id ?? null));
       // Register this browser so any document numbers it creates are unique (FR-OF-06).
       await supabase.rpc('register_device', { p: { device_id: DEVICE_ID, name: 'Web console' } });
@@ -93,14 +97,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       project: projects.find((p) => p.id === projectId) ?? null,
       projectId,
       setProjectId: setProjectIdState,
-      settings, priceRoles, companyName, companyLogo,
+      settings, priceRoles, companyName, companyLogo, mfa,
       canSeePrices: !!role && priceRoles.includes(role),
       // app_settings.price_roles (Settings page) is authoritative for prices, as on the server (app.can_see_prices)
       can: (a: Action) => (a === 'prices.view' ? !!role && priceRoles.includes(role) : can(role, a)),
       reload: load,
       signOut: async () => { await supabase.auth.signOut(); },
     };
-  }, [session, profile, loading, projects, projectId, settings, priceRoles, companyName, companyLogo, load]);
+  }, [session, profile, loading, projects, projectId, settings, priceRoles, companyName, companyLogo, mfa, load]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

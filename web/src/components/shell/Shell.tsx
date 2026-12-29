@@ -1,13 +1,15 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { L } from '../../lib/i18n';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Check, ChevronsUpDown, HardHat, Keyboard, LogOut, Menu as MenuIcon, Monitor, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun } from 'lucide-react';
+import { Check, ChevronRight, ChevronsUpDown, HardHat, Keyboard, LogOut, Menu as MenuIcon, Monitor, Moon, PanelLeftClose, PanelLeftOpen, Pin, PinOff, Search, Sun } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { ROLE_LABELS } from '../../lib/contract';
 import { setPref, usePrefs, type Theme } from '../../lib/prefs';
 import { useNavCounts } from '../../lib/approvals';
-import { GROUPS, NAV, navFor } from '../../nav';
+import { GROUPS, NAV, navFor, type NavItem } from '../../nav';
 import { Popover } from '../Popover';
 import { Modal, ConfirmHost } from '../Dialog';
+import { StepUpHost } from '../Mfa';
 import { Toaster } from '../toast';
 import { Notifications } from './Notifications';
 
@@ -17,6 +19,13 @@ const isTyping = (t: EventTarget | null) => {
   const el = t as HTMLElement | null;
   return !!el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName));
 };
+
+function readJson<T>(k: string): T | null {
+  try { const v = localStorage.getItem(k); return v ? (JSON.parse(v) as T) : null; } catch { return null; }
+}
+function writeJson(k: string, v: unknown) {
+  try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ }
+}
 
 function initials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('') || '?';
@@ -66,6 +75,54 @@ export function Shell({ children }: { children: ReactNode }) {
   const name = auth.profile?.full_name || auth.profile?.email || '';
   const countFor = (k?: string) => (k && counts.data ? (counts.data as unknown as Record<string, number>)[k] ?? 0 : 0);
 
+  // Sidebar: pinned favourites + collapsible groups, remembered per user in this browser.
+  const uid = auth.profile?.id ?? 'anon';
+  const sideItems = items.filter((n) => n.sidebar !== false);
+  const [pins, setPins] = useState<string[]>([]);
+  const [closed, setClosed] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    const p = readJson<string[]>(`sc.navPins.${uid}`);
+    setPins(Array.isArray(p) ? p : []);
+    const c = readJson<string[]>(`sc.navGroups.${uid}`);
+    // First visit with a long menu: start with only Overview and Operations open.
+    setClosed(new Set(Array.isArray(c) ? c : sideItems.length > 26 ? GROUPS.filter((g) => g !== 'Overview' && g !== 'Operations') : []));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uid]);
+  const toggleGroup = (g: string) => setClosed((s) => {
+    const n = new Set(s);
+    if (n.has(g)) n.delete(g); else n.add(g);
+    writeJson(`sc.navGroups.${uid}`, [...n]);
+    return n;
+  });
+  const togglePin = (to: string) => setPins((p) => {
+    const n = p.includes(to) ? p.filter((x) => x !== to) : [...p, to].slice(-8);
+    writeJson(`sc.navPins.${uid}`, n);
+    return n;
+  });
+  const pinnedItems = pins.map((to) => sideItems.find((n) => n.to === to)).filter((n): n is NavItem => !!n);
+  const isHere = (to: string) => (to === '/' ? loc.pathname === '/' : loc.pathname === to || loc.pathname.startsWith(`${to}/`));
+  const navRow = (n: NavItem, where: 'pin' | 'group' = 'group') => {
+    const c = countFor(n.count);
+    const I = n.icon;
+    const pinned = pins.includes(n.to);
+    return (
+      <div className="nav-row" key={`${where}:${n.to}`}>
+        {/* exact match when another item lives under this path (e.g. /schedule vs /schedule/import) */}
+        <NavLink to={n.to} end={n.to === '/' || items.some((o) => o.to.startsWith(`${n.to}/`))} className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+          title={prefs.sidebarCollapsed ? `${L(n.label)}${c ? ` (${c})` : ''}` : undefined}
+          onMouseEnter={() => void n.load()} onFocus={() => void n.load()}>
+          <I size={16} aria-hidden />
+          <span className="label">{L(n.label)}</span>
+          {c > 0 && <span className={`nav-count${n.count === 'store' ? ' hot' : ''}`} aria-label={`${c} waiting`}>{c > 99 ? '99+' : c}</span>}
+        </NavLink>
+        <button type="button" className={`nav-pin${pinned ? ' on' : ''}`} onClick={() => togglePin(n.to)}
+          aria-label={pinned ? `Unpin ${n.label}` : `Pin ${n.label}`} title={pinned ? 'Unpin' : 'Pin to the top'}>
+          {pinned ? <PinOff size={13} /> : <Pin size={13} />}
+        </button>
+      </div>
+    );
+  };
+
   return (
     <div className={`shell${prefs.sidebarCollapsed ? ' collapsed' : ''}${menuOpen ? ' menu-open' : ''}`}>
       <a href="#main" className="sr-only">Skip to content</a>
@@ -78,7 +135,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <span className="topbar-sep" aria-hidden />
         <ProjectSwitcher open={projOpen} onOpenChange={setProjOpen} />
         <button className="search-trigger" onClick={() => setPalette(true)} aria-label="Search or jump to (Ctrl K)">
-          <Search size={15} aria-hidden /><span className="label">Search or jump to…</span><span className="kbd">Ctrl K</span>
+          <Search size={15} aria-hidden /><span className="label">{L('Search or jump to…')}</span><span className="kbd">Ctrl K</span>
         </button>
         <div className="spacer" />
         <Notifications />
@@ -88,26 +145,24 @@ export function Shell({ children }: { children: ReactNode }) {
       <div className="sidebar-backdrop" onClick={() => setMenuOpen(false)} />
       <nav className="sidebar no-print" aria-label="Main">
         <div className="sidebar-scroll">
+          {pinnedItems.length > 0 && (
+            <div className="nav-group">
+              <div className="nav-group-label">{L('Pinned')}</div>
+              {pinnedItems.map((n) => navRow(n, 'pin'))}
+            </div>
+          )}
           {GROUPS.map((g) => {
-            const list = items.filter((n) => n.group === g);
+            const list = sideItems.filter((n) => n.group === g);
             if (!list.length) return null;
+            const isOpen = prefs.sidebarCollapsed || !closed.has(g) || list.some((n) => isHere(n.to));
+            const waiting = list.reduce((s, n) => s + countFor(n.count), 0);
             return (
               <div className="nav-group" key={g}>
-                <div className="nav-group-label">{g}</div>
-                {list.map((n) => {
-                  const c = countFor(n.count);
-                  const I = n.icon;
-                  return (
-                    // exact match when another item lives under this path (e.g. /schedule vs /schedule/import)
-                    <NavLink key={n.to} to={n.to} end={n.to === '/' || items.some((o) => o.to.startsWith(`${n.to}/`))} className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
-                      title={prefs.sidebarCollapsed ? `${n.label}${c ? ` (${c})` : ''}` : undefined}
-                      onMouseEnter={() => void n.load()} onFocus={() => void n.load()}>
-                      <I size={16} aria-hidden />
-                      <span className="label">{n.label}</span>
-                      {c > 0 && <span className={`nav-count${n.count === 'store' ? ' hot' : ''}`} aria-label={`${c} waiting`}>{c > 99 ? '99+' : c}</span>}
-                    </NavLink>
-                  );
-                })}
+                <button type="button" className="nav-group-label nav-group-toggle" aria-expanded={isOpen} onClick={() => toggleGroup(g)}>
+                  <ChevronRight size={12} aria-hidden className="chev" /><span className="grow">{L(g)}</span>
+                  {!isOpen && waiting > 0 && <span className="nav-count" aria-label={`${waiting} waiting`}>{waiting > 99 ? '99+' : waiting}</span>}
+                </button>
+                {isOpen && list.map((n) => navRow(n))}
               </div>
             );
           })}
@@ -130,6 +185,7 @@ export function Shell({ children }: { children: ReactNode }) {
       {help && <ShortcutsHelp onClose={() => setHelp(false)} />}
       <Toaster />
       <ConfirmHost />
+      <StepUpHost />
     </div>
   );
 }

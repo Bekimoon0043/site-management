@@ -1,0 +1,56 @@
+/* Drawings with pins: sheet viewer, pins, filter chips, side panel. Tokens only. */
+@layer pages {
+  .dw-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--sp-4); align-items: start; }
+  @media (max-width: 960px) { .dw-layout { grid-template-columns: 1fr; } }
+  .dw-main { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
+  .dw-side { display: flex; flex-direction: column; gap: var(--sp-3); }
+
+  .dw-box { position: relative; height: min(72vh, 820px); min-height: 360px; overflow: hidden; touch-action: none; user-select: none;
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); cursor: grab; }
+  .dw-box:active { cursor: grabbing; }
+  .dw-box.placing, .dw-box.placing:active { cursor: crosshair; }
+  .dw-stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+  .dw-sheet { position: relative; background: #fff; box-shadow: var(--shadow-1); }
+  .dw-sheet img, .dw-sheet canvas { display: block; max-width: none; pointer-events: none; }
+  .dw-msg { position: absolute; inset: 0; display: grid; place-items: center; color: var(--text-muted); }
+  .dw-msg.error { color: var(--danger); }
+  .dw-tools { position: absolute; right: var(--sp-2); bottom: var(--sp-2); display: flex; flex-direction: column; gap: 4px; }
+  .dw-tools .icon-btn { background: var(--surface); border: 1px solid var(--border); width: 40px; height: 40px; }
+
+  .dw-pin { --c: var(--neutral); position: absolute; width: 30px; height: 38px; padding: 0; border: 0; background: none; cursor: pointer;
+    transform-origin: 50% 100%; }
+  .dw-pin span { position: relative; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+    background: var(--c); color: #fff; font-weight: 700; font-size: 13px; line-height: 1; border: 2px solid #fff; box-shadow: 0 1px 4px rgb(0 0 0 / .35); }
+  .dw-pin::after { content: ''; position: absolute; left: 50%; bottom: 0; translate: -50% 0; border: 6px solid transparent; border-top: 9px solid var(--c);
+    border-bottom: 0; }
+  .dw-pin.check span { outline: 2px dashed var(--warning); outline-offset: 2px; }
+  .dw-pin.closed { --c: var(--neutral) !important; opacity: .65; }
+  .dw-pin.sel span { box-shadow: 0 0 0 3px var(--primary), 0 1px 4px rgb(0 0 0 / .35); }
+  .dw-pin:focus-visible { outline: none; }
+  .dw-pin:focus-visible span { box-shadow: var(--focus-ring); }
+  .t-snag { --c: var(--danger); }
+  .t-rfi { --c: var(--info); }
+  .t-inspection { --c: var(--warning); }
+  .t-task { --c: var(--primary); }
+  .t-element { --c: var(--success); }
+  .t-note { --c: var(--neutral); }
+
+  .dw-filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .dw-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; border: 1px solid var(--border);
+    border-radius: 999px; background: var(--surface); font-size: var(--fs-sm); cursor: pointer; }
+  .dw-chip.t-snag, .dw-chip.t-rfi, .dw-chip.t-inspection, .dw-chip.t-task, .dw-chip.t-element, .dw-chip.t-note { border-left: 4px solid var(--c); }
+
+  .dw-list { list-style: none; margin: 0; padding: 0; max-height: 46vh; overflow-y: auto; }
+  .dw-list li + li { border-top: 1px solid var(--border); }
+  .dw-list li > button, .dw-list li > a { display: flex; align-items: center; gap: var(--sp-2); width: 100%; min-height: 44px; padding: 6px var(--sp-3);
+    background: none; border: 0; text-align: left; color: inherit; text-decoration: none; }
+  .dw-list li > button:hover, .dw-list li > a:hover { background: var(--surface-2); }
+  .dw-dot { --c: var(--neutral); width: 12px; height: 12px; border-radius: 50%; background: var(--c); flex: none; }
+  .dw-dot.closed { opacity: .4; }
+
+  .dw-menu { position: relative; display: inline-block; }
+  .dw-menu-list { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; list-style: none; margin: 0; padding: 4px; min-width: 200px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-2); }
+  .dw-menu-list button { display: block; width: 100%; min-height: 40px; padding: 0 var(--sp-3); text-align: left; background: none; border: 0; border-radius: 6px; }
+  .dw-menu-list button:hover { background: var(--surface-2); }
+}

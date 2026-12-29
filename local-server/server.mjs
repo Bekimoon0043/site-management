@@ -27,6 +27,7 @@ import { dirname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { seedDemo } from './demo.mjs';
 import { seedRichDemo } from './demo-rich.mjs';
+import { PolicyError, auditRow, authorize } from '../supabase/functions/_shared/user-admin-policy.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
@@ -43,6 +44,17 @@ const secretFile = join(DATA, 'jwt-secret');
 if (!existsSync(secretFile)) writeFileSync(secretFile, randomBytes(32).toString('hex'));
 const SECRET = readFileSync(secretFile, 'utf8').trim();
 const ACCESS_TTL = 3600;
+const REFRESH_TTL_DAYS = Number(process.env.SM_REFRESH_DAYS ?? 30);
+// Sign-in throttle: after 8 failed passwords for an account (or 30 from one address) within 15 minutes, refuse for 15 minutes.
+const FAIL_WINDOW_MS = 15 * 60_000;
+const failures = new Map();   // key -> timestamps
+const throttled = (key, limit) => {
+  const now = Date.now();
+  const list = (failures.get(key) ?? []).filter((t) => now - t < FAIL_WINDOW_MS);
+  failures.set(key, list);
+  return list.length >= limit;
+};
+const noteFailure = (key) => failures.set(key, [...(failures.get(key) ?? []), Date.now()]);
 
 const b64url = (b) => Buffer.from(b).toString('base64url');
 function signJwt(payload) {
@@ -256,17 +268,29 @@ async function handleAuth(req, res, path, url) {
     let user;
     if (grant === 'password') {
       const id = (body.email ?? '').trim().toLowerCase() || (body.phone ?? '').trim();
+      const ip = req.socket.remoteAddress ?? '?';
+      if (throttled(`id:${id}`, 8) || throttled(`ip:${ip}`, 30)) {
+        throw new HttpError(429, 'Too many sign-in attempts. Try again in 15 minutes.', { error: 'over_request_rate_limit', code: 'over_request_rate_limit' });
+      }
       user = (await serial(() => db.query('select * from auth.users where lower(email) = $1 or phone = $1', [id]))).rows[0];
-      if (!user || !checkPassword(body.password ?? '', user.encrypted_password)) throw authFail('Invalid login credentials');
+      if (!user || !checkPassword(body.password ?? '', user.encrypted_password)) {
+        noteFailure(`id:${id}`); noteFailure(`ip:${ip}`);
+        throw authFail('Invalid login credentials');
+      }
+      failures.delete(`id:${id}`);
     } else if (grant === 'refresh_token') {
       const row = (await serial(() => db.query(
-        `update auth.refresh_tokens set revoked = true where token = $1 and not revoked returning user_id`, [body.refresh_token]))).rows[0];
+        `update auth.refresh_tokens set revoked = true where token = $1 and not revoked
+           and created_at > now() - make_interval(days => $2) returning user_id`, [body.refresh_token, REFRESH_TTL_DAYS]))).rows[0];
       if (!row) throw authFail('Invalid Refresh Token', 'refresh_token_not_found');
       user = (await serial(() => db.query('select * from auth.users where id = $1', [row.user_id]))).rows[0];
     } else {
       throw new HttpError(400, 'Unsupported grant type');
     }
     if (!user || user.banned) throw authFail('User is banned', 'user_banned');
+    // A deactivated profile cannot sign in or refresh, even if the auth row was not banned.
+    const prof = (await serial(() => db.query('select is_active from public.profiles where id = $1', [user.id]))).rows[0];
+    if (prof && !prof.is_active) throw authFail('User is banned', 'user_banned');
     return send(res, 200, await session(user));
   }
   if (path === '/user' && req.method === 'GET') {
@@ -438,7 +462,11 @@ async function handleRest(req, res, path, url) {
     const args = req.method === 'GET' ? Object.fromEntries(url.searchParams) : await readJson(req);
     const P = new Params();
     const named = Object.entries(args).map(([k, v]) => `${q(k)} => ${P.add(v !== null && typeof v === 'object' ? JSON.stringify(v) : v)}`);
-    const out = await tx(ctx, () => db.query(`select to_json(public.${q(rpc[1])}(${named.join(', ')})) as r`, P.values));
+    // Set-returning functions (returns table / setof) come back as a JSON array, like PostgREST.
+    const setof = (await db.query(`select coalesce(bool_or(proretset), false) as s from pg_proc where pronamespace = 'public'::regnamespace and proname = $1`, [rpc[1]])).rows[0]?.s;
+    const out = await tx(ctx, () => db.query(setof
+      ? `select coalesce(json_agg(x), '[]'::json) as r from public.${q(rpc[1])}(${named.join(', ')}) x`
+      : `select to_json(public.${q(rpc[1])}(${named.join(', ')})) as r`, P.values));
     return send(res, 200, out.rows[0]?.r ?? null);
   }
 
@@ -527,6 +555,12 @@ async function handleRest(req, res, path, url) {
 // Storage (single private bucket on disk, signed URLs)
 // ---------------------------------------------------------------------------
 
+// Photos keep their image types; design files (CAD / BIM / Office / ZIP) download as binary.
+const CONTENT_TYPES = { png: 'image/png', pdf: 'application/pdf', webp: 'image/webp', heic: 'image/heic', heif: 'image/heic', jpg: 'image/jpeg', jpeg: 'image/jpeg' };
+const contentTypeOf = (p) => {
+  const ext = (p.match(/\.([a-z0-9]+)$/i)?.[1] ?? '').toLowerCase();
+  return CONTENT_TYPES[ext] ?? (ext && ext !== 'jpg' ? 'application/octet-stream' : 'image/jpeg');
+};
 const signPath = (p, exp) => createHmac('sha256', SECRET).update(`${p}:${exp}`).digest('base64url');
 const safePath = (bucket, p) => {
   const full = normalize(join(STORAGE, bucket, p));
@@ -543,7 +577,7 @@ async function handleStorage(req, res, path, url) {
     if (!sig || Number(exp) < Date.now() / 1000 || sig !== signPath(`${m[1]}/${p}`, exp)) throw new HttpError(400, 'Invalid or expired signature');
     const file = safePath(m[1], p);
     if (!existsSync(file)) throw new HttpError(404, 'Object not found');
-    return send(res, 200, readFileSync(file), { 'Content-Type': p.endsWith('.png') ? 'image/png' : p.endsWith('.pdf') ? 'application/pdf' : p.endsWith('.webp') ? 'image/webp' : /\.hei[cf]$/.test(p) ? 'image/heic' : 'image/jpeg' });
+    return send(res, 200, readFileSync(file), { 'Content-Type': contentTypeOf(p) });
   }
 
   const claims = bearerClaims(req);
@@ -605,59 +639,60 @@ async function handleStorage(req, res, path, url) {
 // Edge function: admin-users (same contract as supabase/functions/admin-users)
 // ---------------------------------------------------------------------------
 
-const ROLES = ['store_keeper', 'site_engineer', 'office_engineer', 'coordinator', 'manager', 'procurement', 'admin', 'security', 'finance', 'client'];
-
+// Rules shared with the hosted Edge Function: supabase/functions/_shared/user-admin-policy.js.
 async function adminUsers(req, res) {
   const claims = bearerClaims(req);
   if (!claims?.sub) throw new HttpError(401, 'Not signed in');
   const body = await readJson(req);
   const out = await asService(async () => {
-    const caller = (await db.query('select role, is_active from public.profiles where id = $1', [claims.sub])).rows[0];
-    if (!caller?.is_active || !['admin', 'manager', 'coordinator'].includes(caller.role)) throw new HttpError(403, 'Only management can manage users');
-    const checkRole = (r) => {
-      if (r === undefined) return;
-      if (!ROLES.includes(r)) throw new HttpError(400, 'Invalid role');
-      if (r === 'admin' && caller.role !== 'admin') throw new HttpError(403, 'Only an administrator can grant the admin role');
-    };
-    const guardTarget = async (id) => {
-      const t = (await db.query('select role from public.profiles where id = $1', [id])).rows[0];
-      if (!t) throw new HttpError(404, 'User not found');
-      if (t.role === 'admin' && caller.role !== 'admin') throw new HttpError(403, 'Only an administrator can change an administrator');
+    const projectsOf = async (id) => (await db.query('select project_id from public.project_members where user_id = $1', [id])).rows.map((r) => r.project_id);
+    const p = (await db.query('select role, is_active from public.profiles where id = $1', [claims.sub])).rows[0];
+    const caller = { id: claims.sub, role: p?.role ?? '', is_active: !!p?.is_active, projects: await projectsOf(claims.sub) };
+    let target = null;
+    if (body.action !== 'create') {
+      const t = (await db.query('select id, role from public.profiles where id = $1', [body.user_id])).rows[0];
+      if (t) target = { id: t.id, role: t.role, projects: await projectsOf(t.id) };
+    }
+    try { authorize(caller, body, target); } catch (e) {
+      if (e instanceof PolicyError) throw new HttpError(e.status, e.message);
+      throw e;
+    }
+    const audit = (targetId) => {
+      const a = auditRow(caller.id, body, targetId);
+      return db.query('insert into public.audit_log (user_id, table_name, record_id, action, new_data) values ($1, $2, $3, $4, $5)',
+        [a.user_id, a.table_name, a.record_id, a.action, a.new_data]);
     };
     switch (body.action) {
       case 'create': {
-        checkRole(body.role);
         if (!body.email && !body.phone) throw new HttpError(400, 'Email or phone is required');
-        if (!body.password || String(body.password).length < 6) throw new HttpError(400, 'Password must be at least 6 characters');
         const dup = (await db.query('select 1 from auth.users where lower(email) = lower($1) or phone = $2', [body.email ?? '', body.phone ?? ''])).rows[0];
         if (dup) throw new HttpError(400, 'A user with this email or phone already exists');
         const id = await createAuthUser(body);
         for (const pid of body.project_ids ?? []) {
           await db.query('insert into public.project_members (project_id, user_id) values ($1, $2) on conflict do nothing', [pid, id]);
         }
+        await audit(id);
         return { user_id: id };
       }
       case 'update': {
-        await guardTarget(body.user_id);
-        checkRole(body.role);
         for (const k of ['full_name', 'phone', 'role']) {
           if (body[k] !== undefined) await db.query(`update public.profiles set ${q(k)} = $2 where id = $1`, [body.user_id, body[k]]);
         }
         if (body.role) await db.query(`update auth.users set raw_app_meta_data = raw_app_meta_data || jsonb_build_object('role', $2::text) where id = $1`, [body.user_id, body.role]);
+        await audit(body.user_id);
         return { ok: true };
       }
       case 'set_active': {
-        await guardTarget(body.user_id);
-        if (body.user_id === claims.sub) throw new HttpError(400, 'You cannot deactivate yourself');
         await db.query('update public.profiles set is_active = $2 where id = $1', [body.user_id, !!body.is_active]);
         await db.query('update auth.users set banned = $2 where id = $1', [body.user_id, !body.is_active]);
         if (!body.is_active) await db.query('update auth.refresh_tokens set revoked = true where user_id = $1', [body.user_id]);
+        await audit(body.user_id);
         return { ok: true };
       }
       case 'reset_password': {
-        await guardTarget(body.user_id);
-        if (!body.password || String(body.password).length < 6) throw new HttpError(400, 'Password must be at least 6 characters');
         await db.query('update auth.users set encrypted_password = $2 where id = $1', [body.user_id, hashPassword(body.password)]);
+        await db.query('update auth.refresh_tokens set revoked = true where user_id = $1', [body.user_id]);
+        await audit(body.user_id);
         return { ok: true };
       }
       default:
@@ -704,7 +739,13 @@ if (empty) {
   if (rich) await seedRichDemo({ db, asUser, createAuthUser });
 }
 
-server.listen(PORT, '0.0.0.0', () => {
+// SM_BIND=127.0.0.1 keeps the server on this PC only; the default listens on the LAN so phones can connect.
+const BIND = process.env.SM_BIND ?? '0.0.0.0';
+const demoPw = [];
+for (const u of (await db.query('select email, phone, encrypted_password from auth.users')).rows) {
+  if (checkPassword('demo1234', u.encrypted_password)) demoPw.push(u.email ?? u.phone);
+}
+server.listen(PORT, BIND, () => {
   const lan = Object.values(os.networkInterfaces()).flat()
     .filter((i) => i && i.family === 'IPv4' && !i.internal && !i.address.startsWith('169.254')).map((i) => i.address);
   console.log(`
@@ -718,4 +759,8 @@ Demo logins (password demo1234):
   site@site.local · store@site.local · procurement@site.local · gate@site.local · client@site.local
   Data directory:     ${DATA}
 `);
+  if (demoPw.length && BIND !== '127.0.0.1' && BIND !== 'localhost') {
+    console.warn(`WARNING: ${demoPw.length} account(s) still use the demo password and the server is reachable on the network
+  (plain HTTP). Change those passwords on the Users page before real use, or start with SM_BIND=127.0.0.1.`);
+  }
 });

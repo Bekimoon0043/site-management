@@ -34,7 +34,8 @@ async function logoDataUrl(file: File): Promise<string> {
 export function Settings() {
   const auth = useAuth();
   const canEditApp = auth.profile?.role === 'admin' || auth.profile?.role === 'manager';
-  const canEditLimits = canEditApp;
+  // Segregation of duties: a manager must not raise their own approval limit.
+  const canEditLimits = auth.profile?.role === 'admin';
   const [company, setCompany] = useState(auth.companyName);
   const [priceRoles, setPriceRoles] = useState<AppRole[]>(auth.priceRoles);
   const [dirty, setDirty] = useState(false);

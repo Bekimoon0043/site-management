@@ -13,12 +13,13 @@
 // Secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, TELEGRAM_BOT_TOKEN, CRON_SECRET.
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { headerSecretOk } from '../_shared/security.ts';
 
 interface SummaryMessage { project_id: string; chat_id: number; text: string; counts: Record<string, number> }
 
 Deno.serve(async (req) => {
   const secret = Deno.env.get('CRON_SECRET');
-  if (!secret || req.headers.get('x-cron-secret') !== secret) return new Response('forbidden', { status: 403 });
+  if (!headerSecretOk(req, 'x-cron-secret', secret)) return new Response('forbidden', { status: 403 });
 
   const body = (await req.json().catch(() => ({}))) as { date?: string; today?: boolean; project_id?: string };
   // Ethiopia is UTC+3 all year.

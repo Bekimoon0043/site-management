@@ -8,7 +8,15 @@
 
 export type AppRole =
   | 'store_keeper' | 'site_engineer' | 'office_engineer'
-  | 'coordinator' | 'manager' | 'procurement' | 'admin' | 'security' | 'finance' | 'client';
+  | 'coordinator' | 'manager' | 'procurement' | 'admin' | 'security' | 'finance' | 'client'
+  | 'architect' | 'consultant' | 'supervisor';
+
+/**
+ * Design-team accounts from outside the contractor (20261228000010_external_access.sql): they see only what the
+ * administrator grants — the Design section per folder, messages, and read-only modules (user_module_access).
+ */
+export const EXTERNAL_ROLES = ['architect', 'consultant', 'supervisor'] as const satisfies readonly AppRole[];
+export const isExternalRole = (role: AppRole | null | undefined): boolean => !!role && (EXTERNAL_ROLES as readonly string[]).includes(role);
 
 export const ROLE_LABELS: Record<AppRole, string> = {
   store_keeper: 'Store Keeper',
@@ -21,6 +29,9 @@ export const ROLE_LABELS: Record<AppRole, string> = {
   security: 'Gate / Security',
   finance: 'Finance Officer',
   client: 'Client (Read Only)',
+  architect: 'Architect / Designer',
+  consultant: 'Consultant',
+  supervisor: 'Consultant Supervisor',
 };
 
 export type MrStatus =

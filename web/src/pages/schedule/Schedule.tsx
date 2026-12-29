@@ -155,6 +155,8 @@ export function Schedule() {
     <Popover align="right" trigger={(p) => <button {...p} aria-label="More actions"><MoreHorizontal size={16} /></button>}>
       {(close) => <Menu items={[
         canEdit ? { label: 'Import a new revision', icon: <Upload size={14} />, onClick: () => { close(); nav('/schedule/import'); } } : null,
+        canEdit ? { label: 'Import BoQ', icon: <Upload size={14} />, onClick: () => { close(); nav('/boq/import'); } } : null,
+        canEdit ? { label: 'Progress periods (EVM)', icon: <CalendarClock size={14} />, onClick: () => { close(); nav('/evm/periods'); } } : null,
         canEdit ? { label: 'Auto-link BoQ / elements from a custom field…', icon: <Link2 size={14} />, onClick: () => { close(); setDialog('autolink'); } } : null,
         canEdit ? { label: 'Progress to verify', icon: <Clock size={14} />, onClick: () => { close(); nav('/approvals?type=task_progress'); } } : null,
         { label: 'Baselines', icon: <CalendarClock size={14} />, onClick: () => { close(); setTab('baselines'); } },

@@ -4,7 +4,7 @@ import { ArrowRight, Flame, RefreshCw, TriangleAlert, Info } from 'lucide-react'
 import { useAuth, useProjectId } from '../lib/auth';
 import { useAsync, useLookups } from '../lib/hooks';
 import { check, countRows, fetchAll, supabase } from '../lib/supabase';
-import { money, num, since } from '../lib/format';
+import { money, num, since, waited } from '../lib/format';
 import type { RollupRow } from '../lib/domain';
 import { useUrlFilters } from '../lib/url';
 import { loadPlanningAttention } from '../components/lookahead/attention';
@@ -13,6 +13,7 @@ import { navFor } from '../nav';
 import { canPay } from '../lib/contract-payments';
 import { PaymentsCard } from '../components/payments/PaymentsCard';
 import { useNavCounts } from '../lib/approvals';
+import { MyDayBody } from '../components/MyDay';
 
 const SCurve = lazy(() => import('../components/charts/SCurve').then((m) => ({ default: m.SCurve })));
 
@@ -111,7 +112,7 @@ export function Dashboard() {
   if (d) {
     if (crit.data) attention.push({ sev: 'danger', text: `${crit.data} open critical alert${crit.data === 1 ? '' : 's'} (gate, theft or variance)`, to: '/alerts?severity=critical&status=open', cta: 'Review' });
     if (d.emergency) attention.push({ sev: 'danger', text: `${d.emergency} emergency issue${d.emergency === 1 ? '' : 's'} > 24 h not regularised (BR-01)`, to: '/approvals?type=emergency', cta: 'Review' });
-    if (pending) attention.push({ sev: critical ? 'danger' : 'warning', text: `${pending} request${pending === 1 ? '' : 's'} waiting for approval · oldest ${num(oldest, 0)} h${critical ? ` · ${critical} critical` : urgent ? ` · ${urgent} urgent` : ''}`, to: '/approvals?type=mr', cta: 'Open inbox' });
+    if (pending) attention.push({ sev: critical ? 'danger' : 'warning', text: `${pending} request${pending === 1 ? '' : 's'} waiting for approval · oldest ${waited(oldest)}${critical ? ` · ${critical} critical` : urgent ? ` · ${urgent} urgent` : ''}`, to: '/approvals?type=mr', cta: 'Open inbox' });
     if (d.varCount) attention.push({ sev: 'warning', text: `${d.varCount} consumption variance alert${d.varCount === 1 ? '' : 's'} above threshold`, to: '/reports?r=consumption&over=1', cta: 'View' });
     if (d.lowStock) attention.push({ sev: 'warning', text: `${d.lowStock} item${d.lowStock === 1 ? '' : 's'} at or below reorder level`, to: '/store#low', cta: 'View' });
     if (d.pendVerify) attention.push({ sev: 'info', text: `${d.pendVerify} progress report${d.pendVerify === 1 ? '' : 's'} to verify`, to: '/approvals?type=progress', cta: 'Verify' });
@@ -148,6 +149,10 @@ export function Dashboard() {
       </>}>
       <ErrorBanner error={q.error} onRetry={q.reload} />
 
+      {['coordinator', 'office_engineer', 'manager', 'admin'].includes(auth.profile?.role ?? '') && (
+        <section aria-label="My day" className="mb-3"><MyDayBody compact /></section>
+      )}
+
       {attention.length > 0 && (
         <section className="attention" aria-label="Needs attention">
           <div className="attention-head">Needs attention</div>
@@ -168,7 +173,7 @@ export function Dashboard() {
           : <Kpi label="Overall progress" loading={loading} value={num(overall, 1)} unit="%" hint={`${completed} of ${totalEl} elements complete`} to={open('/progress#rollup')} />}
         <Kpi label="Delayed elements" loading={loading} value={delayed} status={delayed ? 'danger' : undefined} hint="Planned finish passed" to={open('/progress#delays')} />
         <Kpi label="Pending approvals" loading={loading} value={pending} status={critical ? 'danger' : pending ? 'warning' : undefined}
-          hint={pending ? `Oldest ${num(oldest, 0)} h · ${urgent} urgent/critical` : 'Nothing waiting'}
+          hint={pending ? `Oldest ${waited(oldest)} · ${urgent} urgent/critical` : 'Nothing waiting'}
           delta={d ? { value: d.subsNow - d.subsPrev, window: `submitted ${PERIOD_LABEL[period]}`, goodDirection: 'none' } : undefined}
           spark={d?.spark} to={open('/approvals?type=mr')} />
         <Kpi label="Low stock items" loading={loading} value={d?.lowStock ?? 0} status={d?.lowStock ? 'warning' : undefined} hint="At or below reorder level" to={open('/store#low')} />

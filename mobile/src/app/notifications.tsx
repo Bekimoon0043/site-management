@@ -13,6 +13,7 @@ import { Button, ChipGroup, EmptyState, ListRow, Screen, type IconName } from '.
 
 const ROUTE: Record<string, (id: string) => Href> = {
   material_request: (id) => `/requests/${id}`,
+  conversation: (id) => `/messages/${id}` as Href,
   grn: (id) => `/store/doc?type=grn&id=${id}`,
   miv: (id) => `/store/doc?type=miv&id=${id}`,
   adjustment: () => '/approvals?tab=adjustments',
@@ -21,7 +22,7 @@ const ROUTE: Record<string, (id: string) => Href> = {
   progress_update: () => '/progress/verify',
 };
 const ICON: Record<string, IconName> = {
-  material_request: 'clipboard-list-outline', grn: 'truck-delivery-outline', miv: 'package-variant-closed-remove',
+  conversation: 'forum-outline', material_request: 'clipboard-list-outline', grn: 'truck-delivery-outline', miv: 'package-variant-closed-remove',
   adjustment: 'delete-variant', stock_count: 'counter', transfer: 'swap-horizontal', progress_update: 'progress-check',
 };
 

@@ -80,5 +80,5 @@ const styles = StyleSheet.create({
   wrap: { position: 'absolute', left: space[4], right: space[4] },
   toast: { minHeight: 52, borderRadius: radius.md, flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4], paddingVertical: space[2] },
   flex: { flex: 1 },
-  action: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
+  action: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 8 },
 });

@@ -12,6 +12,31 @@ major_version = 17
 enabled = true
 sql_paths = ["./seed.sql"]
 
+[auth]
+# Security audit M4. On a hosted project apply with `npx supabase config push`, or set the same values in
+# Dashboard → Authentication.
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+refresh_token_reuse_interval = 10
+minimum_password_length = 10
+password_requirements = "letters_digits"
+
+[auth.sessions]
+# Sign in again after 12 h; idle sessions end after 8 h.
+timebox = "12h"
+inactivity_timeout = "8h"
+
+[auth.mfa]
+max_enrolled_factors = 3
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
+[auth.rate_limit]
+sign_in_sign_ups = 30
+token_refresh = 150
+
 [functions.admin-users]
 verify_jwt = true
 

@@ -2,6 +2,7 @@
 import React, { createContext, memo, useContext } from 'react';
 import { Text as RNText, type TextProps as RNTextProps, type TextStyle } from 'react-native';
 import { ETHIOPIC_FONT, typeFor, useTheme, type Theme, type TypeVariant } from '../../theme';
+import { ui } from '../../lib/ui-i18n';
 
 export type TextTone =
   | 'default' | 'muted' | 'disabled' | 'primary' | 'onPrimary' | 'accent' | 'onAccent'
@@ -46,7 +47,14 @@ export interface TextProps extends RNTextProps {
   strike?: boolean;
 }
 
-export const Text = memo(function Text({ variant = 'body', tone = 'default', color, num, align, weight, strike, style, maxFontSizeMultiplier, ...rest }: TextProps) {
+/** English UI strings in children are shown in Amharic when that language is on (lib/ui-i18n); other text is untouched. */
+function translateChildren(c: React.ReactNode): React.ReactNode {
+  if (typeof c === 'string') return ui(c);
+  if (Array.isArray(c)) return c.map((x) => (typeof x === 'string' ? ui(x) : x));
+  return c;
+}
+
+export const Text = memo(function Text({ variant = 'body', tone = 'default', color, num, align, weight, strike, style, maxFontSizeMultiplier, children, ...rest }: TextProps) {
   const t = useTheme();
   const { ethiopic } = useContext(ScriptContext);
   const base = baseStyle(t, variant, tone, !!num, ethiopic);
@@ -62,6 +70,7 @@ export const Text = memo(function Text({ variant = 'body', tone = 'default', col
   return (
     <RNText
       {...rest}
+      children={ethiopic ? translateChildren(children) : children}
       maxFontSizeMultiplier={maxFontSizeMultiplier ?? (variant === 'display' ? 1.2 : 1.4)}
       style={extra || style ? [base, extra, style] : base}
     />

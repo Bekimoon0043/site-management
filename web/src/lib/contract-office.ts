@@ -30,6 +30,7 @@ export interface Rfi {
   void_reason: string | null; created_by: string; closed_by: string | null; closed_at: string | null; created_at: string; updated_at: string;
 }
 /** v_rfi_register */
+/** cost_amount on the row is always null in the database; the amount lives in rfi_costs (commercial roles only). */
 export interface RfiRow extends Rfi { days_overdue: number; days_open: number; variation_number: string | null; eot_number: string | null }
 
 export type DocType = 'drawing' | 'specification' | 'report' | 'calculation' | 'schedule' | 'other';

@@ -22,6 +22,7 @@ const ROLE_TABS: Record<RoleKind, TabKey[]> = {
   management: ['index', 'approvals', 'requests', 'progress', 'more'],
   procurement: ['index', 'approvals', 'requests', 'stock', 'more'],
   gate: ['index', 'passes', 'more'],
+  design: ['index', 'more'],
 };
 
 const ICONS: Record<TabKey, { on: IconName; off: IconName }> = {

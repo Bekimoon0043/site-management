@@ -4,14 +4,19 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from './lib/auth';
 import { configured } from './lib/supabase';
 import { queryClient } from './lib/query';
-import type { Action } from './lib/contract';
+import { isExternalRole, type Action } from './lib/contract';
+import { useAsync } from './lib/hooks';
+import { loadMyModules } from './components/design/data';
 import { Login } from './pages/Login';
 import { Empty, Loading } from './components/Page';
 import { Shell } from './components/shell/Shell';
 import { RouteErrorBoundary } from './components/ErrorBoundary';
+import { MfaGate } from './components/Mfa';
 import { lazyNamed, loaders, navFor } from './nav';
 
 const Dashboard = lazyNamed(loaders.Dashboard, 'Dashboard');
+const Messages = lazyNamed(loaders.Messages, 'Messages');
+const MyDay = lazyNamed(loaders.MyDay, 'MyDay');
 const Approvals = lazyNamed(loaders.Approvals, 'Approvals');
 const Setup = lazyNamed(loaders.Setup, 'Setup');
 const Elements = lazyNamed(loaders.Elements, 'Elements');
@@ -50,13 +55,27 @@ const IpcDetail = lazyNamed(loaders.IpcDetail, 'IpcDetail');
 const DailyProgress = lazyNamed(loaders.DailyProgress, 'DailyProgress');
 const Lookahead = lazyNamed(loaders.Lookahead, 'Lookahead');
 const Safety = lazyNamed(loaders.Safety, 'Safety');
+const SiteForms = lazyNamed(loaders.SiteForms, 'SiteForms');
+const FormEntry = lazyNamed(loaders.FormEntry, 'FormEntry');
+const Bonds = lazyNamed(loaders.Bonds, 'Bonds');
 const Plant = lazyNamed(loaders.Plant, 'Plant');
+const Workers = lazyNamed(loaders.Workers, 'Workers');
+const TimeCards = lazyNamed(loaders.TimeCards, 'TimeCards');
+const WorkerCheck = lazyNamed(loaders.WorkerCheck, 'WorkerCheck');
 const Photos = lazyNamed(loaders.Photos, 'Photos');
+const Drawings = lazyNamed(loaders.Drawings, 'Drawings');
+const DrawingSheet = lazyNamed(loaders.Drawings, 'DrawingSheet');
 const ProjectCalendar = lazyNamed(loaders.ProjectCalendar, 'ProjectCalendar');
 const ContractAdmin = lazyNamed(loaders.ContractAdmin, 'ContractAdmin');
 const Receivables = lazyNamed(loaders.Receivables, 'Receivables');
 const OfficePortfolio = lazyNamed(loaders.OfficePortfolio, 'OfficePortfolio');
+const MonthlyReports = lazyNamed(loaders.MonthlyReports, 'MonthlyReports');
+const MonthlyReportDetail = lazyNamed(loaders.MonthlyReportDetail, 'MonthlyReportDetail');
 const ClientPortal = lazyNamed(loaders.ClientPortal, 'ClientPortal');
+const Design = lazyNamed(loaders.Design, 'Design');
+const DesignReviewRedirect = lazyNamed(loaders.Design, 'DesignReviewRedirect');
+const DesignDocument = lazyNamed(loaders.DesignDocument, 'DesignDocument');
+const DesignAccess = lazyNamed(loaders.DesignAccess, 'DesignAccess');
 /** Field & control routes: [path, nav entry that gates it, page]. Named export = loader key unless given. */
 const FIELD_CONTROL_ROUTES = ([
   ['/diary', '/diary', 'SiteDiaries'], ['/diary/:id', '/diary', 'SiteDiaries', 'SiteDiaryDetail'],
@@ -80,12 +99,42 @@ function RoleLanding() {
     done.current = true;
     if (loc.pathname !== '/' || loc.search || loc.hash) return;
     if (auth.profile.role === 'office_engineer') nav('/approvals', { replace: true });
+    else if (auth.profile.role === 'site_engineer') nav('/my-day', { replace: true });
+    else if (auth.profile.role === 'store_keeper') nav('/store', { replace: true });
     else if (auth.profile.role === 'procurement') nav('/procurement#prs', { replace: true });
     else if (auth.profile.role === 'security') nav('/gate', { replace: true });
     else if (auth.profile.role === 'finance') nav('/payments/finance', { replace: true });
     else if (auth.profile.role === 'client') nav('/client', { replace: true });
+    else if (isExternalRole(auth.profile.role)) nav('/design', { replace: true });
   }, [auth.profile, loc, nav]);
   return null;
+}
+
+function ExternalSurface({ needProject }: { needProject: (el: ReactNode) => ReactNode }) {
+  const auth = useAuth();
+  const me = auth.profile?.id ?? '';
+  const modules = useAsync(() => loadMyModules(auth.projectId ?? '', me), [auth.projectId, me], { key: 'my-modules', enabled: !!auth.projectId && !!me });
+  const drawings = !!modules.data?.includes('drawings');
+  return (
+    <Shell>
+      <RoleLanding />
+      <RouteErrorBoundary>
+        <Suspense fallback={<PageFallback />}>
+          <Routes>
+            <Route path="/design" element={needProject(<Design />)} />
+            <Route path="/design/doc/:id" element={needProject(<DesignDocument />)} />
+            <Route path="/design/review/:id" element={needProject(<DesignReviewRedirect />)} />
+            <Route path="/messages" element={needProject(<Messages />)} />
+            <Route path="/approvals" element={needProject(<Approvals />)} />
+            <Route path="/preferences" element={<Preferences />} />
+            {drawings && <Route path="/drawings" element={needProject(<Drawings />)} />}
+            {drawings && <Route path="/drawings/:revisionId" element={needProject(<DrawingSheet />)} />}
+            <Route path="*" element={modules.loading && !modules.data ? <PageFallback /> : <Navigate to="/design" replace />} />
+          </Routes>
+        </Suspense>
+      </RouteErrorBoundary>
+    </Shell>
+  );
 }
 
 function Routed() {
@@ -114,6 +163,10 @@ function Routed() {
 
   // External client accounts get a separate route surface. Database RLS also
   // blocks the internal tables, but this prevents even rendering internal pages.
+  // External design team (architect / consultant / supervisor): Design, Messages, the inbox and preferences, plus the
+  // read-only modules the administrator opened (user_module_access). RLS blocks everything else as well.
+  if (isExternalRole(auth.profile.role)) return <ExternalSurface needProject={needProject} />;
+
   if (auth.profile.role === 'client') {
     return (
       <Shell>
@@ -121,6 +174,7 @@ function Routed() {
           <Suspense fallback={<PageFallback />}>
             <Routes>
               <Route path="/client" element={needProject(<ClientPortal />)} />
+              <Route path="/messages" element={needProject(<Messages />)} />
               <Route path="*" element={<Navigate to="/client" replace />} />
             </Routes>
           </Suspense>
@@ -136,6 +190,8 @@ function Routed() {
       <Suspense fallback={<PageFallback />}>
         <Routes>
           <Route path="/" element={needProject(<Dashboard />)} />
+          <Route path="/messages" element={byNav('/messages', <Messages />)} />
+          <Route path="/my-day" element={needProject(<MyDay />)} />
           <Route path="/approvals" element={byNav('/approvals', <Approvals />)} />
           <Route path="/requests" element={needProject(<Requests />)} />
           <Route path="/requests/:id" element={needProject(<RequestDetail />)} />
@@ -166,11 +222,25 @@ function Routed() {
           {/* Planning — monthly tasks window, earned value (money views re-check prices), periods, actual costs */}
           <Route path="/lookahead" element={byNav('/lookahead', <Lookahead />)} />
           <Route path="/safety" element={byNav('/safety', <Safety />)} />
+          <Route path="/forms" element={byNav('/forms', <SiteForms />)} />
+          <Route path="/forms/entry/:id" element={byNav('/forms/entry', <FormEntry />)} />
+          <Route path="/bonds" element={byNav('/bonds', <Bonds />)} />
           <Route path="/plant" element={byNav('/plant', <Plant />)} />
+          <Route path="/workers" element={byNav('/workers', <Workers />)} />
+          <Route path="/time-cards" element={byNav('/time-cards', <TimeCards />)} />
+          <Route path="/gate/workers" element={byNav('/gate/workers', <WorkerCheck />)} />
           <Route path="/photos" element={byNav('/photos', <Photos />)} />
+          <Route path="/design" element={byNav('/design', <Design />)} />
+          <Route path="/design/doc/:id" element={byNav('/design', <DesignDocument />)} />
+          <Route path="/design/review/:id" element={byNav('/design', <DesignReviewRedirect />)} />
+          <Route path="/design/access" element={byNav('/design/access', <DesignAccess />)} />
+          <Route path="/drawings" element={byNav('/drawings', <Drawings />)} />
+          <Route path="/drawings/:revisionId" element={byNav('/drawings', <DrawingSheet />)} />
           <Route path="/calendar" element={byNav('/calendar', <ProjectCalendar />)} />
           <Route path="/office" element={byNav('/office', <ContractAdmin />)} />
           <Route path="/office/receivables" element={byNav('/office/receivables', <Receivables />)} />
+          <Route path="/reports/monthly" element={byNav('/reports/monthly', <MonthlyReports />)} />
+          <Route path="/reports/monthly/:id" element={byNav('/reports/monthly', <MonthlyReportDetail />)} />
           <Route path="/office/portfolio" element={navOnly('/office/portfolio', <OfficePortfolio />)} />
           <Route path="/evm" element={byNav('/evm', <Evm />)} />
           <Route path="/evm/periods" element={byNav('/evm', <EvmPeriods />)} />
@@ -208,7 +278,7 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <BrowserRouter>
-          <Routed />
+          <MfaGate><Routed /></MfaGate>
         </BrowserRouter>
       </AuthProvider>
     </QueryClientProvider>

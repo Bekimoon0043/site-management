@@ -59,6 +59,7 @@ export interface Variation {
   id: string; project_id: string; number: string; title: string; instruction_ref: string | null; instruction_date: string | null;
   reason: string | null; status: VariationStatus; amount: number; client_ref: string | null; decided_at: string | null;
   decision_comment: string | null; created_by: string; approved_by: string | null; approved_at: string | null; created_at: string; updated_at: string;
+  completion_date_impact_days: number | null; revised_completion_date: string | null;
 }
 export interface VariationLine {
   id: string; variation_id: string; line_no: number; boq_item_id: string | null; item_no: string; description: string; unit: string;

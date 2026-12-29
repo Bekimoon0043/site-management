@@ -6,6 +6,7 @@ import { radius, size, space, typeFor, useTheme } from '../../theme';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 import { useFieldRef } from './Form';
+import { ui } from '../../lib/ui-i18n';
 
 export function FieldLabel({ label, optional, right }: { label: string; optional?: boolean; right?: React.ReactNode }) {
   return (
@@ -77,6 +78,7 @@ export const Field = memo(forwardRef<TextInputInstance, FieldProps>(function Fie
           onBlur={(e) => { setFocus(false); onBlur?.(e); }}
           maxFontSizeMultiplier={1.4}
           {...props}
+          placeholder={props.placeholder ? ui(props.placeholder) : undefined}
           style={[styles.input, { color: t.text, fontSize: ty.fontSize, fontWeight: ty.fontWeight },
             multiline && styles.multi, style]}
         />
@@ -149,6 +151,7 @@ export const SearchInput = memo(forwardRef<TextInputInstance, TextInputProps & {
         maxFontSizeMultiplier={1.4}
         accessibilityLabel={props.placeholder ?? 'Search'}
         {...props}
+        placeholder={props.placeholder ? ui(props.placeholder) : undefined}
         style={[styles.input, { color: t.text, fontSize: 16 }, style]}
       />
       {value && onClear ? (
@@ -168,7 +171,7 @@ const styles = StyleSheet.create({
   box: { borderRadius: radius.md, paddingHorizontal: space[3], flexDirection: 'row', alignItems: 'center', gap: space[2] },
   input: { flex: 1, minHeight: 52, paddingVertical: 8 },
   multi: { textAlignVertical: 'top', paddingTop: 12, minHeight: 92 },
-  trailing: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  trailing: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   selectBody: { flex: 1, paddingVertical: 8, gap: 2 },
   search: { minHeight: size.control },
 });

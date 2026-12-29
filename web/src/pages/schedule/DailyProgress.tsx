@@ -2,6 +2,7 @@
 // output, manpower, equipment and remarks (DailyOutputForm → report_daily_output). Every entry updates the task's
 // progress and becomes a line of that day's site diary; the day's entries are listed below.
 import { useMemo, useRef, useState } from 'react';
+import { NoSchedule } from '../../components/schedule/NoSchedule';
 import { Link } from 'react-router-dom';
 import { ChevronDown, Search, X } from 'lucide-react';
 import { useAuth, useProjectId } from '../../lib/auth';
@@ -86,7 +87,7 @@ export function DailyProgress() {
 
         <ErrorBanner error={sq.error ?? tq.error} onRetry={() => { sq.reload(); tq.reload(); }} />
         {sq.data && !schedules.length ? (
-          <Empty title="No schedule yet">Import the MS Project schedule first (Planning › Import schedule) — activities are picked from it.</Empty>
+          <NoSchedule />
         ) : !tq.data ? <Loading lines={4} /> : (
           <Card title="Activity">
             <ActivityPicker tasks={tasks} day={day} value={selected ?? null} onChange={(t) => setTaskId(t?.id ?? null)} />

@@ -1,0 +1,33 @@
+/* Workforce: worker register, time cards, ID cards. Tokens only. */
+@layer pages {
+  .wf-item { padding: var(--sp-2) 0; border-bottom: 1px solid var(--border); }
+  .wf-item:last-child { border-bottom: 0; }
+  .wf-bad { color: var(--danger); }
+  .wf-warn { color: var(--warning); }
+  .wf-table { width: 100%; border-collapse: collapse; }
+  .wf-table td { padding: 6px var(--sp-4); border-bottom: 1px solid var(--border); }
+  .wf-lines td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .wf-flag { display: inline-flex; align-items: center; gap: 4px; color: var(--warning); }
+  .wf-gate-result { border-radius: var(--radius); padding: var(--sp-4); display: flex; gap: var(--sp-4); align-items: center; border: 2px solid var(--border); }
+  .wf-gate-result.ok { border-color: var(--success); background: var(--success-soft); }
+  .wf-gate-result.no { border-color: var(--danger); background: var(--danger-soft); }
+  .wf-gate-result img { width: 96px; height: 120px; object-fit: cover; border-radius: var(--radius-sm); }
+  .wf-gate-result .big { font-size: 1.5rem; font-weight: var(--fw-semibold); }
+
+  .id-sheet { display: grid; grid-template-columns: repeat(auto-fill, 85.6mm); gap: var(--sp-3); }
+  .id-card { width: 85.6mm; height: 54mm; border: 1px solid var(--border-strong); border-radius: 3mm; overflow: hidden; background: #fff; color: #111;
+    display: flex; flex-direction: column; break-inside: avoid; }
+  .id-head { background: #0f3d26; color: #fff; display: flex; align-items: center; gap: 2mm; padding: 1.5mm 3mm; font-weight: 600; font-size: 9pt;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .id-head img { height: 6mm; }
+  .id-body { flex: 1; display: grid; grid-template-columns: 22mm 1fr auto; gap: 2mm; padding: 2.5mm 3mm; align-items: center; }
+  .id-photo { width: 22mm; height: 28mm; border: 1px solid #ccc; display: grid; place-items: center; font-size: 7pt; color: #777; overflow: hidden; }
+  .id-photo img { width: 100%; height: 100%; object-fit: cover; }
+  .id-text { display: flex; flex-direction: column; gap: 1mm; font-size: 8pt; min-width: 0; }
+  .id-text strong { font-size: 10pt; }
+  .id-badge { font-size: 12pt; font-weight: 700; letter-spacing: .04em; }
+}
+@media print {
+  .id-sheet { grid-template-columns: repeat(2, 85.6mm); gap: 4mm; justify-content: center; }
+  .id-card { border: 0.2mm dashed #999; }
+}

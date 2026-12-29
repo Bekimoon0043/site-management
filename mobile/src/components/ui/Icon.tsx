@@ -37,6 +37,9 @@ export type IconName =
   | 'water-outline' | 'ticket-outline' | 'truck-outline' | 'play-outline' | 'flag-outline' | 'calendar-check-outline'
   | 'calendar-alert' | 'account-tie-outline' | 'note-text-outline' | 'hammer-wrench' | 'clipboard-plus-outline'
   | 'text-box-plus-outline' | 'format-list-numbered'
+  // workforce (crew time cards, worker check)
+  | 'card-account-details-outline' | 'checkbox-blank-circle-outline' | 'checkbox-marked-circle' | 'account-multiple-check-outline'
+  | 'map-marker-alert-outline' | 'account-search-outline' | 'shield-off-outline'
   // sync / system
   | 'cloud-check-outline' | 'cloud-upload-outline' | 'sync' | 'cloud-alert-outline' | 'cloud-off-outline'
   | 'clock-alert-outline' | 'database-refresh-outline' | 'wifi' | 'vibrate' | 'theme-light-dark'
@@ -44,7 +47,9 @@ export type IconName =
   // procurement / gate / alerts / settings
   | 'boom-gate' | 'boom-gate-outline' | 'car-outline' | 'car-arrow-right' | 'car-arrow-left' | 'truck-outline'
   | 'bell-alert-outline' | 'bell-cog-outline' | 'tag-outline' | 'cash' | 'translate' | 'calendar-month-outline'
-  | 'cart-arrow-down' | 'cart-plus' | 'send' | 'message-text-outline' | 'shield-alert-outline' | 'chart-line';
+  | 'cart-arrow-down' | 'cart-plus' | 'send' | 'message-text-outline' | 'shield-alert-outline' | 'chart-line'
+  // messages
+  | 'forum-outline' | 'pound' | 'email-outline' | 'reply-outline' | 'pin-outline';
 
 export type IconTone = 'text' | 'muted' | 'primary' | 'onPrimary' | 'accent' | 'onAccent' | 'success' | 'warning' | 'danger' | 'info' | 'disabled';
 

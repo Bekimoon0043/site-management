@@ -1,7 +1,8 @@
 // Safety & plant hub: the foreman's daily briefing, high-risk work controls,
 // incident follow-up and machine logging. Everything works offline (outbox).
 import React from 'react';
-import { Stack, router } from 'expo-router';
+import { Stack, router, type Href } from 'expo-router';
+import { fmt } from '../../lib/forms-i18n';
 import { useData, useSession } from '../../lib/app';
 import { list } from '../../lib/db';
 import { fmtDateTime, fmtQty, today } from '../../lib/format';
@@ -10,6 +11,8 @@ import {
   INCIDENT_KIND_LABELS, INCIDENT_STATUS_LABELS, PERMIT_TYPE_LABELS, PLANT_STATUS_LABELS, canSite, permitExpired, permitLive,
   type HseIncident, type PlantItem, type PlantLog, type ToolboxTalk, type WorkPermit,
 } from '../../lib/contract-site';
+import { canWorkforce } from '../../lib/contract-workforce';
+import { wt } from '../../lib/workforce-i18n';
 import { space } from '../../theme';
 import { ActionTile, Banner, Card, EmptyState, Grid, HeroAction, KpiTile, ListRow, Screen, Section } from '../../components/ui';
 
@@ -42,7 +45,9 @@ export default function SiteOpsHub() {
       <Grid columns={3}>
         {canSite(role, 'toolbox.record') ? <ActionTile compact icon="account-group-outline" label="Toolbox talk" badge={d.talkToday ? undefined : 1} onPress={() => router.push('/site/toolbox')} /> : null}
         {canSite(role, 'permit.request') ? <ActionTile compact icon="fire" label="Permit to work" onPress={() => router.push('/site/permit')} /> : null}
+        {canWorkforce(role, 'timecard.record') ? <ActionTile compact icon="account-clock-outline" label={wt('wf.title')} onPress={() => router.push('/crew' as Href)} /> : null}
         {canSite(role, 'plant.log') ? <ActionTile compact icon="excavator" label="Plant log" badge={d.plant.length - d.plantLogged || undefined} onPress={() => router.push('/site/plant')} /> : null}
+        <ActionTile compact icon="clipboard-check-outline" label={fmt('forms.hub')} onPress={() => router.push('/forms' as Href)} />
       </Grid>
       {!d.talkToday && canSite(role, 'toolbox.record') ? <Banner tone="warning" title="No toolbox talk recorded today"
         text="Brief the crew on today's work, hazards and PPE before starting." actions={[{ label: 'Record talk', onPress: () => router.push('/site/toolbox') }]} /> : null}

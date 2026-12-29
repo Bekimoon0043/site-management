@@ -21,6 +21,7 @@ export default function FieldHub() {
     { icon: 'notebook-outline', label: canField(role, 'diary.sign') ? 'Diaries to sign' : 'Diary history', href: '/diary', badge: canField(role, 'diary.sign') ? c.diariesToSign : undefined, show: true },
     { icon: 'clipboard-check-outline', label: 'Inspections', href: '/inspections', badge: canField(role, 'inspection.perform') ? c.inspectionsRequested : undefined, show: true },
     { icon: 'bug-outline', label: 'Snags', href: '/snags', badge: canField(role, 'snag.review') ? c.snagsToReview : c.snagsMine, show: true },
+    { icon: 'layers-outline', label: 'Drawings', href: '/drawings' as Href, show: true },
     { icon: 'dump-truck', label: 'Concrete pours', href: '/pours', badge: c.poursActive || undefined, show: true },
     { icon: 'test-tube', label: 'Cubes due', href: '/pours/cubes', badge: c.cubesDue, show: true },
     { icon: 'tray-arrow-down', label: 'Trucks to receive', href: '/pours/receive', badge: c.trucksAwaiting, show: canField(role, 'pour.receiveTruck') },

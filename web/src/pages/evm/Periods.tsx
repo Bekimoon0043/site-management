@@ -1,11 +1,12 @@
 import { useState } from 'react';
+import { NoSchedule } from '../../components/schedule/NoSchedule';
 import { Plus } from 'lucide-react';
 import { useAuth, useProjectId } from '../../lib/auth';
 import { useAsync, useLookups } from '../../lib/hooks';
 import { fetchAll, supabase } from '../../lib/supabase';
 import { date, dateTime, num } from '../../lib/format';
 import { useUrlFilters, useUrlParam } from '../../lib/url';
-import { Card, DataTable, Drawer, Empty, ErrorBanner, Field, Loading, Modal, Page, Tabs, toast, useBusy } from '../../components/ui';
+import { Card, DataTable, Drawer, ErrorBanner, Field, Loading, Modal, Page, Tabs, toast, useBusy } from '../../components/ui';
 import { PeriodPanel, PeriodStatusBadge } from '../../components/evm/PeriodPanel';
 import { addDays, has, idx, moneyShort, PERIOD_OPEN_ROLES, planRpc, tr, useSchedules, usePeriods, type PeriodRow } from '../../components/evm/data';
 import '../../components/evm/evm.css';
@@ -51,7 +52,7 @@ export function EvmPeriods() {
       actions={has(PERIOD_OPEN_ROLES, role) && schedule && <button className="primary" onClick={() => setCreating(true)} disabled={openKinds.has('monthly') && openKinds.has('weekly')}><Plus size={14} aria-hidden />{tr('Open period', 'ወቅት ክፈት')}</button>}>
       {(sch.data?.length ?? 0) > 1 && <Tabs variant="segmented" label="Schedule" value={schedule?.id ?? ''} onChange={(v) => setF('s', v)} tabs={sch.data!.map((s) => ({ key: s.id, label: s.code }))} />}
       <ErrorBanner error={sch.error ?? per.error} onRetry={per.reload} />
-      {sch.data && !sch.data.length ? <Empty title="No schedule yet">Import the MS Project schedule first.</Empty> : (
+      {sch.data && !sch.data.length ? <NoSchedule /> : (
         <>
           <Card flush title={tr('Periods', 'ወቅቶች')}>
             <DataTable rows={periods} loading={!per.data && !per.error} rowKey={(r) => r.id} activeKey={openId} onRowClick={(r) => setOpenId(r.id, true)} exportName="evm-periods"

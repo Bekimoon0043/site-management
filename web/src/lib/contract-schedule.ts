@@ -125,7 +125,6 @@ export interface ScheduleTask {
   duration_days: number | null; pct_complete: number; reported_pct: number; is_critical: boolean; total_float_days: number | null;
   free_float_days: number | null; ev_method: EvMethod; start_pct: number | null; remaining_days: number | null;
   custom: Record<string, string>; source_state: 'active' | 'removed_in_source'; block_id: string | null; level_id: string | null;
-  client_recovery_action: string | null; client_recovery_updated_at: string | null; client_recovery_updated_by: string | null;
   updated_at: string; deleted_at: string | null;
 }
 export interface ScheduleLink { id: string; schedule_id: string; pred_task_id: string; succ_task_id: string; link_type: LinkType; lag_days: number; deleted_at: string | null }

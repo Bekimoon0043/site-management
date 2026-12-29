@@ -7,7 +7,7 @@ import { check, rpc, supabase } from '../../lib/supabase';
 import { loadMrDetail, partialLines } from '../../lib/mr';
 import type { AdjQueueRow, CountQueueRow, EmergencyQueueRow, MrQueueRow, ProgressQueueRow } from '../../lib/approvals';
 import type { MaterialRequest } from '../../lib/contract';
-import { date, dateTime, hoursSince, humanize, num } from '../../lib/format';
+import { date, dateTime, hoursSince, humanize, num, waited } from '../../lib/format';
 import { Attachments } from '../Attachments';
 import { Badge, PriorityBadge } from '../Badge';
 import { DataTable } from '../DataTable';
@@ -74,7 +74,7 @@ export function MrPreview({ row, L, onDone, onActions }: Common & { row: MrQueue
       <div className="inbox-preview-body">
         <Head title={<Link to={`/requests/${row.id}?from=approvals`}>{row.number} <ExternalLink size={14} aria-hidden /></Link>}
           badges={<><Badge value={row.status} /><PriorityBadge value={row.priority} /></>}
-          meta={<>{L.person(row.requested_by)} · Block {L.block(row.block_id) || '—'} · required {date(row.required_date)} · <span className={waiting > 48 ? 'danger-text' : ''}>waiting {num(waiting, 0)} h</span></>} />
+          meta={<>{L.person(row.requested_by)} · Block {L.block(row.block_id) || '—'} · required {date(row.required_date)} · <span className={waiting > 48 ? 'danger-text' : ''}>waiting {waited(waiting)}</span></>} />
         {row.purpose && <div><span className="muted">Purpose:</span> {row.purpose}</div>}
         <ErrorBanner error={q.error ?? error} />
         {!d ? <Loading lines={5} /> : (
@@ -239,7 +239,7 @@ export function EmergencyPreview({ row, L, onDone, onActions, projectId }: Commo
     <>
       <div className="inbox-preview-body">
         <Head title={row.number} badges={<Badge value="critical" label={h > 24 ? 'Overdue > 24 h' : 'Not regularised'} />}
-          meta={<>Emergency issue · {L.store(row.store_id)} · to {L.person(row.issued_to)} · {dateTime(row.issued_at)} ({num(h, 0)} h ago)</>} />
+          meta={<>Emergency issue · {L.store(row.store_id)} · to {L.person(row.issued_to)} · {dateTime(row.issued_at)} ({waited(h)} ago)</>} />
         <Banner tone={h > 24 ? 'error' : 'warn'}>Emergency issues must be linked to an approved request within 24 hours (BR-01). Reason given: {row.emergency_reason ?? '—'}</Banner>
         <ErrorBanner error={error ?? q.error} />
         <DataTable rows={row.miv_lines} maxHeight="none" columns={[

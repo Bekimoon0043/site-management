@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { L } from '../../lib/i18n';
 import { useNavigate } from 'react-router-dom';
 import { Bell, CheckCheck, ClipboardList, Flame, Package, TrendingUp } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -7,11 +8,13 @@ import { useAsync } from '../../lib/hooks';
 import { check, supabase } from '../../lib/supabase';
 import type { AppNotification } from '../../lib/contract';
 import { ago } from '../../lib/format';
+import { designLink } from '../design/data';
 import { Popover } from '../Popover';
 import { Tabs } from '../Tabs';
 
 const ACTIONABLE = new Set(['material_request', 'adjustment', 'stock_count', 'progress_update', 'miv', 'delivery_notice', 'holiday_decision',
-  'hse_incident', 'work_permit', 'rfi', 'submittal', 'meeting_action', 'risk', 'eot_claim', 'supplier_invoice', 'petty_cash', 'retention_release']);
+  'hse_incident', 'work_permit', 'rfi', 'submittal', 'meeting_action', 'risk', 'eot_claim', 'supplier_invoice', 'petty_cash', 'retention_release',
+  'setup_request:schedule', 'setup_request:boq', 'design_review', 'design_transmittal', 'design_change']);
 
 /** Where a notification about an entity should take the user. */
 export function notificationTarget(n: Pick<AppNotification, 'entity_type' | 'entity_id'>): string | null {
@@ -23,6 +26,9 @@ export function notificationTarget(n: Pick<AppNotification, 'entity_type' | 'ent
     case 'miv': return n.entity_id ? `/store?open=${n.entity_id}#miv` : '/store#miv';
     case 'grn': return n.entity_id ? `/store?open=${n.entity_id}#grn` : '/store#grn';
     case 'delivery_notice': return n.entity_id ? `/deliveries?open=${n.entity_id}` : '/deliveries';
+    case 'conversation': return n.entity_id ? `/messages?c=${n.entity_id}` : '/messages';
+    case 'design_document': case 'design_review': case 'design_transmittal': case 'design_change': case 'design_folder':
+      return designLink(n.entity_type, n.entity_id);
     case 'approval_delegation': return '/preferences';
     case 'holiday_decision': return `/calendar${n.entity_id ? `?decision=${n.entity_id}` : ''}`;
     case 'hse_incident': return '/safety#incidents';
@@ -37,6 +43,8 @@ export function notificationTarget(n: Pick<AppNotification, 'entity_type' | 'ent
     case 'risk': return '/office#risks';
     case 'eot_claim': return '/office#claims';
     case 'retention_release': return '/office/receivables#retention';
+    case 'setup_request:schedule': return '/schedule/import';
+    case 'setup_request:boq': return '/boq/import';
     default: return null;
   }
 }
@@ -46,6 +54,21 @@ function iconFor(n: AppNotification) {
   if (n.entity_type === 'material_request') return <ClipboardList size={16} aria-hidden />;
   if (n.entity_type === 'progress_update') return <TrendingUp size={16} aria-hidden />;
   return <Package size={16} aria-hidden />;
+}
+
+/** One row per record (entity type + id): the newest notification, how many older ones, and the unread ids to clear together. */
+function group(list: AppNotification[]) {
+  const out: { n: AppNotification; more: number; unreadIds: string[] }[] = [];
+  const byKey = new Map<string, (typeof out)[number]>();
+  for (const n of list) {
+    const key = n.entity_id ? `${n.entity_type}:${n.entity_id}` : n.id;
+    const g = byKey.get(key);
+    if (g) { g.more += 1; if (!n.read_at) g.unreadIds.push(n.id); continue; }
+    const row = { n, more: 0, unreadIds: n.read_at ? [] : [n.id] };
+    byKey.set(key, row);
+    out.push(row);
+  }
+  return out;
 }
 
 /** Bell + 380px popover: For me / All, unread dots, mark read on click, mark all. Polls 60 s while visible. */
@@ -62,7 +85,7 @@ export function Notifications() {
   const rows = q.data ?? [];
   const unread = rows.filter((n) => !n.read_at).length;
   const forMe = rows.filter((n) => !n.read_at && (n.is_critical || ACTIONABLE.has(n.entity_type ?? '')));
-  const shown = tab === 'me' ? forMe : rows;
+  const shown = group(tab === 'me' ? forMe : rows);
 
   const markRead = async (ids?: string[]) => {
     // Optimistic: low-risk toggle (spec §5.20).
@@ -80,17 +103,17 @@ export function Notifications() {
       {(close) => (
         <>
           <div className="row" style={{ padding: '8px 12px 0', justifyContent: 'space-between' }}>
-            <strong>Notifications</strong>
-            <button className="link-btn small-text" disabled={!unread} onClick={() => void markRead()}><CheckCheck size={14} aria-hidden /> Mark all read</button>
+            <strong>{L('Notifications')}</strong>
+            <button className="link-btn small-text" disabled={!unread} onClick={() => void markRead()}><CheckCheck size={14} aria-hidden /> {L('Mark all read')}</button>
           </div>
           <div style={{ padding: '0 8px' }}>
-            <Tabs value={tab} onChange={setTab} tabs={[{ key: 'me', label: 'For me', count: forMe.length, hot: true }, { key: 'all', label: 'All' }]} />
+            <Tabs value={tab} onChange={setTab} tabs={[{ key: 'me', label: L('For me'), count: forMe.length, hot: true }, { key: 'all', label: L('All') }]} />
           </div>
           <div className="popover-scroll">
-            {!shown.length && <div className="empty inline">{tab === 'me' ? "You're all caught up." : 'No notifications yet.'}</div>}
-            {shown.map((n) => (
-              <button key={n.id} className={`notif-item${n.read_at ? ' read' : ''}`} onClick={() => {
-                if (!n.read_at) void markRead([n.id]);
+            {!shown.length && <div className="empty inline">{tab === 'me' ? L("You're all caught up.") : L('No notifications yet.')}</div>}
+            {shown.map(({ n, more, unreadIds }) => (
+              <button key={n.id} className={`notif-item${unreadIds.length ? '' : ' read'}`} onClick={() => {
+                if (unreadIds.length) void markRead(unreadIds);
                 const to = notificationTarget(n);
                 close();
                 if (to) nav(to);
@@ -98,8 +121,9 @@ export function Notifications() {
                 <span className="unread-dot" aria-hidden />
                 {iconFor(n)}
                 <span className="grow">
-                  <span style={{ display: 'block', fontWeight: n.read_at ? 400 : 500 }}>{n.title}</span>
+                  <span style={{ display: 'block', fontWeight: unreadIds.length ? 500 : 400 }}>{n.title}</span>
                   {n.body && <span className="small-text muted" style={{ display: 'block' }}>{n.body}</span>}
+                  {more > 0 && <span className="small-text muted" style={{ display: 'block' }}>+{more} earlier update{more === 1 ? '' : 's'} on this record</span>}
                 </span>
                 <span className="when">{ago(n.created_at)}</span>
               </button>

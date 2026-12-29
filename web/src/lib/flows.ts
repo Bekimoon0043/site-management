@@ -46,6 +46,7 @@ export const flowOpts = (s: FlowSettings | null | undefined) => ({
 export const ACTOR_LABEL: Record<FlowActor, string> = {
   requester: 'Requester', site_engineer: 'Site engineer', office_engineer: 'Office engineer', coordinator: 'Coordinator',
   manager: 'Management', procurement: 'Procurement', store_keeper: 'Store keeper', admin: 'Admin', security: 'Security', finance: 'Finance', client: 'Client',
+  architect: 'Architect', consultant: 'Consultant', supervisor: 'Consultant supervisor',
 };
 
 /** Status → badge tone (statuses missing from the shared Badge map). */

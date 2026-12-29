@@ -3,7 +3,7 @@
 // with signature column.
 import { useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Plus, Printer, Save, ShieldCheck, Trash2 } from 'lucide-react';
+import { ClipboardCheck, Plus, Printer, Save, ShieldCheck, Trash2 } from 'lucide-react';
 import { useAuth, useProjectId } from '../../lib/auth';
 import { useAsync, useLookups, type Lookups } from '../../lib/hooks';
 import { date, num } from '../../lib/format';
@@ -14,6 +14,8 @@ import { PaymentActions, PaymentHistory, PaymentStatusBadge } from '../../compon
 import { etb, loadBergaFactors, loadPayroll, loadWorkers, payRpc, periodDays, type PayrollDetail as Detail } from '../../components/payments/data';
 import '../../components/payments/payments.css';
 import { Attachments } from '../../components/Attachments';
+import { canWorkforce } from '../../lib/contract-workforce';
+import { timeCardAttendance } from '../../components/workforce/data';
 
 const WD = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 
@@ -108,6 +110,22 @@ function PayrollBody({ d, workers, L, tasks, boq, berga, reload }: {
     toast.success(`${lines.length} piece-work line(s) verified`);
     reload();
   });
+  // Approved crew time cards (20261223000040) fill the grid: no second typing of the muster roll; the server still
+  // refuses a worker/day that is on another live payroll.
+  const fromTimeCards = () => void run(async () => {
+    const rowsTc = await timeCardAttendance({ project_id: pr.project_id, period_from: h.period_from, period_to: h.period_to, payroll_id: pr.id });
+    if (!rowsTc.length) { toast.info('No approved time cards in this period that are not already on a payroll'); return; }
+    const nAtt = { ...att }; const otSum: Record<string, number> = {}; const taskCount: Record<string, Record<string, number>> = {};
+    for (const r of rowsTc) {
+      nAtt[`${r.worker_id}|${r.work_date}`] = Number(r.day_value);
+      if (Number(r.ot_hours)) otSum[r.worker_id] = (otSum[r.worker_id] ?? 0) + Number(r.ot_hours);
+      if (r.task_id) (taskCount[r.worker_id] ??= {})[r.task_id] = (taskCount[r.worker_id]?.[r.task_id] ?? 0) + 1;
+    }
+    setAtt(nAtt);
+    setOt({ ...ot, ...Object.fromEntries(Object.entries(otSum).map(([k, v]) => [k, String(v)])) });
+    setWTask({ ...Object.fromEntries(Object.entries(taskCount).map(([k, m]) => [k, Object.entries(m).sort((a, b) => b[1] - a[1])[0][0]])), ...wTask });
+    toast.success(`${rowsTc.length} worker-day(s) loaded from ${new Set(rowsTc.map((r) => r.time_card)).size} approved time card(s) — check and save`);
+  });
   const unverified = d.piece.filter((p) => p.qty_verified == null).length;
   const totals = d.lines.reduce((s, l) => ({ gross: s.gross + Number(l.gross), tax: s.tax + Number(l.tax), ded: s.ded + Number(l.other_deduction), net: s.net + Number(l.net) }), { gross: 0, tax: 0, ded: 0, net: 0 });
   const wName = (id: string) => workers.find((x) => x.id === id)?.full_name ?? '?';
@@ -135,7 +153,8 @@ function PayrollBody({ d, workers, L, tasks, boq, berga, reload }: {
         )}
 
         {seesPay && (
-          <Card title="Attendance (day-rate)" sub={editable ? 'Click a day: 1 = full day, ½ = half day, blank = absent. Overtime hours are for the whole period.' : undefined} flush>
+          <Card title="Attendance (day-rate)" sub={editable ? 'Click a day: 1 = full day, ½ = half day, blank = absent. Overtime hours are for the whole period.' : undefined} flush
+            actions={editable && canWorkforce(role, 'payroll.load') ? <button className="small no-print" disabled={busy} onClick={fromTimeCards}><ClipboardCheck size={14} aria-hidden />Load approved time cards</button> : undefined}>
             {!dayRateRows.length ? <div className="pad muted">No day-rate workers. Add workers on the Workers tab.</div> : (
               <div className="table-wrap pay-table att-grid"><div className="table-scroll">
                 <table>

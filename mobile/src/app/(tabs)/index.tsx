@@ -22,6 +22,7 @@ import {
   ActionTile, Banner, Card, Grid, HeroAction, KpiTile, LastSynced, ListRow, Screen, Section, Sheet, Text, type IconName,
 } from '../../components/ui';
 import { kindFor, type RoleKind } from '../../components/AppChrome';
+import { DesignHome } from '../../components/DesignHome';
 
 interface Task { id: string; icon: IconName; tone: Tone; title: string; sub: string; href: Href; stripe: Tone }
 interface Kpi { label: string; value: number | string; sub?: string; tone?: Tone; href: Href }
@@ -118,7 +119,13 @@ function buildTasks(kind: RoleKind, projectId: string, userId: string, c: Dashbo
   return { tasks, total, all: '/approvals' };
 }
 
+/** External design accounts get the Design register as their home; everyone else the role dashboard. */
 export default function Home() {
+  const { profile } = useSession();
+  return kindFor(profile.role) === 'design' ? <DesignHome /> : <RoleHome />;
+}
+
+function RoleHome() {
   const { profile, project } = useSession();
   const kind = kindFor(profile.role);
   const [more, setMore] = useState(false);

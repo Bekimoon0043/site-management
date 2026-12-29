@@ -25,6 +25,16 @@ import { SL_RPCS, applyOptimisticSchedule, type RpcMapSL } from './optimistic-sc
 import { pullScheduleTables, refreshScheduleViews } from './sync-schedule';
 import { SYNC_TABLES_SITE, type RpcMapSite } from './contract-site';
 import { SITE_RPCS, applyOptimisticSite } from './optimistic-site';
+import { SYNC_TABLES_FORMS } from './contract-forms';
+import { FORM_RPCS, applyOptimisticForms, type RpcMapFormsApp } from './optimistic-forms';
+import { SYNC_TABLES_DRAWINGS, type RpcMapDrawings } from './contract-drawings';
+import { DRAWING_RPCS, applyOptimisticDrawings } from './optimistic-drawings';
+import { WORKFORCE_RPCS, applyOptimisticWorkforce, type RpcMapWorkforceApp } from './optimistic-workforce';
+import { pullWorkforceTables } from './sync-workforce';
+import { MESSAGE_RPCS, applyOptimisticMessages, type RpcMapMessagesApp } from './optimistic-messages';
+import { pullMessageTables } from './sync-messages';
+import { DESIGN_RPCS, applyOptimisticDesign, type RpcMapDesignApp } from './optimistic-design';
+import { pullDesignTables } from './sync-design';
 import { currentProjectId } from './me';
 
 export type OutboxStatus = 'pending' | 'synced' | 'failed';
@@ -56,7 +66,7 @@ const nowIso = () => new Date().toISOString();
 
 /** Core + feature RPC maps (field & quality: contract-field.ts). */
 /** Flow RPCs (contract-flows.ts) replace the older save_mr / mr_action / post_grn / acknowledge_miv shapes. */
-type AllRpcMap = Omit<RpcMap & RpcMapField & RpcMapPC & RpcMapSL & RpcMapSite, keyof RpcMapFlowsApp> & RpcMapFlowsApp;
+type AllRpcMap = Omit<RpcMap & RpcMapField & RpcMapPC & RpcMapSL & RpcMapSite, keyof RpcMapFlowsApp> & RpcMapFlowsApp & RpcMapFormsApp & RpcMapDrawings & RpcMapWorkforceApp & RpcMapMessagesApp & RpcMapDesignApp;
 type AllRpcName = keyof AllRpcMap;
 type Payload<N extends AllRpcName> = Omit<AllRpcMap[N], 'op_id'>;
 
@@ -80,6 +90,11 @@ export function enqueue<N extends AllRpcName>(
     else if (PC_RPCS.has(rpc as string)) applyOptimisticPC(rpc as keyof RpcMapPC, full as never, opId);
     else if (SL_RPCS.has(rpc as string)) applyOptimisticSchedule(rpc as keyof RpcMapSL, full as never, opId);
     else if (SITE_RPCS.has(rpc as string)) applyOptimisticSite(rpc as keyof RpcMapSite, full as never, opId);
+    else if (FORM_RPCS.has(rpc as string)) applyOptimisticForms(rpc as keyof RpcMapFormsApp, full as never, opId);
+    else if (WORKFORCE_RPCS.has(rpc as string)) applyOptimisticWorkforce(rpc as keyof RpcMapWorkforceApp, full as never, opId);
+    else if (DRAWING_RPCS.has(rpc as string)) applyOptimisticDrawings(rpc as keyof RpcMapDrawings, full as never, opId);
+    else if (MESSAGE_RPCS.has(rpc as string)) applyOptimisticMessages(rpc as keyof RpcMapMessagesApp, full as never, opId);
+    else if (DESIGN_RPCS.has(rpc as string)) applyOptimisticDesign(rpc as keyof RpcMapDesignApp, full as never, opId);
     else applyOptimistic(rpc as RpcName, full as never, opId);
   });
   bump();
@@ -205,6 +220,15 @@ async function pull(): Promise<void> {
   await pullScheduleTables();
   // site operations: HSE + plant (absent before 20261105000030 → skipped)
   for (const t of SYNC_TABLES_SITE) await pullTable(t.name).catch(skipMissingTable);
+  // site forms: templates, published versions, filled entries (absent before 20261223000051 → skipped)
+  for (const t of SYNC_TABLES_FORMS) await pullTable(t.name).catch(skipMissingTable);
+  for (const t of SYNC_TABLES_DRAWINGS) await pullTable(t.name).catch(skipMissingTable);
+  // workforce: roster (no pay / personal data), crews, last 40 days of crew time cards (absent before 20261223000040 → skipped)
+  await pullWorkforceTables();
+  // messages: my conversations, last 30 days of messages, read markers, project people (absent before 20261228000030 → skipped)
+  await pullMessageTables(currentProjectId());
+  // design: folders / documents opened to me on the current project, revisions, reviews, comments (absent before 20261228000011 → skipped)
+  await pullDesignTables(currentProjectId());
 }
 
 // ---------------------------------------------------------------------------

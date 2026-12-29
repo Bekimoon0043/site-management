@@ -5,7 +5,7 @@ import { useAsync, type Lookups } from '../../lib/hooks';
 import { check, supabase } from '../../lib/supabase';
 import type { GatePass, GatePassLine } from '../../lib/contract-control';
 import { rpcx } from '../../lib/fieldx';
-import { date, dateTime, hoursSince, num } from '../../lib/format';
+import { date, dateTime, hoursSince, num, waited } from '../../lib/format';
 import type { PreviewActions } from '../approval/Previews';
 import { SBadge } from '../field/StatusBadge';
 import { Badge, Banner, DataTable, ErrorBanner, Loading, useBusy } from '../ui';
@@ -39,7 +39,7 @@ export function GatePassPreview({ row, L, onDone, onActions }: { row: GatePassQu
         <div className="inbox-preview-head">
           <h2><Link to={`/gate/${row.id}?from=approvals`}>{row.number} <ExternalLink size={14} aria-hidden /></Link>
             <SBadge value={row.status} label="Awaiting approval" /><Badge tone={row.pass_type === 'returnable' ? 'info' : 'warning'} label={row.pass_type === 'returnable' ? 'Returnable' : 'Non-returnable'} icon={null} /></h2>
-          <div className="meta">{L.person(row.requested_by)} · to {row.destination} · {L.store(row.store_id) || 'no store'} · <span className={waiting > 24 ? 'danger-text' : ''}>waiting {num(waiting, 0)} h</span></div>
+          <div className="meta">{L.person(row.requested_by)} · to {row.destination} · {L.store(row.store_id) || 'no store'} · <span className={waiting > 24 ? 'danger-text' : ''}>waiting {waited(waiting)}</span></div>
         </div>
         <div><span className="muted">Purpose:</span> {row.purpose}</div>
         <dl className="kv">

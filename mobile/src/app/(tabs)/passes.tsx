@@ -2,7 +2,7 @@
 // store keepers and engineers reach it from Home / More. Tap → pass detail (verify, return, approve).
 import React, { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { FlashList } from '@shopify/flash-list';
 import { useData, useSession } from '../../lib/app';
 import { canControl } from '../../lib/contract-control';
@@ -11,6 +11,8 @@ import { gatePassLines, gatePasses, isOverdue, type GateFilter } from '../../lib
 import { fmtDate } from '../../lib/format';
 import { t, useLocale } from '../../lib/i18n';
 import { space } from '../../theme';
+import { wt } from '../../lib/workforce-i18n';
+import { canWorkforce } from '../../lib/contract-workforce';
 import { Button, ChipGroup, EmptyState, Fab, ListRow, Row, Screen } from '../../components/ui';
 
 export default function GatePasses() {
@@ -43,6 +45,9 @@ export default function GatePasses() {
             <Button title={t('gate.scan')} icon="qrcode-scan" variant="tonal" flex onPress={() => router.push('/gate/scan')} />
             <Button title={t('gate.vehicle')} icon="car-outline" variant="outline" flex onPress={() => router.push('/gate/vehicle')} />
           </Row>
+        ) : null}
+        {canWorkforce(profile.role, 'gate.check') ? (
+          <Button title={wt('gatew.title')} icon="card-account-details-outline" variant="ghost" onPress={() => router.push('/gate/worker' as Href)} />
         ) : null}
         <ChipGroup<GateFilter> scroll value={filter} onChange={setFilter} options={[
           { value: 'pending_exit', label: t('gate.pendingExit') }, { value: 'on_loan', label: t('gate.onLoan') },

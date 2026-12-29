@@ -8,7 +8,7 @@ import { loadMrDetail } from '../../lib/mr';
 import type { FlowQueueRow } from '../../lib/approvals';
 import type { DeliveryNotice, FlowMrStatus } from '../../lib/contract-flows';
 import { buildTimeline, flowRpc, loadAti, loadFlowExtras, type FlowMr, type FlowSettings } from '../../lib/flows';
-import { date, dateTime, money, num, qty as fmtQty } from '../../lib/format';
+import { date, dateTime, money, num, qty as fmtQty, waited } from '../../lib/format';
 import { Badge, PriorityBadge } from '../Badge';
 import { DataTable } from '../DataTable';
 import { Banner, ErrorBanner, Loading } from '../Page';
@@ -72,7 +72,7 @@ export function PrPreview({ row, L, onDone, onActions }: Common) {
       <div className="inbox-preview-body">
         <Head title={<Link to={`/requests/${row.entity_id}?from=approvals`}>{row.number} <ExternalLink size={14} aria-hidden /></Link>}
           badges={<><FlowStatusBadge status={row.status} type="purchase" />{d && <PriorityBadge value={d.mr.priority} />}</>}
-          meta={<>{L.person(row.requested_by)} · {d ? <>deliver to {L.store(d.mr.store_id) || '—'} · need by {date(d.mr.required_date)}</> : '…'} · waiting {num(row.age_hours, 0)} h</>} />
+          meta={<>{L.person(row.requested_by)} · {d ? <>deliver to {L.store(d.mr.store_id) || '—'} · need by {date(d.mr.required_date)}</> : '…'} · waiting {waited(row.age_hours)}</>} />
         <ErrorBanner error={q.error ?? error} />
         {!d ? <Loading lines={5} /> : (
           <>
@@ -120,7 +120,7 @@ export function IssuePreview({ row, L, onActions }: Common) {
     <div className="inbox-preview-body">
       <Head title={<Link to={`/requests/${row.entity_id}?from=approvals`}>{row.number} <ExternalLink size={14} aria-hidden /></Link>}
         badges={<FlowStatusBadge status={row.status} type="site_use" />}
-        meta={<>Issue to {L.person(row.requested_by)} · from {L.store(store) || '—'}{mr?.issue_by ? <> · issue by <strong>{date(mr.issue_by)}</strong></> : ''} · approved {num(row.age_hours, 0)} h ago</>} />
+        meta={<>Issue to {L.person(row.requested_by)} · from {L.store(store) || '—'}{mr?.issue_by ? <> · issue by <strong>{date(mr.issue_by)}</strong></> : ''} · approved {waited(row.age_hours)} ago</>} />
       <ErrorBanner error={q.error ?? ati.error} />
       {!d ? <Loading lines={4} /> : (
         <DataTable rows={d.lines} rowKey={(r) => r.mr_line_id} maxHeight="none" columns={[

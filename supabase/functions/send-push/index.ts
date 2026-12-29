@@ -1,29 +1,34 @@
 // Push delivery for notifications (FR-NT-01). Wire it up with a Database
 // Webhook: table public.notifications, event INSERT, type "Supabase Edge
-// Function" -> send-push. Sends through the Expo push service, which forwards
-// to Firebase Cloud Messaging on Android.
+// Function" -> send-push, header x-webhook-secret: $PUSH_WEBHOOK_SECRET. Sends through the Expo push
+// service, which forwards to Firebase Cloud Messaging on Android.
+//
+// Security: refuses every request when PUSH_WEBHOOK_SECRET is not set, compares it in constant time, and
+// takes only the notification id from the payload — recipient and text are read from the database.
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { headerSecretOk } from '../_shared/security.ts';
 
 interface WebhookPayload {
   type: 'INSERT';
   table: string;
-  record: { id: string; user_id: string; title: string; body: string | null; entity_type: string | null; entity_id: string | null; is_critical: boolean };
+  record: { id: string };
 }
 
 Deno.serve(async (req) => {
-  const secret = Deno.env.get('PUSH_WEBHOOK_SECRET');
-  if (secret && req.headers.get('x-webhook-secret') !== secret) {
+  if (!headerSecretOk(req, 'x-webhook-secret', Deno.env.get('PUSH_WEBHOOK_SECRET'))) {
     return new Response('forbidden', { status: 403 });
   }
 
   const payload = (await req.json()) as WebhookPayload;
-  if (payload.type !== 'INSERT' || payload.table !== 'notifications') return new Response('ignored');
-  const n = payload.record;
+  if (payload.type !== 'INSERT' || payload.table !== 'notifications' || typeof payload.record?.id !== 'string') return new Response('ignored');
 
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
     auth: { persistSession: false },
   });
+  const { data: n } = await admin.from('notifications')
+    .select('id, user_id, title, body, entity_type, entity_id, is_critical').eq('id', payload.record.id).maybeSingle();
+  if (!n) return new Response('not found');
   const { data: tokens } = await admin.from('push_tokens').select('token').eq('user_id', n.user_id);
   if (!tokens?.length) return new Response('no tokens');
 

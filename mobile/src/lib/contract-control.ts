@@ -17,6 +17,7 @@ export const ROLE_LABELS_AM: Record<AppRoleControl, string> = {
   store_keeper: 'የመጋዘን ኃላፊ', site_engineer: 'የሳይት መሐንዲስ', office_engineer: 'የቢሮ መሐንዲስ',
   coordinator: 'የፕሮጀክት አስተባባሪ', manager: 'ሥራ አስኪያጅ', procurement: 'የግዥ ኃላፊ', admin: 'የሲስተም አስተዳዳሪ',
   security: 'ጥበቃ (በር)', finance: 'የፋይናንስ ኃላፊ', client: 'ደንበኛ (ለማየት ብቻ)',
+  architect: 'አርክቴክት / ዲዛይነር', consultant: 'አማካሪ', supervisor: 'የአማካሪ ሱፐርቫይዘር',
 };
 export type DashboardKindControl = 'store' | 'site' | 'office' | 'management' | 'gate';
 export const dashboardForControl = (role: AppRoleControl): DashboardKindControl =>

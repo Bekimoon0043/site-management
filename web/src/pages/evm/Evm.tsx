@@ -1,4 +1,5 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
+import { NoSchedule } from '../../components/schedule/NoSchedule';
 import { Link, useNavigate } from 'react-router-dom';
 import { CalendarCheck, Coins, Info, Printer } from 'lucide-react';
 import { useAuth, useProjectId } from '../../lib/auth';
@@ -7,7 +8,7 @@ import { check, fetchAll, supabase } from '../../lib/supabase';
 import { date, num } from '../../lib/format';
 import { useUrlFilters } from '../../lib/url';
 import { evmBand, EVM_METRICS, EVM_THRESHOLDS_DEFAULT, type EvmBand, type EvmProject, type EvmTimeseriesRow, type ProgressOverview } from '../../lib/contract-schedule';
-import { Banner, Card, DataTable, Drawer, Empty, ErrorBanner, Kpi, Loading, Page, Tabs, type Column } from '../../components/ui';
+import { Banner, Card, DataTable, Drawer, ErrorBanner, Kpi, Loading, Page, Tabs, type Column } from '../../components/ui';
 import { BandBadge, evmSummary, metricExplain, metricLabel } from '../../components/evm/copy';
 import { daysBetween, idx, isAm, moneyShort, pct, planRead, tr, useSchedules, usePeriods } from '../../components/evm/data';
 import '../../components/evm/evm.css';
@@ -190,7 +191,7 @@ export function Evm() {
   );
 
   if (sch.data && !sch.data.length) {
-    return <Page title={tr('Earned value', 'የተገኘ እሴት')}><Empty title={tr('No schedule yet', 'የጊዜ ሰሌዳ የለም')}>Import the MS Project schedule first, then approve a baseline.</Empty></Page>;
+    return <Page title={tr('Earned value', 'የተገኘ እሴት')}><NoSchedule title={tr('No schedule yet', 'የጊዜ ሰሌዳ የለም')} /></Page>;
   }
 
   return (

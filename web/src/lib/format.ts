@@ -125,6 +125,14 @@ export function since(v: unknown): string {
 /** Hours since a timestamp. */
 export const hoursSince = (v: unknown) => (v ? (Date.now() - new Date(String(v)).getTime()) / 3600000 : 0);
 
+/** Waiting time for inbox rows: "<1 h", "5 h", "2 days", "19 days". */
+export function waited(hours: number): string {
+  if (hours < 1) return '<1 h';
+  if (hours < 36) return `${Math.round(hours)} h`;
+  const d = Math.round(hours / 24);
+  return `${d} day${d === 1 ? '' : 's'}`;
+}
+
 /** "in 3 d" / "2 d late" / "today" relative to a yyyy-mm-dd due date. */
 export function dueIn(d: string | null | undefined): { text: string; late: boolean } {
   if (!d) return { text: '', late: false };

@@ -10,6 +10,7 @@ import { dateTime, today } from '../../lib/format';
 import { Banner, Card, ErrorBanner, Field, Loading, Page, confirm, toast, useBusy } from '../../components/ui';
 import '../../components/field/field.css';
 import { DelegationsCard } from '../../components/flows/FlowSettings';
+import { TwoFactorCard } from '../../components/Mfa';
 
 const BOT = (import.meta.env.VITE_TELEGRAM_BOT as string | undefined) ?? '';
 const CHANNELS = ['in_app', 'push', 'telegram', 'sms'] as const;
@@ -33,6 +34,7 @@ export function Preferences() {
   return (
     <Page title="My preferences" subtitle={auth.profile?.full_name} width="form">
       <LocaleCard />
+      <Card title="Two-factor sign-in"><TwoFactorCard /></Card>
       {canTelegram && <TelegramCard />}
       <NotificationCard />
       <DelegationsCard projectId={auth.projectId} />
@@ -56,7 +58,7 @@ function LocaleCard() {
     <Card title="Language & calendar" sub="Dates are stored Gregorian; this changes how they are shown to you">
       <ErrorBanner error={error} />
       <div className="form-grid">
-        <Field label="Language" hint="Amharic applies to the mobile app and Telegram messages; the web console stays in English for now">
+        <Field label="Language" hint="Amharic applies to the mobile app, Telegram messages and, on the web, the menu, My day, Approvals and notifications">
           <select value={pref.locale} onChange={(e) => setPref({ ...pref, locale: e.target.value as ProfileLocale['locale'] })}>
             <option value="en">English</option><option value="am">አማርኛ (Amharic)</option>
           </select>
