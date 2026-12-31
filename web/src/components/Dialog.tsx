@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { tr } from '../lib/tr';
 import { X } from 'lucide-react';
 import { ErrorBanner } from './Page';
 import { Field } from './Form';
@@ -34,7 +35,7 @@ function useDialog(onClose: () => void) {
 function Head({ title, subtitle, onClose }: { title: ReactNode; subtitle?: ReactNode; onClose: () => void }) {
   return (
     <div className="modal-head">
-      <div className="titles"><h2>{title}</h2>{subtitle && <div className="sub">{subtitle}</div>}</div>
+      <div className="titles"><h2>{tr(title)}</h2>{subtitle && <div className="sub">{tr(subtitle)}</div>}</div>
       <button className="icon-btn" onClick={onClose} aria-label="Close"><X size={18} /></button>
     </div>
   );

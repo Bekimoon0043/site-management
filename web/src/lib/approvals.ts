@@ -3,6 +3,7 @@
 import type { Action, Adjustment, AdjustmentLine, MaterialRequest, Miv, MivLine, ProgressUpdate, StockCount, StockCountLine } from './contract';
 import { check, countRows, supabase } from './supabase';
 import { useAsync } from './hooks';
+import { amLabels } from '../components/flows/amLabels';
 import type { PurchaseOrder } from './contract-procurement';
 import type { GatePass, GatePassLine } from './contract-control';
 import type { SiteDiary } from './contract-field';
@@ -10,9 +11,9 @@ import type { TaskProgress } from './contract-schedule';
 
 export type QueueType = 'mr' | 'pr' | 'issue' | 'delivery' | 'adjustment' | 'count' | 'progress' | 'emergency' | 'po' | 'gate_pass' | 'diary' | 'task_progress' | 'baseline'
   | 'lookahead_constraint' | 'lookahead_week_close' | 'period_close' | 'rfq_award' | 'po_send' | 'po_receive' | 'client_ipc' | 'variation' | 'payment'
-  | 'holiday' | 'tool_overdue' | 'stock_expiry' | 'site_ops' | 'office';
+  | 'holiday' | 'tool_overdue' | 'stock_expiry' | 'site_ops' | 'office' | 'workforce' | 'design' | 'plant' | 'custody' | 'quality' | 'finance';
 
-export const QUEUE_LABEL: Record<QueueType, string> = {
+export const QUEUE_LABEL: Record<QueueType, string> = amLabels<QueueType>({
   mr: 'Site-use requests', pr: 'Purchase requests', issue: 'Store orders', delivery: 'Deliveries',
   adjustment: 'Adjustments', count: 'Counts', progress: 'Progress', emergency: 'Emergency issues', po: 'Purchase orders',
   gate_pass: 'Gate passes', diary: 'Site diaries', task_progress: 'Task progress', baseline: 'Baselines',
@@ -20,8 +21,30 @@ export const QUEUE_LABEL: Record<QueueType, string> = {
   client_ipc: 'Payment certificates', variation: 'Variations', payment: 'Payments & invoices',
   holiday: 'Holidays: work or not',
   tool_overdue: 'Tools to get back', stock_expiry: 'Expiring stock',
-  site_ops: 'Safety & permits', office: 'Office tasks & registers',
-};
+  site_ops: 'Safety & permits', office: 'Office & estimates', workforce: 'Workers & leave',
+  design: 'Design reviews & transmittals',
+  plant: 'Plant hire invoices',
+  custody: 'Site custody',
+  quality: 'Quality: quantities & NCRs',
+  finance: 'Finance: batches, bank details, advances',
+});
+
+/** One item of each queue, for the "All" list badges. */
+export const QUEUE_ITEM_LABEL: Record<QueueType, string> = amLabels<QueueType>({
+  mr: 'Site-use request', pr: 'Purchase request', issue: 'Store order', delivery: 'Delivery',
+  adjustment: 'Adjustment', count: 'Stock count', progress: 'Progress', emergency: 'Emergency issue', po: 'Purchase order',
+  gate_pass: 'Gate pass', diary: 'Site diary', task_progress: 'Task progress', baseline: 'Baseline',
+  lookahead_constraint: 'Constraint', lookahead_week_close: 'Week close', period_close: 'Period close', rfq_award: 'RFQ to award', po_send: 'PO to send', po_receive: 'Delivery due',
+  client_ipc: 'Payment certificate', variation: 'Variation', payment: 'Payment',
+  holiday: 'Holiday',
+  tool_overdue: 'Tool overdue', stock_expiry: 'Expiring stock',
+  site_ops: 'Safety', office: 'Office task', workforce: 'Workers',
+  design: 'Design',
+  plant: 'Plant',
+  custody: 'Site custody',
+  quality: 'Quality',
+  finance: 'Finance',
+});
 
 /** Flow inbox rows (v_my_approvals kinds from 20261030000002_mr_flows.sql). */
 export const FLOW_QUEUE_KINDS = { pr: ['pr_review', 'pr_approve', 'pr_accept'], issue: ['sur_issue'], delivery: ['delivery_ack'] } as const;
@@ -56,7 +79,7 @@ export type BaselineQueueRow = {
   reason: string | null; status: string; task_count: number; proposed_by: string | null; proposed_at: string; schedules: { code: string; name: string } | null;
 };
 /** Planning inbox rows from v_my_approvals (20261030000003 period_close, 20261030000004 lookahead_*); the server decides per user. */
-export const PLAN_QUEUE_KINDS = ['lookahead_constraint', 'lookahead_week_close', 'period_close', 'rfq_award', 'po_send', 'po_receive', 'client_ipc', 'variation', 'payment', 'holiday', 'tool_overdue', 'stock_expiry', 'site_ops', 'office'] as const;
+export const PLAN_QUEUE_KINDS = ['lookahead_constraint', 'lookahead_week_close', 'period_close', 'rfq_award', 'po_send', 'po_receive', 'client_ipc', 'variation', 'payment', 'holiday', 'tool_overdue', 'stock_expiry', 'site_ops', 'office', 'workforce', 'design', 'plant', 'custody', 'quality', 'finance'] as const;
 export type PlanQueueKind = (typeof PLAN_QUEUE_KINDS)[number];
 export interface PlanQueueRow {
   kind: PlanQueueKind; entity_type: string; entity_id: string; project_id: string; number: string; title: string; status: string;
@@ -102,6 +125,19 @@ export function queueTypesFor(can: (a: Action) => boolean, role?: string | null)
   if (role && ['office_engineer', 'coordinator', 'manager', 'admin'].includes(role)) t.push('holiday');
   // Site operations and office registers include personally owned actions for every role.
   if (role) t.push('site_ops', 'office');
+  // workforce (20261223000040): time cards to approve / correct, certificates expiring — server filters per role
+  // + labour admin (20261230000080): leave, pay corrections (finance settles), site requests (any owner) — server filters per role
+  if (role && !['client', 'architect', 'consultant', 'supervisor'].includes(role)) t.push('workforce');
+  // design (20261228000011): reviews to give, C/D returns to resubmit, transmittals to acknowledge, design changes — server filters per person
+  if (role) t.push('design');
+  // plant (20261230000050): hire invoices that do not match the logs — coordinator / manager review (not their own)
+  if (role && ['coordinator', 'manager', 'admin'].includes(role)) t.push('plant');
+  // site custody (20261230000010): accept, verify use, count in returns, approve losses, resolve discrepancies — server filters per person
+  if (role && !['client', 'architect', 'consultant', 'supervisor', 'security'].includes(role)) t.push('custody');
+  // quality (20261230000030): quantities to accept, NCR dispositions to decide, corrective work to verify / do — server filters per person
+  if (role && !['client', 'store_keeper', 'security', 'procurement', 'finance'].includes(role)) t.push('quality');
+  // finance controls (20261231000040): payment batches to approve / send, bank-detail changes to confirm, advances — server filters per person
+  if (role && ['finance', 'manager', 'admin'].includes(role)) t.push('finance');
   return t;
 }
 
@@ -151,7 +187,7 @@ export const loadQueue = {
   },
 };
 
-export interface NavCounts { approvals: number; byType: Record<QueueType, number>; store: number; progress: number; emergencyOverdue: number; /** Delayed open POs. */ procurement: number; /** Open (unacknowledged) alerts — management. */ alerts: number }
+export interface NavCounts { approvals: number; byType: Record<QueueType, number>; store: number; progress: number; emergencyOverdue: number; /** Delayed open POs. */ procurement: number; /** Open (unacknowledged) alerts — management. */ alerts: number; /** Unread messages (msg_unread_total). */ messages: number }
 
 /** Head-only count queries (no rows downloaded). */
 async function loadCounts(projectId: string, can: (a: Action) => boolean, role?: string): Promise<NavCounts> {
@@ -187,9 +223,11 @@ async function loadCounts(projectId: string, can: (a: Action) => boolean, role?:
   // Planning: look-ahead constraints, week close, period close (v_my_approvals kinds).
   const planCount = (k: PlanQueueKind) => (types.includes(k)
     ? countRows(() => supabase.from('v_my_approvals').select('entity_id', { count: 'exact', head: true }).eq('project_id', projectId).eq('kind', k)).catch(() => 0) : zero);
-  const [lookahead_constraint, lookahead_week_close, period_close, rfq_award, po_send, po_receive, client_ipc, variation, payment, holiday, tool_overdue, stock_expiry, site_ops, office] = await Promise.all(PLAN_QUEUE_KINDS.map(planCount));
-  const byType = { mr, pr, issue, delivery, adjustment, count, progress, emergency, po, gate_pass, diary, task_progress, baseline, lookahead_constraint, lookahead_week_close, period_close, rfq_award, po_send, po_receive, client_ipc, variation, payment, holiday, tool_overdue, stock_expiry, site_ops, office };
-  return { approvals: mr + pr + issue + delivery + adjustment + count + progress + emergency + po + gate_pass + diary + task_progress + baseline + lookahead_constraint + lookahead_week_close + period_close + rfq_award + po_send + po_receive + client_ipc + variation + payment + holiday + tool_overdue + stock_expiry + site_ops + office, byType, store: emergencyOverdue, progress, emergencyOverdue, procurement, alerts };
+  const [lookahead_constraint, lookahead_week_close, period_close, rfq_award, po_send, po_receive, client_ipc, variation, payment, holiday, tool_overdue, stock_expiry, site_ops, office, workforce, design, plant, custody, quality, finance] = await Promise.all(PLAN_QUEUE_KINDS.map(planCount));
+  // Messages: unread in conversations the caller can read (0 before the messages migration).
+  const messages = await supabase.rpc('msg_unread_total', { p: { project_id: projectId } }).then((r) => (r.error ? 0 : Number(r.data ?? 0)), () => 0);
+  const byType = { mr, pr, issue, delivery, adjustment, count, progress, emergency, po, gate_pass, diary, task_progress, baseline, lookahead_constraint, lookahead_week_close, period_close, rfq_award, po_send, po_receive, client_ipc, variation, payment, holiday, tool_overdue, stock_expiry, site_ops, office, workforce, design, plant, custody, quality, finance };
+  return { approvals: mr + pr + issue + delivery + adjustment + count + progress + emergency + po + gate_pass + diary + task_progress + baseline + lookahead_constraint + lookahead_week_close + period_close + rfq_award + po_send + po_receive + client_ipc + variation + payment + holiday + tool_overdue + stock_expiry + site_ops + office + workforce + design + plant + custody + quality + finance, byType, store: emergencyOverdue, progress, emergencyOverdue, procurement, alerts, messages };
 }
 
 /** Sidebar/inbox badge counts, polled every 60 s while the tab is visible; refreshed after any RPC. */

@@ -1,3 +1,4 @@
+import { L as tx } from '../../lib/i18n';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ExternalLink, TriangleAlert } from 'lucide-react';
@@ -7,7 +8,7 @@ import { check, rpc, supabase } from '../../lib/supabase';
 import { loadMrDetail, partialLines } from '../../lib/mr';
 import type { AdjQueueRow, CountQueueRow, EmergencyQueueRow, MrQueueRow, ProgressQueueRow } from '../../lib/approvals';
 import type { MaterialRequest } from '../../lib/contract';
-import { date, dateTime, hoursSince, humanize, num } from '../../lib/format';
+import { date, dateTime, hoursSince, humanize, num, waited } from '../../lib/format';
 import { Attachments } from '../Attachments';
 import { Badge, PriorityBadge } from '../Badge';
 import { DataTable } from '../DataTable';
@@ -33,7 +34,7 @@ function ActionBar({ comment, setComment, children, commentRef, placeholder }: {
 }) {
   return (
     <div className="action-bar">
-      <textarea ref={commentRef} rows={1} value={comment} onChange={(e) => setComment(e.target.value)} placeholder={placeholder} aria-label="Comment" />
+      <textarea ref={commentRef} rows={1} value={comment} onChange={(e) => setComment(e.target.value)} placeholder={placeholder} aria-label={tx('Comment')} />
       {children}
     </div>
   );
@@ -74,7 +75,7 @@ export function MrPreview({ row, L, onDone, onActions }: Common & { row: MrQueue
       <div className="inbox-preview-body">
         <Head title={<Link to={`/requests/${row.id}?from=approvals`}>{row.number} <ExternalLink size={14} aria-hidden /></Link>}
           badges={<><Badge value={row.status} /><PriorityBadge value={row.priority} /></>}
-          meta={<>{L.person(row.requested_by)} · Block {L.block(row.block_id) || '—'} · required {date(row.required_date)} · <span className={waiting > 48 ? 'danger-text' : ''}>waiting {num(waiting, 0)} h</span></>} />
+          meta={<>{L.person(row.requested_by)} · Block {L.block(row.block_id) || '—'} · required {date(row.required_date)} · <span className={waiting > 48 ? 'danger-text' : ''}>waiting {waited(waiting)}</span></>} />
         {row.purpose && <div><span className="muted">Purpose:</span> {row.purpose}</div>}
         <ErrorBanner error={q.error ?? error} />
         {!d ? <Loading lines={5} /> : (
@@ -99,9 +100,9 @@ export function MrPreview({ row, L, onDone, onActions }: Common & { row: MrQueue
           </>
         )}
       </div>
-      <ActionBar comment={comment} setComment={setComment} commentRef={commentRef} placeholder="Comment (required to return or reject)">
-        <button disabled={busy} onClick={() => void act('return')}>Return<Kbd k="R" /></button>
-        {canApprove && <button disabled={busy} onClick={() => void act('reject')}>Reject</button>}
+      <ActionBar comment={comment} setComment={setComment} commentRef={commentRef} placeholder={tx('Comment (required to return or reject)')}>
+        <button disabled={busy} onClick={() => void act('return')}>{tx('Return')}<Kbd k="R" /></button>
+        {canApprove && <button disabled={busy} onClick={() => void act('reject')}>{tx('Reject')}</button>}
         {canReview && <button disabled={busy} className={canApprove ? '' : 'primary'} onClick={() => void act('review')}>Mark reviewed{!canApprove && <Kbd k="A" />}</button>}
         {canApprove && <button className="primary" disabled={busy || !d} onClick={approve}>{busy && <span className="spinner" />}{partial ? `Approve (${partial} partial)` : 'Approve'}<Kbd k="A" /></button>}
       </ActionBar>
@@ -115,8 +116,8 @@ function DecideBar({ busy, comment, setComment, commentRef, onApprove, onReject,
   onApprove: () => void; onReject: () => void; approveLabel: string;
 }) {
   return (
-    <ActionBar comment={comment} setComment={setComment} commentRef={commentRef} placeholder="Comment (required to reject)">
-      <button disabled={busy} onClick={onReject}>Reject<Kbd k="R" /></button>
+    <ActionBar comment={comment} setComment={setComment} commentRef={commentRef} placeholder={tx('Comment (required to reject)')}>
+      <button disabled={busy} onClick={onReject}>{tx('Reject')}<Kbd k="R" /></button>
       <button className="primary" disabled={busy} onClick={onApprove}>{busy && <span className="spinner" />}{approveLabel}<Kbd k="A" /></button>
     </ActionBar>
   );
@@ -203,22 +204,22 @@ export function ProgressPreview({ row, L, onDone, onActions, readOnly }: Common 
           meta={<>Reported {date(row.report_date)} by {L.person(row.reported_by)} · {dateTime(row.created_at)}</>} />
         <ErrorBanner error={error} />
         <dl className="kv">
-          <dt>Reported</dt><dd className="strong">{num(row.pct_complete, 1)} %</dd>
-          <dt>Quantity</dt><dd>{row.qty_achieved === null ? '—' : `${num(row.qty_achieved)} ${row.uom ?? ''}`}</dd>
-          <dt>Remarks</dt><dd>{row.remarks ?? '—'}</dd>
-          {row.verified_by && <><dt>Verified</dt><dd>{L.person(row.verified_by)} · {num(row.verified_pct, 1)} % · {row.verify_comment}</dd></>}
+          <dt>{tx('Reported')}</dt><dd className="strong">{num(row.pct_complete, 1)} %</dd>
+          <dt>{tx('Quantity')}</dt><dd>{row.qty_achieved === null ? '—' : `${num(row.qty_achieved)} ${row.uom ?? ''}`}</dd>
+          <dt>{tx('Remarks')}</dt><dd>{row.remarks ?? '—'}</dd>
+          {row.verified_by && <><dt>{tx('Verified')}</dt><dd>{L.person(row.verified_by)} · {num(row.verified_pct, 1)} % · {row.verify_comment}</dd></>}
         </dl>
-        {row.element_activities?.is_hold_point && <Banner tone="warn">Inspection hold point — verify on site before approving.</Banner>}
+        {row.element_activities?.is_hold_point && <Banner tone="warn">{tx('Inspection hold point — verify on site before approving.')}</Banner>}
         {canVerify && (
           <Field label="Verified %" hint={adjusted ? 'Different from reported — a comment is required.' : 'Change to verify with an adjustment.'}>
-            <QtyInput value={pct} onChange={setPct} unit="%" min={0} max={100} width={140} aria-label="Verified percent" />
+            <QtyInput value={pct} onChange={setPct} unit="%" min={0} max={100} width={140} aria-label={tx('Verified percent')} />
           </Field>
         )}
-        <div><h3>Photos</h3><Attachments entityType="progress_update" entityId={row.id} /></div>
+        <div><h3>{tx('Photos')}</h3><Attachments entityType="progress_update" entityId={row.id} /></div>
       </div>
       {canVerify && (
         <ActionBar comment={comment} setComment={setComment} commentRef={commentRef} placeholder={adjusted ? 'Comment (required when adjusting)' : 'Comment (required to reject)'}>
-          <button disabled={busy} onClick={() => decide(false)}>Reject<Kbd k="R" /></button>
+          <button disabled={busy} onClick={() => decide(false)}>{tx('Reject')}<Kbd k="R" /></button>
           <button className="primary" disabled={busy} onClick={() => decide(true)}>{busy && <span className="spinner" />}{adjusted ? 'Verify with adjustment' : 'Verify'}<Kbd k="A" /></button>
         </ActionBar>
       )}
@@ -239,7 +240,7 @@ export function EmergencyPreview({ row, L, onDone, onActions, projectId }: Commo
     <>
       <div className="inbox-preview-body">
         <Head title={row.number} badges={<Badge value="critical" label={h > 24 ? 'Overdue > 24 h' : 'Not regularised'} />}
-          meta={<>Emergency issue · {L.store(row.store_id)} · to {L.person(row.issued_to)} · {dateTime(row.issued_at)} ({num(h, 0)} h ago)</>} />
+          meta={<>Emergency issue · {L.store(row.store_id)} · to {L.person(row.issued_to)} · {dateTime(row.issued_at)} ({waited(h)} ago)</>} />
         <Banner tone={h > 24 ? 'error' : 'warn'}>Emergency issues must be linked to an approved request within 24 hours (BR-01). Reason given: {row.emergency_reason ?? '—'}</Banner>
         <ErrorBanner error={error ?? q.error} />
         <DataTable rows={row.miv_lines} maxHeight="none" columns={[
@@ -249,7 +250,7 @@ export function EmergencyPreview({ row, L, onDone, onActions, projectId }: Commo
         ]} />
         <Field label="Approved request covering these materials" required>
           <select value={mr} onChange={(e) => setMr(e.target.value)}>
-            <option value="">Choose…</option>
+            <option value="">{tx('Choose…')}</option>
             {(q.data ?? []).map((r) => <option key={r.id} value={r.id}>{r.number} — {L.person(r.requested_by)} — {date(r.required_date)}</option>)}
           </select>
         </Field>

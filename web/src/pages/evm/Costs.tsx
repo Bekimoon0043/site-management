@@ -10,6 +10,7 @@ import { Badge, Banner, Card, DataTable, Drawer, Empty, ErrorBanner, Field, Filt
 import { eatToday, isAm, moneyShort, planRpc, tr, useSchedules } from '../../components/evm/data';
 import '../../components/evm/evm.css';
 
+import { L } from '../../lib/i18n';
 interface CostEntry {
   id: string; number: string; entry_date: string; original_entry_date: string | null; category: CostCategory; task_id: string | null; description: string;
   supplier_id: string | null; subcontractor: string | null; qty: number | null; uom: string | null; rate: number | null; amount: number;
@@ -84,11 +85,11 @@ export function Costs() {
     : tab === 'usage' && canUsage ? <button className="primary" onClick={() => setNewUsage(true)}><Plus size={14} aria-hidden />{tr('Record usage', 'አጠቃቀም መዝግብ')}</button>
       : tab === 'rates' && canRates ? <button className="primary" onClick={() => setRateEdit('new')}><Plus size={14} aria-hidden />{tr('New rate', 'አዲስ ዋጋ')}</button> : null;
 
-  if (!auth.canSeePrices) return <Page title={tr('Actual costs', 'ትክክለኛ ወጪ')}><Empty title="No access">Costs are visible to price roles only.</Empty></Page>;
+  if (!auth.canSeePrices) return <Page title={tr('Actual costs', 'ትክክለኛ ወጪ')}><Empty title={L('No access')}>{L('Costs are visible to price roles only.')}</Empty></Page>;
 
   return (
     <Page title={tr('Actual costs', 'ትክክለኛ ወጪ')} breadcrumbs={[{ label: tr('Earned value', 'የተገኘ እሴት'), to: '/evm' }, { label: tr('Costs', 'ወጪዎች') }]}
-      subtitle="Labour, equipment, subcontract and overhead costs feed actual cost (AC). Materials count when used (issues − returns + wastage and stock-count differences) at moving average cost — purchases and stock on hand are not actual cost."
+      subtitle={L('Labour, equipment, subcontract and overhead costs feed actual cost (AC). Materials count when used (issues − returns + wastage and stock-count differences) at moving average cost — purchases and stock on hand are not actual cost.')}
       actions={<>{canRates && <button onClick={() => setEstimating(true)}><Sparkles size={14} aria-hidden />{tr('Estimate from site diary hours', 'ከሳይት ማስታወሻ ሰዓት ግምት')}</button>}{actions}</>}>
       <Tabs value={tab} onChange={setTab} tabs={[
         { key: 'entries', label: tr('Cost entries', 'የወጪ መዝገብ'), count: d?.entries.length },
@@ -101,26 +102,26 @@ export function Costs() {
       {tab === 'entries' && (
         <>
           <FilterBar active={active} onClear={clear}>
-            <SearchInput value={f.q} onChange={(v) => setF('q', v)} placeholder="Number, description…" />
-            <FilterSelect label="Category" value={f.cat} onChange={(v) => setF('cat', v)} options={Object.keys(COST_CATEGORY_LABELS).map((c) => ({ value: c, label: catLabel(c) }))} />
+            <SearchInput value={f.q} onChange={(v) => setF('q', v)} placeholder={L('Number, description…')} />
+            <FilterSelect label={L('Category')} value={f.cat} onChange={(v) => setF('cat', v)} options={Object.keys(COST_CATEGORY_LABELS).map((c) => ({ value: c, label: catLabel(c) }))} />
           </FilterBar>
           <DataTable rows={entries} loading={!d} rowKey={(r) => r.id} filtered={active > 0} onClearFilters={clear} exportName="cost-entries" stickyFirst
-            empty={{ title: 'No cost entries yet', body: 'Record payroll, plant hire, subcontract certificates and site overhead here.' }}
-            footer={entries.length ? <tr><td colSpan={99} className="strong">Total {fmtMoney(entries.reduce((s, e) => s + Number(e.amount), 0), currency)}</td></tr> : undefined}
+            empty={{ title: L('No cost entries yet'), body: L('Record payroll, plant hire, subcontract certificates and site overhead here.') }}
+            footer={entries.length ? <tr><td colSpan={99} className="strong">{L('Total')}{' '}{fmtMoney(entries.reduce((s, e) => s + Number(e.amount), 0), currency)}</td></tr> : undefined}
             columns={[
-              { key: 'number', label: 'No.', id: true },
-              { key: 'entry_date', label: tr('Date', 'ቀን'), render: (r) => <>{date(r.entry_date)}{r.original_entry_date && <div className="muted xs-text">work {date(r.original_entry_date)} (rolled past closed period)</div>}</> },
+              { key: 'number', label: L('No.'), id: true },
+              { key: 'entry_date', label: tr('Date', 'ቀን'), render: (r) => <>{date(r.entry_date)}{r.original_entry_date && <div className="muted xs-text">work {date(r.original_entry_date)} {L('(rolled past closed period)')}</div>}</> },
               { key: 'category', label: tr('Category', 'ዓይነት'), render: (r) => catLabel(r.category) },
               { key: 'description', label: tr('Description', 'መግለጫ'), render: (r) => <>{r.description}{r.subcontractor ? <span className="muted"> · {r.subcontractor}</span> : null}</> },
-              { key: 'task_id', label: tr('Task', 'ሥራ'), render: (r) => (r.task_id ? taskName.get(r.task_id) ?? '?' : <span className="muted">project level</span>), value: (r) => (r.task_id ? taskName.get(r.task_id) : '') },
+              { key: 'task_id', label: tr('Task', 'ሥራ'), render: (r) => (r.task_id ? taskName.get(r.task_id) ?? '?' : <span className="muted">{L('project level')}</span>), value: (r) => (r.task_id ? taskName.get(r.task_id) : '') },
               { key: 'qty', label: tr('Qty', 'መጠን'), align: 'right', render: (r) => (r.qty != null ? `${num(r.qty)} ${r.uom ?? ''}` : '') },
               { key: 'rate', label: tr('Rate', 'ተመን'), align: 'right', render: (r) => (r.rate != null ? num(r.rate) : '') },
               { key: 'amount', label: tr('Amount', 'መጠን (ብር)'), align: 'right', render: (r) => <span className={Number(r.amount) < 0 ? 'danger-text' : ''}>{fmtMoney(r.amount, currency)}</span> },
               { key: 'flags', label: '', sortable: false, noExport: true, render: (r) => <span className="row nowrap">
-                {r.is_estimate && <Badge tone="violet" label="Estimate" icon={null} outline />}
-                {r.reversal_of && <Badge value="reversed" label="Reversal" />}
-                {reversed.has(r.id) && <Badge tone="neutral" label="Reversed" icon={null} />}
-                {canRecord && !r.reversal_of && !reversed.has(r.id) && <button className="small ghost" onClick={() => setReverse(r)} title="Reverse with a reason"><Undo2 size={12} aria-hidden />Reverse</button>}
+                {r.is_estimate && <Badge tone="violet" label={L('Estimate')} icon={null} outline />}
+                {r.reversal_of && <Badge value="reversed" label={L('Reversal')} />}
+                {reversed.has(r.id) && <Badge tone="neutral" label={L('Reversed')} icon={null} />}
+                {canRecord && !r.reversal_of && !reversed.has(r.id) && <button className="small ghost" onClick={() => setReverse(r)} title={L('Reverse with a reason')}><Undo2 size={12} aria-hidden />{L('Reverse')}</button>}
               </span> },
             ]} />
         </>
@@ -128,27 +129,27 @@ export function Costs() {
 
       {tab === 'usage' && (
         <DataTable rows={d?.usage ?? []} loading={!d} rowKey={(r) => r.id} exportName="resource-usage"
-          empty={{ title: 'No resource usage yet', body: 'Man-hours and machine-hours from the site diary appear here; rates turn them into estimated cost.' }}
+          empty={{ title: L('No resource usage yet'), body: L('Man-hours and machine-hours from the site diary appear here; rates turn them into estimated cost.') }}
           columns={[
             { key: 'usage_date', label: tr('Date', 'ቀን'), render: (r) => date(r.usage_date) },
             { key: 'kind', label: tr('Kind', 'ዓይነት'), render: (r) => catLabel(r.kind) },
             { key: 'what', label: tr('Trade / equipment', 'ሙያ / መሣሪያ'), value: (r) => (r.trade_id ? tradeName.get(r.trade_id) : r.equipment ?? r.subcontractor), render: (r) => (r.trade_id ? tradeName.get(r.trade_id) ?? '?' : r.equipment ?? r.subcontractor ?? '') },
             { key: 'task_id', label: tr('Task', 'ሥራ'), render: (r) => (r.task_id ? taskName.get(r.task_id) ?? '?' : '') },
             { key: 'qty', label: tr('Qty', 'መጠን'), align: 'right', render: (r) => `${num(r.qty)} ${r.uom}` },
-            { key: 'est', label: tr('Costed', 'ተገምቷል'), render: (r) => (estimated.has(r.id) ? <Badge tone="success" label="Estimated" /> : <Badge tone="neutral" label="Not costed" icon={null} />) },
-            { key: 'remarks', label: tr('Remarks', 'ማስታወሻ'), render: (r) => r.remarks ?? (r.diary_id ? 'from site diary' : '') },
+            { key: 'est', label: tr('Costed', 'ተገምቷል'), render: (r) => (estimated.has(r.id) ? <Badge tone="success" label={L('Estimated')} /> : <Badge tone="neutral" label={L('Not costed')} icon={null} />) },
+            { key: 'remarks', label: tr('Remarks', 'ማስታወሻ'), render: (r) => r.remarks ?? (r.diary_id ? L('from site diary') : '') },
           ]} />
       )}
 
       {tab === 'rates' && (
         <DataTable rows={d?.rates ?? []} loading={!d} rowKey={(r) => r.id} exportName="cost-rates" onRowClick={canRates ? (r) => setRateEdit(r) : undefined}
-          empty={{ title: 'No cost rates yet', body: 'Add a rate per trade (birr / man-hour) or per machine (birr / hour) to estimate cost from site diary hours.' }}
+          empty={{ title: L('No cost rates yet'), body: L('Add a rate per trade (birr / man-hour) or per machine (birr / hour) to estimate cost from site diary hours.') }}
           columns={[
             { key: 'kind', label: tr('Kind', 'ዓይነት'), render: (r) => catLabel(r.kind) },
             { key: 'what', label: tr('Trade / equipment', 'ሙያ / መሣሪያ'), render: (r) => (r.trade_id ? tradeName.get(r.trade_id) ?? '?' : r.equipment ?? r.subcontractor ?? <span className="muted">any</span>) },
             { key: 'rate', label: tr('Rate', 'ተመን'), align: 'right', render: (r) => `${fmtMoney(r.rate, currency)} / ${r.uom}` },
             { key: 'valid_from', label: tr('Valid from', 'ከ'), render: (r) => date(r.valid_from) },
-            { key: 'project_id', label: tr('Scope', 'ወሰን'), render: (r) => (r.project_id ? 'This project' : 'Company-wide') },
+            { key: 'project_id', label: tr('Scope', 'ወሰን'), render: (r) => (r.project_id ? L('This project') : L('Company-wide')) },
           ]} />
       )}
 
@@ -156,22 +157,22 @@ export function Costs() {
         <div className="stack">
           <div className="grid-2">
             <Card title={tr('Cost linked to schedule tasks', 'ከሥራዎች ጋር የተያያዘ ወጪ')}>
-              {!pj.data ? <p className="muted mb-0">{schedule ? 'No earned value yet (needs an approved baseline).' : 'No schedule yet.'}</p> : (
+              {!pj.data ? <p className="muted mb-0">{schedule ? L('No earned value yet (needs an approved baseline).') : L('No schedule yet.')}</p> : (
                 <div className="stack tight">
                   <div className={`cov-bar${Number(pj.data.ac_coverage_pct ?? 0) < 80 ? ' warn' : ''}`} role="img" aria-label={`${num(pj.data.ac_coverage_pct, 0)} %`}><span style={{ width: `${Math.min(100, Number(pj.data.ac_coverage_pct ?? 0))}%` }} /></div>
-                  <p className="mb-0"><strong>{num(pj.data.ac_coverage_pct ?? 0, 0)} %</strong> of actual cost ({moneyShort(pj.data.ac, currency)}) is allocated to tasks; {moneyShort(pj.data.ac_unallocated, currency)} counts at project level only.</p>
-                  <p className="muted small-text mb-0">Cost basis: {pj.data.cost_basis === 'materials' ? 'materials only' : 'full (materials + labour, equipment, subcontract, overhead)'} · status date {date(pj.data.status_date)}</p>
-                  {Number(pj.data.ac_coverage_pct ?? 0) < 80 && <Banner tone="warn">Link cost entries to a task (or WBS summary) so task and WBS CPI are meaningful.</Banner>}
+                  <p className="mb-0"><strong>{num(pj.data.ac_coverage_pct ?? 0, 0)} %</strong> {L('of actual cost (')}{moneyShort(pj.data.ac, currency)}{L(') is allocated to tasks;')}{' '}{moneyShort(pj.data.ac_unallocated, currency)} {L('counts at project level only.')}</p>
+                  <p className="muted small-text mb-0">{L('Cost basis:')}{' '}{pj.data.cost_basis === 'materials' ? L('materials only') : L('full (materials + labour, equipment, subcontract, overhead)')} {L('· status date')}{' '}{date(pj.data.status_date)}</p>
+                  {Number(pj.data.ac_coverage_pct ?? 0) < 80 && <Banner tone="warn">{L('Link cost entries to a task (or WBS summary) so task and WBS CPI are meaningful.')}</Banner>}
                 </div>
               )}
             </Card>
             <Card title={tr('Usage not yet costed', 'ያልተገመተ አጠቃቀም')}>
-              <p className="mb-0"><strong>{unestimated.length}</strong> usage record{unestimated.length === 1 ? '' : 's'} ({num(unestimated.reduce((s, u) => s + Number(u.qty), 0), 0)} hours) have no cost yet.</p>
-              <p className="muted small-text">Usage without a matching rate stays uncosted. Add rates, then run the estimate. Estimates are flagged and replaced by real costs when they arrive.</p>
-              {canRates && <button onClick={() => setEstimating(true)} disabled={!unestimated.length}><Sparkles size={14} aria-hidden />Estimate from site diary hours</button>}
+              <p className="mb-0"><strong>{unestimated.length}</strong> {L('usage record')}{unestimated.length === 1 ? '' : 's'} ({num(unestimated.reduce((s, u) => s + Number(u.qty), 0), 0)} {L('hours) have no cost yet.')}</p>
+              <p className="muted small-text">{L('Usage without a matching rate stays uncosted. Add rates, then run the estimate. Estimates are flagged and replaced by real costs when they arrive.')}</p>
+              {canRates && <button onClick={() => setEstimating(true)} disabled={!unestimated.length}><Sparkles size={14} aria-hidden />{L('Estimate from site diary hours')}</button>}
             </Card>
           </div>
-          <Card flush title={tr('Costs recorded by month', 'በወር የተመዘገበ ወጪ')} sub="An empty month usually means costs were not imported yet">
+          <Card flush title={tr('Costs recorded by month', 'በወር የተመዘገበ ወጪ')} sub={L('An empty month usually means costs were not imported yet')}>
             <DataTable rows={cov} rowKey={(r) => String(r.category)} maxHeight="none" exportName="cost-coverage" columns={[
               { key: 'category', label: tr('Category', 'ዓይነት'), render: (r) => catLabel(String(r.category)) },
               ...months.map((m) => ({ key: m, label: m, align: 'right' as const, render: (r: Record<string, number | string>) => (Number(r[m]) ? moneyShort(r[m], '') : <span className="warn-text">—</span>) })),
@@ -184,12 +185,12 @@ export function Costs() {
       {newUsage && d && <UsageDrawer projectId={projectId} tasks={d.tasks} trades={d.trades} onClose={() => setNewUsage(false)} />}
       {rateEdit && d && <RateModal projectId={projectId} rate={rateEdit === 'new' ? null : rateEdit} trades={d.trades} onClose={() => setRateEdit(null)} />}
       {reverse && (
-        <ReasonModal title={`Reverse ${reverse.number}?`} danger confirm="Reverse" onClose={() => setReverse(null)}
+        <ReasonModal title={`${L('Reverse')} ${reverse.number}?`} danger confirm="Reverse" onClose={() => setReverse(null)}
           onSubmit={async (reason) => {
             await planRpc('reverse_cost_entry', { id: crypto.randomUUID(), number: `${reverse.number}-R`, reversal_of: reverse.id, reason });
-            toast.success(`${reverse.number} reversed`);
+            toast.success(`${reverse.number} ${L('reversed')}`);
           }}>
-          <p className="muted small-text mb-0">A negative entry of {fmtMoney(-reverse.amount, currency)} is posted (in the next open period if this one is closed).</p>
+          <p className="muted small-text mb-0">{L('A negative entry of')}{' '}{fmtMoney(-reverse.amount, currency)} {L('is posted (in the next open period if this one is closed).')}</p>
         </ReasonModal>
       )}
       {estimating && <EstimateModal projectId={projectId} pending={unestimated.length} onClose={() => setEstimating(false)} />}
@@ -200,7 +201,7 @@ export function Costs() {
 function TaskSelect({ tasks, value, onChange }: { tasks: TaskOpt[]; value: string; onChange: (v: string) => void }) {
   return (
     <select value={value} onChange={(e) => onChange(e.target.value)}>
-      <option value="">Project level (no task)</option>
+      <option value="">{L('Project level (no task)')}</option>
       {tasks.map((t) => <option key={t.id} value={t.id}>{t.is_summary ? '▸ ' : '   '}{t.wbs ? `${t.wbs} ` : ''}{t.name}</option>)}
     </select>
   );
@@ -221,32 +222,32 @@ function CostEntryDrawer({ projectId, code, currency, tasks, suppliers, onClose 
       qty: f.qty ? Number(f.qty) : undefined, uom: f.uom.trim() || undefined, rate: f.rate ? Number(f.rate) : undefined,
       amount: f.amount ? Number(f.amount) : undefined, is_estimate: f.is_estimate, source: 'manual', source_ref: f.source_ref.trim() || undefined,
     });
-    toast.success(r.rolled_to_next_period ? `${number} recorded — dated ${date(String(r.entry_date))} because that period is closed` : `${number} recorded`);
+    toast.success(r.rolled_to_next_period ? `${number} ${L('recorded — dated')} ${date(String(r.entry_date))} ${L('because that period is closed')}` : `${number} ${L('recorded')}`);
     onClose();
   });
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF({ ...f, [k]: v });
   return (
-    <Drawer title={isAm() ? 'ወጪ መዝግብ' : 'Record actual cost'} onClose={onClose} footer={<>
-      <button onClick={onClose}>Cancel</button>
-      <button className="primary" disabled={busy || !f.description.trim() || amount == null} onClick={() => void save()}>{busy && <span className="spinner" />}Save</button>
+    <Drawer title={isAm() ? 'ወጪ መዝግብ' : L('Record actual cost')} onClose={onClose} footer={<>
+      <button onClick={onClose}>{L('Cancel')}</button>
+      <button className="primary" disabled={busy || !f.description.trim() || amount == null} onClick={() => void save()}>{busy && <span className="spinner" />}{L('Save')}</button>
     </>}>
       <ErrorBanner error={error} />
       <div className="form-grid">
-        <Field label="Work date" required hint="The day the work was done (not the invoice date)"><input type="date" value={f.entry_date} max={eatToday()} onChange={(e) => set('entry_date', e.target.value)} /></Field>
-        <Field label="Category" required><select value={f.category} onChange={(e) => set('category', e.target.value as CostCategory)}>
+        <Field label={L('Work date')} required hint={L('The day the work was done (not the invoice date)')}><input type="date" value={f.entry_date} max={eatToday()} onChange={(e) => set('entry_date', e.target.value)} /></Field>
+        <Field label={L('Category')} required><select value={f.category} onChange={(e) => set('category', e.target.value as CostCategory)}>
           {Object.keys(COST_CATEGORY_LABELS).map((c) => <option key={c} value={c}>{catLabel(c)}</option>)}
         </select></Field>
-        <Field label="Description" required wide><input value={f.description} data-autofocus onChange={(e) => set('description', e.target.value)} placeholder="e.g. Steel fixers payroll, week 44" /></Field>
-        <Field label="Task / WBS" wide hint="Link to a task so task-level CPI is meaningful"><TaskSelect tasks={tasks} value={f.task_id} onChange={(v) => set('task_id', v)} /></Field>
+        <Field label={L('Description')} required wide><input value={f.description} data-autofocus onChange={(e) => set('description', e.target.value)} placeholder={L('e.g. Steel fixers payroll, week 44')} /></Field>
+        <Field label={L('Task / WBS')} wide hint={L('Link to a task so task-level CPI is meaningful')}><TaskSelect tasks={tasks} value={f.task_id} onChange={(v) => set('task_id', v)} /></Field>
         {f.category === 'subcontract'
-          ? <Field label="Subcontractor"><input value={f.subcontractor} onChange={(e) => set('subcontractor', e.target.value)} /></Field>
-          : <Field label="Supplier"><select value={f.supplier_id} onChange={(e) => set('supplier_id', e.target.value)}><option value="">—</option>{suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>}
-        <Field label="Reference"><input value={f.source_ref} onChange={(e) => set('source_ref', e.target.value)} placeholder="Invoice / payroll no." /></Field>
-        <Field label="Quantity"><QtyInput value={f.qty} onChange={(v) => set('qty', v)} unit={f.uom || undefined} /></Field>
-        <Field label="Unit"><input value={f.uom} onChange={(e) => set('uom', e.target.value)} placeholder="man-hour, hr, m³…" /></Field>
-        <Field label="Rate"><QtyInput value={f.rate} onChange={(v) => set('rate', v)} unit={currency} /></Field>
-        <Field label="Amount (ex-VAT)" hint={calc != null && !f.amount ? `= ${fmtMoney(calc, currency)} from qty × rate` : undefined}><QtyInput value={f.amount} onChange={(v) => set('amount', v)} unit={currency} width={160} /></Field>
-        <Field label="This is an estimate (accrual)" check><input type="checkbox" checked={f.is_estimate} onChange={(e) => set('is_estimate', e.target.checked)} /></Field>
+          ? <Field label={L('Subcontractor')}><input value={f.subcontractor} onChange={(e) => set('subcontractor', e.target.value)} /></Field>
+          : <Field label={L('Supplier')}><select value={f.supplier_id} onChange={(e) => set('supplier_id', e.target.value)}><option value="">—</option>{suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>}
+        <Field label={L('Reference')}><input value={f.source_ref} onChange={(e) => set('source_ref', e.target.value)} placeholder={L('Invoice / payroll no.')} /></Field>
+        <Field label={L('Quantity')}><QtyInput value={f.qty} onChange={(v) => set('qty', v)} unit={f.uom || undefined} /></Field>
+        <Field label={L('Unit')}><input value={f.uom} onChange={(e) => set('uom', e.target.value)} placeholder={L('man-hour, hr, m³…')} /></Field>
+        <Field label={L('Rate')}><QtyInput value={f.rate} onChange={(v) => set('rate', v)} unit={currency} /></Field>
+        <Field label={L('Amount (ex-VAT)')} hint={calc != null && !f.amount ? `= ${fmtMoney(calc, currency)} ${L('from qty × rate')}` : undefined}><QtyInput value={f.amount} onChange={(v) => set('amount', v)} unit={currency} width={160} /></Field>
+        <Field label={L('This is an estimate (accrual)')} check><input type="checkbox" checked={f.is_estimate} onChange={(e) => set('is_estimate', e.target.checked)} /></Field>
       </div>
     </Drawer>
   );
@@ -260,27 +261,27 @@ function UsageDrawer({ projectId, tasks, trades, onClose }: { projectId: string;
     await planRpc('record_resource_usage', { id: crypto.randomUUID(), project_id: projectId, usage_date: f.usage_date, kind: f.kind, task_id: f.task_id || undefined,
       trade_id: f.kind === 'labour' ? f.trade_id || undefined : undefined, equipment: f.kind === 'equipment' ? f.equipment.trim() || undefined : undefined,
       subcontractor: f.kind === 'subcontract' ? f.subcontractor.trim() || undefined : undefined, qty: Number(f.qty), uom: f.uom.trim(), remarks: f.remarks.trim() || undefined });
-    toast.success('Usage recorded');
+    toast.success(L('Usage recorded'));
     onClose();
   });
   return (
-    <Drawer title="Record resource usage" onClose={onClose} footer={<>
-      <button onClick={onClose}>Cancel</button>
-      <button className="primary" disabled={busy || !(Number(f.qty) > 0) || !f.uom.trim()} onClick={() => void save()}>{busy && <span className="spinner" />}Save</button>
+    <Drawer title={L('Record resource usage')} onClose={onClose} footer={<>
+      <button onClick={onClose}>{L('Cancel')}</button>
+      <button className="primary" disabled={busy || !(Number(f.qty) > 0) || !f.uom.trim()} onClick={() => void save()}>{busy && <span className="spinner" />}{L('Save')}</button>
     </>}>
       <ErrorBanner error={error} />
       <div className="form-grid">
-        <Field label="Date" required><input type="date" value={f.usage_date} onChange={(e) => set('usage_date', e.target.value)} /></Field>
-        <Field label="Kind" required><select value={f.kind} onChange={(e) => { const k = e.target.value as Usage['kind']; setF({ ...f, kind: k, uom: k === 'labour' ? 'man-hour' : k === 'equipment' ? 'hr' : f.uom }); }}>
+        <Field label={L('Date')} required><input type="date" value={f.usage_date} onChange={(e) => set('usage_date', e.target.value)} /></Field>
+        <Field label={L('Kind')} required><select value={f.kind} onChange={(e) => { const k = e.target.value as Usage['kind']; setF({ ...f, kind: k, uom: k === 'labour' ? 'man-hour' : k === 'equipment' ? 'hr' : f.uom }); }}>
           {KINDS.map((k) => <option key={k} value={k}>{catLabel(k)}</option>)}
         </select></Field>
-        {f.kind === 'labour' && <Field label="Trade"><select value={f.trade_id} onChange={(e) => set('trade_id', e.target.value)}><option value="">—</option>{trades.map((t) => <option key={t.id} value={t.id}>{tr(t.name, t.name_am)}</option>)}</select></Field>}
-        {f.kind === 'equipment' && <Field label="Equipment"><input value={f.equipment} onChange={(e) => set('equipment', e.target.value)} placeholder="Excavator, mixer…" /></Field>}
-        {f.kind === 'subcontract' && <Field label="Subcontractor"><input value={f.subcontractor} onChange={(e) => set('subcontractor', e.target.value)} /></Field>}
-        <Field label="Task / WBS" wide><TaskSelect tasks={tasks} value={f.task_id} onChange={(v) => set('task_id', v)} /></Field>
-        <Field label="Quantity" required><QtyInput value={f.qty} onChange={(v) => set('qty', v)} unit={f.uom} /></Field>
-        <Field label="Unit" required><input value={f.uom} onChange={(e) => set('uom', e.target.value)} /></Field>
-        <Field label="Remarks" wide><input value={f.remarks} onChange={(e) => set('remarks', e.target.value)} /></Field>
+        {f.kind === 'labour' && <Field label={L('Trade')}><select value={f.trade_id} onChange={(e) => set('trade_id', e.target.value)}><option value="">—</option>{trades.map((t) => <option key={t.id} value={t.id}>{tr(t.name, t.name_am)}</option>)}</select></Field>}
+        {f.kind === 'equipment' && <Field label={L('Equipment')}><input value={f.equipment} onChange={(e) => set('equipment', e.target.value)} placeholder={L('Excavator, mixer…')} /></Field>}
+        {f.kind === 'subcontract' && <Field label={L('Subcontractor')}><input value={f.subcontractor} onChange={(e) => set('subcontractor', e.target.value)} /></Field>}
+        <Field label={L('Task / WBS')} wide><TaskSelect tasks={tasks} value={f.task_id} onChange={(v) => set('task_id', v)} /></Field>
+        <Field label={L('Quantity')} required><QtyInput value={f.qty} onChange={(v) => set('qty', v)} unit={f.uom} /></Field>
+        <Field label={L('Unit')} required><input value={f.uom} onChange={(e) => set('uom', e.target.value)} /></Field>
+        <Field label={L('Remarks')} wide><input value={f.remarks} onChange={(e) => set('remarks', e.target.value)} /></Field>
       </div>
     </Drawer>
   );
@@ -295,24 +296,24 @@ function RateModal({ projectId, rate, trades, onClose }: { projectId: string; ra
     await planRpc('save_cost_rate', { id: rate?.id ?? crypto.randomUUID(), project_id: f.company ? undefined : projectId, kind: f.kind as Rate['kind'],
       trade_id: f.kind === 'labour' ? f.trade_id || undefined : undefined, equipment: f.kind === 'equipment' ? f.equipment.trim() || undefined : undefined,
       subcontractor: f.kind === 'subcontract' ? f.subcontractor.trim() || undefined : undefined, uom: f.uom.trim(), rate: Number(f.rate), valid_from: f.valid_from });
-    toast.success('Rate saved');
+    toast.success(L('Rate saved'));
     onClose();
   });
   return (
-    <Modal title={rate ? 'Edit cost rate' : 'New cost rate'} onClose={onClose} size="md" footer={<>
-      <button onClick={onClose}>Cancel</button>
-      <button className="primary" disabled={busy || !(Number(f.rate) >= 0) || !f.rate || !f.uom.trim()} onClick={() => void save()}>{busy && <span className="spinner" />}Save</button>
+    <Modal title={rate ? L('Edit cost rate') : L('New cost rate')} onClose={onClose} size="md" footer={<>
+      <button onClick={onClose}>{L('Cancel')}</button>
+      <button className="primary" disabled={busy || !(Number(f.rate) >= 0) || !f.rate || !f.uom.trim()} onClick={() => void save()}>{busy && <span className="spinner" />}{L('Save')}</button>
     </>}>
       <ErrorBanner error={error} />
       <div className="form-grid">
-        <Field label="Kind"><select value={f.kind} disabled={!!rate} onChange={(e) => set('kind', e.target.value as Rate['kind'])}>{KINDS.map((k) => <option key={k} value={k}>{catLabel(k)}</option>)}</select></Field>
-        {f.kind === 'labour' && <Field label="Trade" hint="Blank = any trade"><select value={f.trade_id} disabled={!!rate} onChange={(e) => set('trade_id', e.target.value)}><option value="">Any</option>{trades.map((t) => <option key={t.id} value={t.id}>{tr(t.name, t.name_am)}</option>)}</select></Field>}
-        {f.kind === 'equipment' && <Field label="Equipment" hint="Blank = any"><input value={f.equipment} disabled={!!rate} onChange={(e) => set('equipment', e.target.value)} /></Field>}
-        {f.kind === 'subcontract' && <Field label="Subcontractor" hint="Blank = any"><input value={f.subcontractor} disabled={!!rate} onChange={(e) => set('subcontractor', e.target.value)} /></Field>}
-        <Field label="Unit" required><input value={f.uom} onChange={(e) => set('uom', e.target.value)} /></Field>
-        <Field label="Rate (ex-VAT)" required><QtyInput value={f.rate} onChange={(v) => set('rate', v)} /></Field>
-        <Field label="Valid from" required><input type="date" value={f.valid_from} onChange={(e) => set('valid_from', e.target.value)} /></Field>
-        <Field label="Company-wide (all projects)" check><input type="checkbox" checked={f.company} disabled={!!rate} onChange={(e) => set('company', e.target.checked)} /></Field>
+        <Field label={L('Kind')}><select value={f.kind} disabled={!!rate} onChange={(e) => set('kind', e.target.value as Rate['kind'])}>{KINDS.map((k) => <option key={k} value={k}>{catLabel(k)}</option>)}</select></Field>
+        {f.kind === 'labour' && <Field label={L('Trade')} hint={L('Blank = any trade')}><select value={f.trade_id} disabled={!!rate} onChange={(e) => set('trade_id', e.target.value)}><option value="">{L('Any')}</option>{trades.map((t) => <option key={t.id} value={t.id}>{tr(t.name, t.name_am)}</option>)}</select></Field>}
+        {f.kind === 'equipment' && <Field label={L('Equipment')} hint="Blank = any"><input value={f.equipment} disabled={!!rate} onChange={(e) => set('equipment', e.target.value)} /></Field>}
+        {f.kind === 'subcontract' && <Field label={L('Subcontractor')} hint="Blank = any"><input value={f.subcontractor} disabled={!!rate} onChange={(e) => set('subcontractor', e.target.value)} /></Field>}
+        <Field label={L('Unit')} required><input value={f.uom} onChange={(e) => set('uom', e.target.value)} /></Field>
+        <Field label={L('Rate (ex-VAT)')} required><QtyInput value={f.rate} onChange={(v) => set('rate', v)} /></Field>
+        <Field label={L('Valid from')} required><input type="date" value={f.valid_from} onChange={(e) => set('valid_from', e.target.value)} /></Field>
+        <Field label={L('Company-wide (all projects)')} check><input type="checkbox" checked={f.company} disabled={!!rate} onChange={(e) => set('company', e.target.checked)} /></Field>
       </div>
     </Modal>
   );
@@ -325,19 +326,19 @@ function EstimateModal({ projectId, pending, onClose }: { projectId: string; pen
   const go = () => run(async () => {
     const r = await planRpc('estimate_costs_from_usage', { project_id: projectId, from: from || undefined, to: to || undefined });
     const n = Number(r.created ?? 0);
-    toast.success(n ? `${n} estimated cost entr${n === 1 ? 'y' : 'ies'} created` : 'Nothing to estimate — check that rates exist for the units used');
+    toast.success(n ? `${n} ${n === 1 ? L('estimated cost entry') : L('estimated cost entries')} ${L('created')}` : L('Nothing to estimate — check that rates exist for the units used'));
     onClose();
   });
   return (
-    <Modal title="Estimate cost from site diary hours" onClose={onClose} footer={<>
-      <button onClick={onClose}>Cancel</button>
-      <button className="primary" disabled={busy} onClick={() => void go()}>{busy && <span className="spinner" />}Create estimates</button>
+    <Modal title={L('Estimate cost from site diary hours')} onClose={onClose} footer={<>
+      <button onClick={onClose}>{L('Cancel')}</button>
+      <button className="primary" disabled={busy} onClick={() => void go()}>{busy && <span className="spinner" />}{L('Create estimates')}</button>
     </>}>
       <ErrorBanner error={error} />
-      <p className="muted small-text">{pending} usage record{pending === 1 ? '' : 's'} have no cost yet. Each one with a matching rate becomes an estimated cost entry (hours × rate). Closed periods are skipped.</p>
+      <p className="muted small-text">{pending} {L('usage record')}{pending === 1 ? '' : 's'} {L('have no cost yet. Each one with a matching rate becomes an estimated cost entry (hours × rate). Closed periods are skipped.')}</p>
       <div className="form-grid">
-        <Field label="From"><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
-        <Field label="To"><input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
+        <Field label={L('From')}><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
+        <Field label={L('To')}><input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
       </div>
     </Modal>
   );

@@ -13,6 +13,7 @@ import { ProgressPreview } from '../components/approval/Previews';
 import { Badge, Bar, Card, DataTable, Drawer, ErrorBanner, FilterBar, FilterSelect, Loading, Page, SearchInput, Tabs, useHashTab } from '../components/ui';
 
 
+import { L as tx } from '../lib/i18n';
 const SCurve = lazy(() => import('../components/charts/SCurve').then((m) => ({ default: m.SCurve })));
 
 const TABS = ['rollup', 'elements', 'delays', 'verify', 'scurve'] as const;
@@ -23,13 +24,13 @@ export function Progress() {
   const [tab, setTab] = useHashTab<Tab>(TABS, 'rollup');
   const lk = useLookups(projectId);
   return (
-    <Page title="Progress" subtitle="Element-level progress, verification and planned vs actual">
+    <Page title={tx("Progress")} subtitle={tx("Element-level progress, verification and planned vs actual")}>
       <Tabs value={tab} onChange={setTab} tabs={[
-        { key: 'rollup', label: 'By block / level' },
-        { key: 'elements', label: 'Elements' },
-        { key: 'delays', label: 'Delay report' },
-        { key: 'verify', label: 'Verification' },
-        { key: 'scurve', label: 'S-curve' },
+        { key: 'rollup', label: tx("By block / level") },
+        { key: 'elements', label: tx("Elements") },
+        { key: 'delays', label: tx("Delay report") },
+        { key: 'verify', label: tx("Verification") },
+        { key: 'scurve', label: tx("S-curve") },
       ]} />
       <ErrorBanner error={lk.error} onRetry={lk.reload} />
       {!lk.data ? <Loading lines={8} /> : (
@@ -38,7 +39,7 @@ export function Progress() {
           {tab === 'elements' && <ElementProgress L={lk.data} />}
           {tab === 'delays' && <Delays L={lk.data} />}
           {tab === 'verify' && <VerifyList L={lk.data} projectId={projectId} />}
-          {tab === 'scurve' && <Suspense fallback={<Card title="Progress: planned vs actual"><Loading lines={6} /></Card>}><SCurve L={lk.data} projectId={projectId} /></Suspense>}
+          {tab === 'scurve' && <Suspense fallback={<Card title={tx("Progress: planned vs actual")}><Loading lines={6} /></Card>}><SCurve L={lk.data} projectId={projectId} /></Suspense>}
         </>
       )}
     </Page>
@@ -69,16 +70,16 @@ function Rollup({ projectId }: { projectId: string }) {
     <>
       <ErrorBanner error={q.error} onRetry={q.reload} />
       <DataTable rows={rows} loading={!q.data} rowKey={(r) => r.key} exportName="progress-by-level" onRowClick={(r) => r.kind === 'block' && toggle(r.block)}
-        toolbar={<button className="small" onClick={() => setOpen(open.size ? new Set() : new Set(tree.map((t) => t.b.block)))}>{open.size ? 'Collapse all' : 'Expand all'}</button>}
-        empty={{ title: 'No elements yet', body: 'Import elements under Elements & BoQ to track progress.' }}
+        toolbar={<button className="small" onClick={() => setOpen(open.size ? new Set() : new Set(tree.map((t) => t.b.block)))}>{open.size ? tx("Collapse all") : tx("Expand all")}</button>}
+        empty={{ title: tx("No elements yet"), body: tx("Import elements under Elements & BoQ to track progress.") }}
         columns={[
-          { key: 'label', label: 'Block / level', sortable: false, render: (r) => r.kind === 'block'
-            ? <span className="strong row nowrap">{open.has(r.block) ? <ChevronDown size={14} /> : <ChevronRight size={14} />}Block {r.label}</span>
+          { key: 'label', label: tx("Block / level"), sortable: false, render: (r) => r.kind === 'block'
+            ? <span className="strong row nowrap">{open.has(r.block) ? <ChevronDown size={14} /> : <ChevronRight size={14} />}{tx("Block")}{' '}{r.label}</span>
             : <span style={{ paddingLeft: 28 }}>{r.label}</span> },
-          { key: 'elements', label: 'Elements', align: 'right', sortable: false },
-          { key: 'completed', label: 'Completed', align: 'right', sortable: false },
-          { key: 'delayed', label: 'Delayed', align: 'right', sortable: false, render: (r) => (r.delayed ? <span className="danger-text strong">{r.delayed}</span> : '0') },
-          { key: 'pct', label: 'Progress', sortable: false, render: (r) => <Bar pct={r.pct} /> },
+          { key: 'elements', label: tx("Elements"), align: 'right', sortable: false },
+          { key: 'completed', label: tx("Completed"), align: 'right', sortable: false },
+          { key: 'delayed', label: tx("Delayed"), align: 'right', sortable: false, render: (r) => (r.delayed ? <span className="danger-text strong">{r.delayed}</span> : '0') },
+          { key: 'pct', label: tx("Progress"), sortable: false, render: (r) => <Bar pct={r.pct} /> },
         ]} />
     </>
   );
@@ -92,22 +93,22 @@ function ElementProgress({ L }: { L: Lookups }) {
   return (
     <div className="stack">
       <FilterBar active={active} onClear={clear}>
-        <SearchInput value={f.q} onChange={(v) => setF('q', v)} placeholder="Element code" />
-        <FilterSelect label="Block" value={f.block} onChange={(v) => setF('block', v)} options={L.blocks.map((b) => ({ value: b.id, label: b.code }))} />
-        <FilterSelect label="Level" value={f.level} onChange={(v) => setF('level', v)} options={L.levels.filter((l) => !f.block || l.block_id === f.block).map((l) => ({ value: l.id, label: `${L.block(l.block_id)}/${l.code}` }))} />
-        <FilterSelect label="Type" value={f.type} onChange={(v) => setF('type', v)} options={ELEMENT_TYPES.map((t) => ({ value: t, label: humanize(t) }))} />
-        <FilterSelect label="Status" value={f.status} onChange={(v) => setF('status', v)} options={['not_started', 'in_progress', 'completed'].map((s) => ({ value: s, label: humanize(s) }))} />
+        <SearchInput value={f.q} onChange={(v) => setF('q', v)} placeholder={tx("Element code")} />
+        <FilterSelect label={tx("Block")} value={f.block} onChange={(v) => setF('block', v)} options={L.blocks.map((b) => ({ value: b.id, label: b.code }))} />
+        <FilterSelect label={tx("Level")} value={f.level} onChange={(v) => setF('level', v)} options={L.levels.filter((l) => !f.block || l.block_id === f.block).map((l) => ({ value: l.id, label: `${L.block(l.block_id)}/${l.code}` }))} />
+        <FilterSelect label={tx("Type")} value={f.type} onChange={(v) => setF('type', v)} options={ELEMENT_TYPES.map((t) => ({ value: t, label: humanize(t) }))} />
+        <FilterSelect label={tx("Status")} value={f.status} onChange={(v) => setF('status', v)} options={['not_started', 'in_progress', 'completed'].map((s) => ({ value: s, label: humanize(s) }))} />
       </FilterBar>
       <DataTable rows={rows} exportName="progress-by-element" urlKey="e" stickyFirst filtered={active > 0} onClearFilters={clear}
-        empty={{ title: 'No elements yet', action: <Link to="/elements#import">Import elements</Link> }} columns={[
-        { key: 'code', label: 'Element', id: true, value: (e) => L.element(e.id) },
-        { key: 'element_type', label: 'Type', value: (e) => humanize(e.element_type) },
-        { key: 'planned_start', label: 'Planned start', render: (e) => shortDate(e.planned_start) },
-        { key: 'planned_finish', label: 'Planned finish', render: (e) => shortDate(e.planned_finish) },
-        { key: 'actual_start', label: 'Actual start', render: (e) => shortDate(e.actual_start) },
-        { key: 'actual_finish', label: 'Actual finish', render: (e) => shortDate(e.actual_finish) },
-        { key: 'status', label: 'Status', render: (e) => <Badge value={e.status} /> },
-        { key: 'progress_pct', label: 'Verified progress', render: (e) => <Bar pct={Number(e.progress_pct)} /> },
+        empty={{ title: tx("No elements yet"), action: <Link to="/elements#import">{tx("Import elements")}</Link> }} columns={[
+        { key: 'code', label: tx("Element"), id: true, value: (e) => L.element(e.id) },
+        { key: 'element_type', label: tx("Type"), value: (e) => humanize(e.element_type) },
+        { key: 'planned_start', label: tx("Planned start"), render: (e) => shortDate(e.planned_start) },
+        { key: 'planned_finish', label: tx("Planned finish"), render: (e) => shortDate(e.planned_finish) },
+        { key: 'actual_start', label: tx("Actual start"), render: (e) => shortDate(e.actual_start) },
+        { key: 'actual_finish', label: tx("Actual finish"), render: (e) => shortDate(e.actual_finish) },
+        { key: 'status', label: tx("Status"), render: (e) => <Badge value={e.status} /> },
+        { key: 'progress_pct', label: tx("Verified progress"), render: (e) => <Bar pct={Number(e.progress_pct)} /> },
       ]} />
     </div>
   );
@@ -117,15 +118,15 @@ function Delays({ L }: { L: Lookups }) {
   const rows = useMemo(() => delayedElements(L), [L]);
   return (
     <DataTable rows={rows} exportName="delay-report" defaultSort={{ key: 'days', dir: 'desc' }} stickyFirst
-      empty={{ title: 'No delayed elements', body: 'Every element is on or ahead of its planned dates (FR-PG-04).' }} columns={[
-      { key: 'code', label: 'Element', id: true, value: (e) => L.element(e.id) },
-      { key: 'element_type', label: 'Type', value: (e) => humanize(e.element_type) },
-      { key: 'reason', label: 'Delay', render: (e) => <Badge tone={e.reason === 'Finished late' ? 'warning' : 'danger'} label={e.reason} /> },
-      { key: 'days', label: 'Days late', align: 'right', render: (e) => <span className={e.days > 14 ? 'danger-text strong' : ''}>{e.days}</span> },
-      { key: 'planned_start', label: 'Planned start', render: (e) => date(e.planned_start) },
-      { key: 'planned_finish', label: 'Planned finish', render: (e) => date(e.planned_finish) },
-      { key: 'actual_start', label: 'Actual start', render: (e) => date(e.actual_start) },
-      { key: 'progress_pct', label: 'Progress', render: (e) => <Bar pct={Number(e.progress_pct)} /> },
+      empty={{ title: tx("No delayed elements"), body: tx("Every element is on or ahead of its planned dates (FR-PG-04).") }} columns={[
+      { key: 'code', label: tx("Element"), id: true, value: (e) => L.element(e.id) },
+      { key: 'element_type', label: tx("Type"), value: (e) => humanize(e.element_type) },
+      { key: 'reason', label: tx("Delay"), render: (e) => <Badge tone={e.reason === 'Finished late' ? 'warning' : 'danger'} label={e.reason} /> },
+      { key: 'days', label: tx("Days late"), align: 'right', render: (e) => <span className={e.days > 14 ? 'danger-text strong' : ''}>{e.days}</span> },
+      { key: 'planned_start', label: tx("Planned start"), render: (e) => date(e.planned_start) },
+      { key: 'planned_finish', label: tx("Planned finish"), render: (e) => date(e.planned_finish) },
+      { key: 'actual_start', label: tx("Actual start"), render: (e) => date(e.actual_start) },
+      { key: 'progress_pct', label: tx("Progress"), render: (e) => <Bar pct={Number(e.progress_pct)} /> },
     ]} />
   );
 }
@@ -145,25 +146,25 @@ function VerifyList({ L, projectId }: { L: Lookups; projectId: string }) {
   return (
     <div className="stack">
       <ErrorBanner error={q.error} onRetry={q.reload} />
-      <FilterBar active={active} onClear={clear} right={can('progress.verify') && <Link to="/approvals?type=progress">Verify in Approvals inbox <ArrowRight size={12} aria-hidden /></Link>}>
-        <FilterSelect label="Status" value={f.vstatus} onChange={(v) => setF('vstatus', v)} options={['reported', 'verified', 'adjusted', 'rejected'].map((s) => ({ value: s, label: s === 'reported' ? 'To verify' : humanize(s) }))} />
+      <FilterBar active={active} onClear={clear} right={can('progress.verify') && <Link to="/approvals?type=progress">{tx("Verify in Approvals inbox")}{' '}<ArrowRight size={12} aria-hidden /></Link>}>
+        <FilterSelect label={tx("Status")} value={f.vstatus} onChange={(v) => setF('vstatus', v)} options={['reported', 'verified', 'adjusted', 'rejected'].map((s) => ({ value: s, label: s === 'reported' ? 'To verify' : humanize(s) }))} />
       </FilterBar>
       <DataTable rows={q.data ?? []} loading={!q.data} exportName="progress-updates" urlKey="v" activeKey={openId} filtered={!!f.vstatus && f.vstatus !== 'reported'} onClearFilters={clear}
         onRowClick={(r) => (r.status === 'reported' && can('progress.verify') ? nav(`/approvals?type=progress&id=${r.id}`) : setOpenId(r.id, true))}
-        empty={{ title: 'Nothing waiting for verification', body: 'Progress reported from site appears here.' }} columns={[
-        { key: 'report_date', label: 'Date', render: (r) => date(r.report_date) },
-        { key: 'element', label: 'Element', id: true, value: (r) => L.element(r.element_id) },
-        { key: 'activity', label: 'Activity', value: (r) => r.element_activities?.name ?? '',
+        empty={{ title: tx("Nothing waiting for verification"), body: tx("Progress reported from site appears here.") }} columns={[
+        { key: 'report_date', label: tx("Date"), render: (r) => date(r.report_date) },
+        { key: 'element', label: tx("Element"), id: true, value: (r) => L.element(r.element_id) },
+        { key: 'activity', label: tx("Activity"), value: (r) => r.element_activities?.name ?? '',
           render: (r) => <>{r.element_activities?.name}{r.element_activities?.is_hold_point && <> <Badge value="hold_point" /></>}</> },
-        { key: 'pct_complete', label: 'Reported %', align: 'right', render: (r) => num(r.pct_complete, 1) },
-        { key: 'qty_achieved', label: 'Qty achieved', align: 'right', value: (r) => (r.qty_achieved === null ? '' : `${num(r.qty_achieved)} ${r.uom ?? ''}`) },
-        { key: 'reported_by', label: 'Reported by', value: (r) => L.person(r.reported_by) },
-        { key: 'remarks', label: 'Remarks', hidden: true },
-        { key: 'status', label: 'Status', render: (r) => <Badge value={r.status} /> },
-        { key: 'verified_pct', label: 'Verified %', align: 'right', render: (r) => (r.verified_pct === null ? <span className="muted-dash">—</span> : num(r.verified_pct, 1)) },
+        { key: 'pct_complete', label: tx("Reported %"), align: 'right', render: (r) => num(r.pct_complete, 1) },
+        { key: 'qty_achieved', label: tx("Qty achieved"), align: 'right', value: (r) => (r.qty_achieved === null ? '' : `${num(r.qty_achieved)} ${r.uom ?? ''}`) },
+        { key: 'reported_by', label: tx("Reported by"), value: (r) => L.person(r.reported_by) },
+        { key: 'remarks', label: tx("Remarks"), hidden: true },
+        { key: 'status', label: tx("Status"), render: (r) => <Badge value={r.status} /> },
+        { key: 'verified_pct', label: tx("Verified %"), align: 'right', render: (r) => (r.verified_pct === null ? <span className="muted-dash">—</span> : num(r.verified_pct, 1)) },
       ]} />
       {open && (
-        <Drawer title="Progress report" onClose={() => setOpenId(null)} size="lg">
+        <Drawer title={tx("Progress report")} onClose={() => setOpenId(null)} size="lg">
           <div className="inbox-preview" style={{ maxHeight: 'none' }}>
             <ProgressPreview row={open} L={L} onActions={() => undefined} readOnly onDone={() => setOpenId(null)} />
           </div>

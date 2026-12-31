@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import { tr } from '../lib/tr';
 import { Check, ChevronRight } from 'lucide-react';
 
 /** Numbered wizard steps. Completed steps are clickable (go back); future steps are not. */
@@ -11,7 +12,7 @@ export function Stepper({ steps, current, onStep }: { steps: string[]; current: 
           <li>
             <button type="button" className={`step${i < current ? ' done' : i === current ? ' current' : ''}`} disabled={i >= current || !onStep}
               aria-current={i === current ? 'step' : undefined} onClick={() => onStep?.(i)}>
-              <span className="step-n">{i < current ? <Check size={14} /> : i + 1}</span>{s}
+              <span className="step-n">{i < current ? <Check size={14} /> : i + 1}</span>{tr(s)}
             </button>
           </li>
         </Fragment>

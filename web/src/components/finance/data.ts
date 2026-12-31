@@ -6,12 +6,17 @@ import {
   FINANCE_ROLES, type CashFlowItem, type CashFlowWeek, type FinanceOverview, type PettyClaim, type PettyEntry, type PettyFloat,
   type PoInvoiceable, type RpcMapFinance, type SupplierInvoice, type SupplierInvoiceLine, type TaxRow,
 } from '../../lib/contract-finance';
+import { withStepUp } from '../Mfa';
 
 type DistOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
 export async function finRpc<N extends keyof RpcMapFinance>(name: N, payload: DistOmit<RpcMapFinance[N], 'op_id'>): Promise<Record<string, unknown>> {
-  const { data, error } = await supabase.rpc(name, { p: { op_id: crypto.randomUUID(), ...payload } });
-  if (error) throw new Error(error.message);
+  // Approving / paying may ask for the authenticator code first (two-factor step-up), then retries.
+  const data = await withStepUp(async () => {
+    const { data: d, error } = await supabase.rpc(name, { p: { op_id: crypto.randomUUID(), ...payload } });
+    if (error) throw new Error(error.message);
+    return d;
+  });
   invalidateAfterWrite();
   return (data ?? {}) as Record<string, unknown>;
 }

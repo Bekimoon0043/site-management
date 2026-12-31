@@ -3,7 +3,7 @@
 // Spec: docs/research/progress-evm.md §1. Dates are naive local 'YYYY-MM-DD' strings (never Date objects).
 
 export type LinkType = 'FS' | 'SS' | 'FF' | 'SF';
-export type ScheduleSource = 'mspdi' | 'excel';
+export type ScheduleSource = 'mspdi' | 'excel' | 'p6';
 /** Readable names for MSPDI ConstraintType 0..7 (see MSP_CONSTRAINTS). */
 export type ConstraintCode = 'ASAP' | 'ALAP' | 'MSO' | 'MFO' | 'SNET' | 'SNLT' | 'FNET' | 'FNLT';
 export type ResourceType = 'work' | 'material' | 'cost';

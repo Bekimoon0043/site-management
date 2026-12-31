@@ -13,6 +13,7 @@
 // Secrets: TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { headerSecretOk } from '../_shared/security.ts';
 
 interface TgUser { id: number; username?: string }
 interface TgMessage { message_id: number; chat: { id: number }; from?: TgUser; text?: string; reply_to_message?: TgMessage }
@@ -92,7 +93,7 @@ async function onCallback(q: TgCallback) {
 
 Deno.serve(async (req) => {
   const secret = Deno.env.get('TELEGRAM_WEBHOOK_SECRET');
-  if (!secret || req.headers.get('x-telegram-bot-api-secret-token') !== secret) {
+  if (!headerSecretOk(req, 'x-telegram-bot-api-secret-token', secret)) {
     return new Response('forbidden', { status: 403 });
   }
   try {

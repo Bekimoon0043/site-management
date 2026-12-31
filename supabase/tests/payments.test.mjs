@@ -263,7 +263,8 @@ async function main() {
     ...wk.slice(0, 5).map((d) => ({ worker_id: W.b, work_date: d, day_value: 1 })), { worker_id: W.b, work_date: wk[5], day_value: 0.5, ot_hours: 2 },
     ...wk.slice(0, 3).map((d) => ({ worker_id: W.c, work_date: d, day_value: 1 })),
   ];
-  await expectError(oe('save_payroll', { id: uuid(), project_id: P, period_from: '2026-11-01', period_to: '2026-11-05', attendance: [] }), /future/, 'no future payroll periods');
+  const ahead = (d) => new Date(Date.now() + d * 86400_000).toISOString().slice(0, 10);
+  await expectError(oe('save_payroll', { id: uuid(), project_id: P, period_from: ahead(5), period_to: ahead(10), attendance: [] }), /future/, 'no future payroll periods');
   const pr = await oe('save_payroll', { id: PR, project_id: P, period_from: '2026-10-26', period_to: '2026-11-01', frequency: 'weekly', tax_pct: 15,
     attendance: att, deductions: [{ worker_id: W.c, other_deduction: 100, deduction_note: 'Advance' }] });
   ok(pr.number === 'APT-PAY-0001' && pr.workers === 3, `payroll ${pr.number} with 3 workers`);

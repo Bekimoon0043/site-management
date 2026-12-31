@@ -2,7 +2,10 @@ import { createClient } from '@supabase/supabase-js';
 import type { RpcMap, RpcName } from './contract';
 import { invalidateAfterWrite } from './query';
 
-const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+// VITE_SUPABASE_URL=same-origin: the API is served from the console's own address (a proxy in front of both),
+// so a tunnel or reverse proxy can change its public address without a rebuild.
+const envUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const url = envUrl === 'same-origin' ? window.location.origin : envUrl;
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 export const configured = !!url && !!anonKey;
 

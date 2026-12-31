@@ -1,3 +1,4 @@
+import { L as tx } from '../../lib/i18n';
 import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Clock, CornerDownLeft, FileText, Hash, Layers, Moon, Package, Search, Upload, Repeat, Keyboard, LogOut, Rows3, ShoppingCart } from 'lucide-react';
@@ -174,15 +175,15 @@ export function CommandPalette({ onClose, onSwitchProject, onShortcuts }: { onCl
 
   let lastGroup = '';
   return (
-    <dialog ref={ref} className="palette" aria-label="Command palette" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <dialog ref={ref} className="palette" aria-label={tx('Command palette')} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="palette-input">
         <Search size={18} aria-hidden />
-        <input ref={inputRef} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey} placeholder="Search pages, actions, MR / GRN / MIV numbers, elements, materials…"
+        <input ref={inputRef} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey} placeholder={tx('Search pages, actions, MR / GRN / MIV numbers, elements, materials…')}
           role="combobox" aria-expanded="true" aria-controls="palette-list" aria-activedescendant={items[active] ? `pi-${active}` : undefined} />
-        <kbd>Esc</kbd>
+        <kbd>{tx('Esc')}</kbd>
       </div>
       <div className="palette-list" id="palette-list" role="listbox" ref={listRef}>
-        {!items.length && <div className="palette-empty">No matches. Try a document number like <code>MR-</code> or an element code.</div>}
+        {!items.length && <div className="palette-empty">{tx('No matches. Try a document number like')} <code>{tx('MR-')}</code> {tx('or an element code.')}</div>}
         {items.map((it, i) => {
           const head = it.group !== lastGroup ? <div className="palette-group" role="presentation">{it.group}</div> : null;
           lastGroup = it.group;
@@ -198,7 +199,7 @@ export function CommandPalette({ onClose, onSwitchProject, onShortcuts }: { onCl
           );
         })}
       </div>
-      <div className="palette-foot"><span>↑↓ navigate</span><span><CornerDownLeft size={11} /> open</span><span>esc close</span><span className="grow" /><span><Hash size={11} /> type a number to search records</span></div>
+      <div className="palette-foot"><span>{tx('↑↓ navigate')}</span><span><CornerDownLeft size={11} /> open</span><span>{tx('esc close')}</span><span className="grow" /><span><Hash size={11} /> {tx('type a number to search records')}</span></div>
     </dialog>
   );
 }

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { tr } from '../lib/tr';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowDown, ArrowUp, Minus } from 'lucide-react';
 import { num } from '../lib/format';
@@ -24,16 +25,18 @@ export function Kpi({ label, value, unit, delta, spark, status, to, loading, err
 }) {
   const body = (
     <>
-      <div className="kpi-label">{label}</div>
+      <div className="kpi-label">{tr(label)}</div>
       {loading ? (
         <><Skeleton width="50%" height={28} /><Skeleton width="70%" /></>
       ) : error ? (
         <div className="kpi-delta"><span className="bad">Couldn't load</span>{onRetry && <button className="link-btn" onClick={(e) => { e.preventDefault(); onRetry(); }}>Retry</button>}</div>
       ) : (
         <>
-          <div className="kpi-value">{value}{unit && <span className="unit">{unit}</span>}</div>
+          <div className="kpi-value" title={typeof value === 'string' && compactValue(value) !== value ? value : undefined}>
+            {typeof value === 'string' ? compactValue(value) : value}{unit && <span className="unit">{unit}</span>}
+          </div>
           {delta && <DeltaRow d={delta} />}
-          {hint && <div className="kpi-delta">{hint}</div>}
+          {hint && <div className="kpi-delta">{tr(hint)}</div>}
           {spark && spark.length > 1 && <Sparkline values={spark} className="kpi-spark" />}
         </>
       )}
@@ -42,6 +45,21 @@ export function Kpi({ label, value, unit, delta, spark, status, to, loading, err
   );
   const cls = `kpi${compact ? ' compact' : ''}${status === 'danger' || status === 'warning' ? ` status-${status}` : ''}`;
   return to ? <Link className={cls} to={to}>{body}</Link> : <div className={cls}>{body}</div>;
+}
+
+/**
+ * Large amounts don't fit a KPI tile: "ETB 1,865,240.00" shows as "ETB 1.87M" (full value in the tooltip).
+ * Only plain (optionally signed) number / currency strings of 100,000 or more change; anything else is left as it is.
+ */
+export function compactValue(v: string): string {
+  const m = /^([+\-−]?)([A-Z]{3}\s?)?([+\-−]?)([\d,]+(?:\.\d+)?)(\s?[A-Za-z%²³]*)$/.exec(v.trim());
+  if (!m) return v;
+  const n = Number(m[4].replace(/,/g, ''));
+  // From 100,000 up ("ETB 444,533.28" already overflows a tile at 1280 px wide).
+  if (!Number.isFinite(n) || n < 100_000) return v;
+  const [div, suf] = n >= 1_000_000_000 ? [1_000_000_000, 'B'] : n >= 1_000_000 ? [1_000_000, 'M'] : [1_000, 'K'];
+  const short = (n / div).toFixed(n / div >= 100 ? 0 : n / div >= 10 ? 1 : 2).replace(/\.0+$|(\.\d*[1-9])0+$/, '$1');
+  return `${m[1]}${m[2] ?? ''}${m[3]}${short}${suf}${m[5] ?? ''}`;
 }
 
 function DeltaRow({ d }: { d: KpiDelta }) {

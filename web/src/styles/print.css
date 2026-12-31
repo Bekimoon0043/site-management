@@ -72,3 +72,10 @@
   .client-report-photos figcaption span { color: #555; }
   .client-report footer { margin-top: 7mm; padding-top: 2mm; border-top: 1px solid #999; color: #555; font-size: 7.5pt; }
 }
+
+/* Print-language choice (components/PrintLangPicker) and bilingual labels (lib/print-i18n): Amharic under the English. */
+
+.print-lang { display: inline-flex; align-items: center; gap: 4px; }
+.print-lang select { width: auto; }
+.pl-bi { display: inline-flex; flex-direction: column; vertical-align: top; }
+.pl-bi .pl-am { font-size: .86em; font-weight: inherit; line-height: 1.25; }

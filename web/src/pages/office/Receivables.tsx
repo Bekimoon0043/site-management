@@ -15,6 +15,7 @@ import {
 import { loadContract } from '../../components/billing/data';
 import { canOffice, loadReceivables, officeRpc, todayEat } from '../../components/office/data';
 
+import { L } from '../../lib/i18n';
 type CompletionContract = ClientContract & {
   payment_days: number; certify_days: number; practical_completion_on: string | null; dlp_months: number; retention_pc_release_pct: number;
 };
@@ -32,19 +33,19 @@ export function Receivables() {
     const [data, contract] = await Promise.all([loadReceivables(projectId), loadContract(projectId)]);
     return { ...data, contract: contract as CompletionContract | null };
   }, [projectId], { key: 'client-receivables', enabled: auth.canSeePrices });
-  if (!auth.canSeePrices) return <Page title="Client receivables"><Empty title="No access">Receivables and retention contain contract prices. Ask an administrator for price access.</Empty></Page>;
+  if (!auth.canSeePrices) return <Page title={L('Client receivables')}><Empty title={L('No access')}>{L('Receivables and retention contain contract prices. Ask an administrator for price access.')}</Empty></Page>;
   const rows = q.data?.rows ?? [];
   const retention = q.data?.retention ?? null;
   const overdue = rows.filter((r) => LATE.includes(r.bucket));
   return (
-    <Page title="Client receivables & retention" subtitle="From IPC submission and certification through payment, practical completion and retention release">
+    <Page title={L('Client receivables & retention')} subtitle={L('From IPC submission and certification through payment, practical completion and retention release')}>
       <div className="kpis">
-        <Kpi label="Outstanding on submitted / certified IPCs" value={money(rows.reduce((s, r) => s + Number(r.outstanding), 0))} />
-        <Kpi label="Overdue client payments" value={money(overdue.reduce((s, r) => s + Number(r.outstanding), 0))} status={overdue.length ? 'danger' : 'ok'} hint={`${overdue.length} certificate${overdue.length === 1 ? '' : 's'} overdue`} />
-        <Kpi label="With the consultant" value={money(rows.filter((r) => r.bucket === 'not_certified').reduce((s, r) => s + Number(r.outstanding), 0))} />
-        <Kpi label="Retention still held" value={money(retention?.still_held ?? 0)} hint={retention?.dlp_end ? `Configured DLP ends ${date(retention.dlp_end)}` : undefined} />
+        <Kpi label={L('Outstanding on submitted / certified IPCs')} value={money(rows.reduce((s, r) => s + Number(r.outstanding), 0))} />
+        <Kpi label={L('Overdue client payments')} value={money(overdue.reduce((s, r) => s + Number(r.outstanding), 0))} status={overdue.length ? 'danger' : 'ok'} hint={`${overdue.length} ${overdue.length === 1 ? L('certificate') : L('certificates')} ${L('overdue')}`} />
+        <Kpi label={L('With the consultant')} value={money(rows.filter((r) => r.bucket === 'not_certified').reduce((s, r) => s + Number(r.outstanding), 0))} />
+        <Kpi label={L('Retention still held')} value={money(retention?.still_held ?? 0)} hint={retention?.dlp_end ? `${L('Configured DLP ends')} ${date(retention.dlp_end)}` : undefined} />
       </div>
-      <Tabs value={tab} onChange={setTab} tabs={[{ key: 'ageing', label: 'Receivables ageing', count: overdue.length, hot: overdue.length > 0 }, { key: 'retention', label: 'Retention release' }]} />
+      <Tabs value={tab} onChange={setTab} tabs={[{ key: 'ageing', label: L('Receivables ageing'), count: overdue.length, hot: overdue.length > 0 }, { key: 'retention', label: L('Retention release') }]} />
       <div className="mt-3 stack">
         <ErrorBanner error={q.error} onRetry={q.reload} />
         {tab === 'ageing' ? <Ageing rows={rows} loading={!q.data} /> : (
@@ -62,35 +63,35 @@ function Ageing({ rows, loading }: { rows: Receivable[]; loading: boolean }) {
   })).filter((b) => b.count > 0);
   return (
     <>
-      <Banner tone="info">Due dates use the certification and payment days recorded for this project. Ageing supports collection follow-up; it does not calculate interest or decide contractual entitlement.</Banner>
+      <Banner tone="info">{L('Due dates use the certification and payment days recorded for this project. Ageing supports collection follow-up; it does not calculate interest or decide contractual entitlement.')}</Banner>
       <div className="dash-grid">
-        <Card flush title="Ageing summary">
-          <DataTable rows={buckets} rowKey={(r) => r.bucket} loading={loading} maxHeight="none" empty="No submitted or certified IPCs."
+        <Card flush title={L('Ageing summary')}>
+          <DataTable rows={buckets} rowKey={(r) => r.bucket} loading={loading} maxHeight="none" empty={L('No submitted or certified IPCs.')}
             columns={[
-              { key: 'bucket', label: 'Bucket', render: (r) => <Badge tone={BUCKET_TONE[r.bucket]} label={BUCKET_LABELS[r.bucket]} icon={null} /> },
-              { key: 'count', label: 'IPCs', align: 'right' }, { key: 'amount', label: 'Outstanding', align: 'right', render: (r) => money(r.amount) },
+              { key: 'bucket', label: L('Bucket'), render: (r) => <Badge tone={BUCKET_TONE[r.bucket]} label={L(BUCKET_LABELS[r.bucket])} icon={null} /> },
+              { key: 'count', label: L('IPCs'), align: 'right' }, { key: 'amount', label: L('Outstanding'), align: 'right', render: (r) => money(r.amount) },
             ]} />
         </Card>
-        <Card title="Collection priority" sub="Oldest and largest unpaid certificates first">
-          {loading ? <p className="muted">Loading…</p> : !overdueList(rows).length ? <p className="muted mb-0">No certified payment is past its configured due date.</p> : (
-            <ul className="mb-0">{overdueList(rows).slice(0, 5).map((r) => <li key={r.id}><Link to={`/billing/ipc/${r.id}`}>IPC {r.ipc_no}</Link> — {money(r.outstanding)}, {r.days_overdue} days late</li>)}</ul>
+        <Card title={L('Collection priority')} sub={L('Oldest and largest unpaid certificates first')}>
+          {loading ? <p className="muted">{L('Loading…')}</p> : !overdueList(rows).length ? <p className="muted mb-0">{L('No certified payment is past its configured due date.')}</p> : (
+            <ul className="mb-0">{overdueList(rows).slice(0, 5).map((r) => <li key={r.id}><Link to={`/billing/ipc/${r.id}`}>IPC {r.ipc_no}</Link> — {money(r.outstanding)}, {r.days_overdue} {L('days late')}</li>)}</ul>
           )}
         </Card>
       </div>
-      <Card flush title="Client IPC register" sub="Click the IPC number for its valuation and payment detail.">
+      <Card flush title={L('Client IPC register')} sub={L('Click the IPC number for its valuation and payment detail.')}>
         <DataTable rows={rows} rowKey={(r) => r.id} loading={loading} exportName="client-receivables"
-          rowClass={(r) => (LATE.includes(r.bucket) ? 'row-warn' : undefined)} empty={{ title: 'No receivables yet', body: 'Submitted, certified and paid IPCs appear here. Prepare certificates under Client billing.' }}
+          rowClass={(r) => (LATE.includes(r.bucket) ? 'row-warn' : undefined)} empty={{ title: L('No receivables yet'), body: L('Submitted, certified and paid IPCs appear here. Prepare certificates under Client billing.') }}
           columns={[
             { key: 'ipc_no', label: 'IPC', id: true, render: (r) => <Link to={`/billing/ipc/${r.id}`}>IPC {r.ipc_no}</Link> },
-            { key: 'period_to', label: 'Measured to', render: (r) => date(r.period_to) },
-            { key: 'submitted_on', label: 'Submitted', value: (r) => r.submitted_on ?? '', render: (r) => (r.submitted_on ? date(r.submitted_on) : '—') },
-            { key: 'certified_on', label: 'Certified', value: (r) => r.certified_on ?? '', render: (r) => (r.certified_on ? date(r.certified_on) : '—') },
-            { key: 'payable', label: 'Payable', align: 'right', value: (r) => Number(r.payable), render: (r) => money(r.payable) },
-            { key: 'paid_amount', label: 'Received', align: 'right', value: (r) => Number(r.paid_amount), render: (r) => money(r.paid_amount) },
-            { key: 'outstanding', label: 'Outstanding', align: 'right', value: (r) => Number(r.outstanding), render: (r) => <strong>{money(r.outstanding)}</strong> },
-            { key: 'due_on', label: 'Configured due date', value: (r) => r.due_on ?? '', render: (r) => (r.due_on ? date(r.due_on) : '—') },
-            { key: 'days_overdue', label: 'Days late', align: 'right', render: (r) => (r.days_overdue > 0 ? <span className="danger-text strong">{r.days_overdue}</span> : '—') },
-            { key: 'bucket', label: 'Ageing', render: (r) => <Badge tone={BUCKET_TONE[r.bucket]} label={BUCKET_LABELS[r.bucket]} icon={null} /> },
+            { key: 'period_to', label: L('Measured to'), hidden: true, render: (r) => date(r.period_to) },
+            { key: 'submitted_on', label: L('Submitted'), hidden: true, value: (r) => r.submitted_on ?? '', render: (r) => (r.submitted_on ? date(r.submitted_on) : '—') },
+            { key: 'certified_on', label: L('Certified'), value: (r) => r.certified_on ?? '', render: (r) => (r.certified_on ? date(r.certified_on) : '—') },
+            { key: 'payable', label: L('Payable'), align: 'right', value: (r) => Number(r.payable), render: (r) => money(r.payable) },
+            { key: 'paid_amount', label: L('Received'), hidden: true, align: 'right', value: (r) => Number(r.paid_amount), render: (r) => money(r.paid_amount) },
+            { key: 'outstanding', label: L('Outstanding'), align: 'right', value: (r) => Number(r.outstanding), render: (r) => <strong>{money(r.outstanding)}</strong> },
+            { key: 'due_on', label: L('Configured due date'), value: (r) => r.due_on ?? '', render: (r) => (r.due_on ? date(r.due_on) : '—') },
+            { key: 'days_overdue', label: L('Days late'), align: 'right', render: (r) => (r.days_overdue > 0 ? <span className="danger-text strong">{r.days_overdue}</span> : '—') },
+            { key: 'bucket', label: L('Ageing'), render: (r) => <Badge tone={BUCKET_TONE[r.bucket]} label={L(BUCKET_LABELS[r.bucket])} icon={null} /> },
           ]} />
       </Card>
     </>
@@ -106,45 +107,45 @@ function Retention({ projectId, contract, status, releases, loading, onChanged }
   const role = auth.profile?.role;
   const [terms, setTerms] = useState(false);
   const [release, setRelease] = useState<RetentionRelease | { stage: RetentionRelease['stage'] } | null>(null);
-  if (loading) return <Card title="Retention"><p className="muted">Loading…</p></Card>;
-  if (!contract) return <Empty title="Enter the client contract terms first" action={<Link className="primary" to="/billing#terms">Contract terms</Link>}>Retention and payment timing need a client contract.</Empty>;
+  if (loading) return <Card title={L('Retention')}><p className="muted">{L('Loading…')}</p></Card>;
+  if (!contract) return <Empty title={L('Enter the client contract terms first')} action={<Link className="primary" to="/billing#terms">{L('Contract terms')}</Link>}>{L('Retention and payment timing need a client contract.')}</Empty>;
   const canRequest = canOffice(role, 'requestRetention');
   return (
     <>
-      <Banner tone="info">Release percentages, practical completion and the defects liability period are configurable contract data. Verify them against the signed contract; the common half-at-completion arrangement is not assumed to be a universal legal rule.</Banner>
-      <Card title="Contract completion & payment timing" sub="These values drive receivable due dates and retention reminders."
-        actions={<button className="small" onClick={() => setTerms(true)}>{canOffice(role, 'completion') ? 'Edit terms' : 'View terms'}</button>}>
+      <Banner tone="info">{L('Release percentages, practical completion and the defects liability period are configurable contract data. Verify them against the signed contract; the common half-at-completion arrangement is not assumed to be a universal legal rule.')}</Banner>
+      <Card title={L('Contract completion & payment timing')} sub={L('These values drive receivable due dates and retention reminders.')}
+        actions={<button className="small" onClick={() => setTerms(true)}>{canOffice(role, 'completion') ? L('Edit terms') : L('View terms')}</button>}>
         <div className="form-grid">
-          <div><div className="muted small-text">Consultant certification</div><strong>{contract.certify_days} calendar days after submission</strong></div>
-          <div><div className="muted small-text">Client payment</div><strong>{contract.payment_days} calendar days after certification</strong></div>
-          <div><div className="muted small-text">Practical completion</div><strong>{date(status?.practical_completion_on) || 'Not recorded'}</strong></div>
-          <div><div className="muted small-text">Defects liability period</div><strong>{status?.dlp_months ?? contract.dlp_months} months{status?.dlp_end ? ` · ends ${date(status.dlp_end)}` : ''}</strong></div>
-          <div><div className="muted small-text">Release at practical completion</div><strong>{num(status?.retention_pc_release_pct ?? contract.retention_pc_release_pct, 2)} % of retention held</strong></div>
+          <div><div className="muted small-text">{L('Consultant certification')}</div><strong>{contract.certify_days} {L('calendar days after submission')}</strong></div>
+          <div><div className="muted small-text">{L('Client payment')}</div><strong>{contract.payment_days} {L('calendar days after certification')}</strong></div>
+          <div><div className="muted small-text">{L('Practical completion')}</div><strong>{date(status?.practical_completion_on) || L('Not recorded')}</strong></div>
+          <div><div className="muted small-text">{L('Defects liability period')}</div><strong>{status?.dlp_months ?? contract.dlp_months} months{status?.dlp_end ? ` · ${L('ends')} ${date(status.dlp_end)}` : ''}</strong></div>
+          <div><div className="muted small-text">{L('Release at practical completion')}</div><strong>{num(status?.retention_pc_release_pct ?? contract.retention_pc_release_pct, 2)} {L('% of retention held')}</strong></div>
         </div>
       </Card>
       {status && (
         <div className="kpis">
-          <Kpi label="Retention certified to date" value={money(status.held)} />
-          <Kpi label="Practical-completion release" value={money(status.pc_release_amount)} hint={status.pc_status ? humanize(status.pc_status) : status.pc_release_due ? 'Ready to request' : 'Not yet requested'} />
-          <Kpi label="Final release balance" value={money(status.final_release_amount)} hint={status.final_status ? humanize(status.final_status) : status.final_release_due ? 'Ready to request' : status.dlp_end ? `DLP ends ${date(status.dlp_end)}` : undefined} />
-          <Kpi label="Received / still held" value={`${money(status.received)} / ${money(status.still_held)}`} />
+          <Kpi label={L('Retention certified to date')} value={money(status.held)} />
+          <Kpi label={L('Practical-completion release')} value={money(status.pc_release_amount)} hint={status.pc_status ? humanize(status.pc_status) : status.pc_release_due ? L('Ready to request') : L('Not yet requested')} />
+          <Kpi label={L('Final release balance')} value={money(status.final_release_amount)} hint={status.final_status ? humanize(status.final_status) : status.final_release_due ? L('Ready to request') : status.dlp_end ? `${L('DLP ends')} ${date(status.dlp_end)}` : undefined} />
+          <Kpi label={L('Received / still held')} value={`${money(status.received)} / ${money(status.still_held)}`} />
         </div>
       )}
-      {status?.pc_release_due && <Banner tone="attention" action={canRequest ? <button className="small" onClick={() => setRelease({ stage: 'practical_completion' })}>Request release</button> : undefined}>Practical completion is recorded and the configured first retention release can be requested.</Banner>}
-      {status?.final_release_due && <Banner tone="attention" action={canRequest ? <button className="small" onClick={() => setRelease({ stage: 'final' })}>Request release</button> : undefined}>The configured defects liability period has ended and the final retention balance can be requested.</Banner>}
-      <Card flush title="Retention release register" sub="Requested → certified → received. Receipts are recorded by finance or management."
-        actions={canRequest && status && status.practical_completion_on && !releases.some((r) => r.stage === 'practical_completion') ? <button className="primary small" onClick={() => setRelease({ stage: 'practical_completion' })}><Plus size={14} aria-hidden />Request first release</button> : undefined}>
+      {status?.pc_release_due && <Banner tone="attention" action={canRequest ? <button className="small" onClick={() => setRelease({ stage: 'practical_completion' })}>{L('Request release')}</button> : undefined}>{L('Practical completion is recorded and the configured first retention release can be requested.')}</Banner>}
+      {status?.final_release_due && <Banner tone="attention" action={canRequest ? <button className="small" onClick={() => setRelease({ stage: 'final' })}>{L('Request release')}</button> : undefined}>{L('The configured defects liability period has ended and the final retention balance can be requested.')}</Banner>}
+      <Card flush title={L('Retention release register')} sub={L('Requested → certified → received. Receipts are recorded by finance or management.')}
+        actions={canRequest && status && status.practical_completion_on && !releases.some((r) => r.stage === 'practical_completion') ? <button className="primary small" onClick={() => setRelease({ stage: 'practical_completion' })}><Plus size={14} aria-hidden />{L('Request first release')}</button> : undefined}>
         <DataTable rows={releases} rowKey={(r) => r.id} onRowClick={(r) => setRelease(r)} exportName="retention-releases"
-          empty={{ title: 'No release requests', body: 'Record practical completion and the DLP in contract completion terms, then request each release when its contract milestone is reached.' }}
+          empty={{ title: L('No release requests'), body: L('Record practical completion and the DLP in contract completion terms, then request each release when its contract milestone is reached.') }}
           columns={[
-            { key: 'stage', label: 'Stage', render: (r) => humanize(r.stage) },
-            { key: 'amount', label: 'Release amount', align: 'right', value: (r) => Number(r.amount), render: (r) => money(r.amount) },
-            { key: 'requested_on', label: 'Requested', render: (r) => date(r.requested_on) },
-            { key: 'certified_on', label: 'Certified', value: (r) => r.certified_on ?? '', render: (r) => (r.certified_on ? date(r.certified_on) : '—') },
-            { key: 'received_amount', label: 'Received', align: 'right', value: (r) => Number(r.received_amount), render: (r) => money(r.received_amount) },
-            { key: 'received_on', label: 'Received on', value: (r) => r.received_on ?? '', render: (r) => (r.received_on ? date(r.received_on) : '—') },
-            { key: 'ref', label: 'Reference', render: (r) => r.ref ?? '—' },
-            { key: 'status', label: 'Status', render: (r) => <Badge value={r.status} /> },
+            { key: 'stage', label: L('Stage'), render: (r) => humanize(r.stage) },
+            { key: 'amount', label: L('Release amount'), align: 'right', value: (r) => Number(r.amount), render: (r) => money(r.amount) },
+            { key: 'requested_on', label: L('Requested'), render: (r) => date(r.requested_on) },
+            { key: 'certified_on', label: L('Certified'), value: (r) => r.certified_on ?? '', render: (r) => (r.certified_on ? date(r.certified_on) : '—') },
+            { key: 'received_amount', label: L('Received'), align: 'right', value: (r) => Number(r.received_amount), render: (r) => money(r.received_amount) },
+            { key: 'received_on', label: L('Received on'), value: (r) => r.received_on ?? '', render: (r) => (r.received_on ? date(r.received_on) : '—') },
+            { key: 'ref', label: L('Reference'), render: (r) => r.ref ?? '—' },
+            { key: 'status', label: L('Status'), render: (r) => <Badge value={r.status} /> },
           ]} />
       </Card>
       {terms && <CompletionDrawer projectId={projectId} contract={contract} onClose={() => { setTerms(false); onChanged(); }} />}
@@ -167,20 +168,20 @@ function CompletionDrawer({ projectId, contract, onClose }: { projectId: string;
       project_id: projectId, payment_days: Number(f.payment_days), certify_days: Number(f.certify_days), practical_completion_on: f.practical_completion_on || null,
       dlp_months: Number(f.dlp_months), retention_pc_release_pct: Number(f.retention_pc_release_pct),
     });
-    toast.success('Completion and payment timing saved');
+    toast.success(L('Completion and payment timing saved'));
     onClose();
   });
   return (
-    <Drawer onClose={onClose} title="Contract completion & payment timing" subtitle="Project-specific settings, not statutory defaults">
+    <Drawer onClose={onClose} title={L('Contract completion & payment timing')} subtitle={L('Project-specific settings, not statutory defaults')}>
       <ErrorBanner error={error} />
       <fieldset disabled={!edit} className="form-grid" style={{ border: 0, padding: 0, margin: 0 }}>
-        <Field label="Certification (calendar days)"><input type="number" min={0} max={365} value={f.certify_days} onChange={set('certify_days')} /></Field>
-        <Field label="Client payment (calendar days)"><input type="number" min={0} max={365} value={f.payment_days} onChange={set('payment_days')} /></Field>
-        <Field label="Practical completion"><input type="date" value={f.practical_completion_on} onChange={set('practical_completion_on')} /></Field>
-        <Field label="Defects liability (months)"><input type="number" min={0} max={60} value={f.dlp_months} onChange={set('dlp_months')} /></Field>
-        <Field label="Retention released at practical completion (%)"><input type="number" min={0} max={100} step="0.01" value={f.retention_pc_release_pct} onChange={set('retention_pc_release_pct')} /></Field>
+        <Field label={L('Certification (calendar days)')}><input type="number" min={0} max={365} value={f.certify_days} onChange={set('certify_days')} /></Field>
+        <Field label={L('Client payment (calendar days)')}><input type="number" min={0} max={365} value={f.payment_days} onChange={set('payment_days')} /></Field>
+        <Field label={L('Practical completion')}><input type="date" value={f.practical_completion_on} onChange={set('practical_completion_on')} /></Field>
+        <Field label={L('Defects liability (months)')}><input type="number" min={0} max={60} value={f.dlp_months} onChange={set('dlp_months')} /></Field>
+        <Field label={L('Retention released at practical completion (%)')}><input type="number" min={0} max={100} step="0.01" value={f.retention_pc_release_pct} onChange={set('retention_pc_release_pct')} /></Field>
       </fieldset>
-      {edit && <div className="row mt-2"><button className="primary" disabled={busy} onClick={save}>{busy && <span className="spinner" />}Save terms</button></div>}
+      {edit && <div className="row mt-2"><button className="primary" disabled={busy} onClick={save}>{busy && <span className="spinner" />}{L('Save terms')}</button></div>}
     </Drawer>
   );
 }
@@ -203,29 +204,29 @@ function ReleaseDrawer({ projectId, status, release, stage, onClose }: {
       received_on: receive && f.received_amount ? f.received_on : undefined,
       received_amount: receive && f.received_amount ? Number(f.received_amount) : undefined,
     });
-    toast.success(release ? 'Retention release updated' : 'Retention release requested');
+    toast.success(release ? L('Retention release updated') : L('Retention release requested'));
     onClose();
   });
   const remaining = release ? Math.max(0, Number(release.amount) - Number(release.received_amount)) : Number(f.amount);
   return (
-    <Drawer onClose={onClose} title={`${release ? 'Update' : 'Request'} ${humanize(stage).toLowerCase()} retention release`} subtitle={release ? `${money(release.received_amount)} received of ${money(release.amount)}` : undefined}>
+    <Drawer onClose={onClose} title={`${release ? L('Update') : L('Request')} ${humanize(stage).toLowerCase()} ${L('retention release')}`} subtitle={release ? `${money(release.received_amount)} ${L('received of')} ${money(release.amount)}` : undefined}>
       <ErrorBanner error={error} />
       <fieldset disabled={!release && !request} className="form-grid" style={{ border: 0, padding: 0, margin: 0 }}>
-        <Field label="Release amount (ETB)"><input type="number" min={0} step="0.01" disabled={!!release} value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /></Field>
-        <Field label="Requested on"><input type="date" disabled={!!release} value={f.requested_on} onChange={(e) => setF({ ...f, requested_on: e.target.value })} /></Field>
-        <Field label="Certified on"><input type="date" disabled={!request} value={f.certified_on} onChange={(e) => setF({ ...f, certified_on: e.target.value })} /></Field>
-        <Field label="Letter / certificate reference"><input disabled={!request && !receive} value={f.ref} onChange={(e) => setF({ ...f, ref: e.target.value })} /></Field>
+        <Field label={L('Release amount (ETB)')}><input type="number" min={0} step="0.01" disabled={!!release} value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /></Field>
+        <Field label={L('Requested on')}><input type="date" disabled={!!release} value={f.requested_on} onChange={(e) => setF({ ...f, requested_on: e.target.value })} /></Field>
+        <Field label={L('Certified on')}><input type="date" disabled={!request} value={f.certified_on} onChange={(e) => setF({ ...f, certified_on: e.target.value })} /></Field>
+        <Field label={L('Letter / certificate reference')}><input disabled={!request && !receive} value={f.ref} onChange={(e) => setF({ ...f, ref: e.target.value })} /></Field>
       </fieldset>
       {release && receive && (
         <>
-          <h3 className="mt-4">Record money received</h3>
+          <h3 className="mt-4">{L('Record money received')}</h3>
           <div className="form-grid">
-            <Field label="Amount received now (ETB)" hint={`Added to previous receipts · ${money(remaining)} remaining`}><input type="number" min={0} max={remaining} step="0.01" value={f.received_amount} onChange={(e) => setF({ ...f, received_amount: e.target.value })} /></Field>
-            <Field label="Received on"><input type="date" value={f.received_on} onChange={(e) => setF({ ...f, received_on: e.target.value })} /></Field>
+            <Field label={L('Amount received now (ETB)')} hint={`${L('Added to previous receipts')} · ${money(remaining)} ${L('remaining')}`}><input type="number" min={0} max={remaining} step="0.01" value={f.received_amount} onChange={(e) => setF({ ...f, received_amount: e.target.value })} /></Field>
+            <Field label={L('Received on')}><input type="date" value={f.received_on} onChange={(e) => setF({ ...f, received_on: e.target.value })} /></Field>
           </div>
         </>
       )}
-      {(request || release && receive) && <div className="row mt-2"><button className="primary" disabled={busy || !Number(f.amount) || receive && !!f.received_amount && (Number(f.received_amount) <= 0 || Number(f.received_amount) > remaining)} onClick={save}>{busy && <span className="spinner" />}{release ? 'Save update' : 'Request release'}</button></div>}
+      {(request || release && receive) && <div className="row mt-2"><button className="primary" disabled={busy || !Number(f.amount) || receive && !!f.received_amount && (Number(f.received_amount) <= 0 || Number(f.received_amount) > remaining)} onClick={save}>{busy && <span className="spinner" />}{release ? L('Save update') : L('Request release')}</button></div>}
     </Drawer>
   );
 }

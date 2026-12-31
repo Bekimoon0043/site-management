@@ -1,4 +1,5 @@
 import { ethiopianLabel } from './calendar';
+import { L } from './i18n';
 
 // SheetJS is loaded on demand so it stays out of the main bundle.
 const xlsx = () => import('xlsx');
@@ -119,11 +120,19 @@ export function ago(v: unknown): string {
 /** "just now" / "5 min ago" / "3 d ago" (ago() + suffix, without "now ago"). */
 export function since(v: unknown): string {
   const a = ago(v);
-  return !a ? '' : a === 'now' ? 'just now' : `${a} ago`;
+  return !a ? '' : a === 'now' ? L('just now') : L('{t} ago').replace('{t}', a);
 }
 
 /** Hours since a timestamp. */
 export const hoursSince = (v: unknown) => (v ? (Date.now() - new Date(String(v)).getTime()) / 3600000 : 0);
+
+/** Waiting time for inbox rows: "<1 h", "5 h", "2 days", "19 days". */
+export function waited(hours: number): string {
+  if (hours < 1) return '<1 h';
+  if (hours < 36) return `${Math.round(hours)} h`;
+  const d = Math.round(hours / 24);
+  return L(d === 1 ? '{n} day' : '{n} days').replace('{n}', String(d));
+}
 
 /** "in 3 d" / "2 d late" / "today" relative to a yyyy-mm-dd due date. */
 export function dueIn(d: string | null | undefined): { text: string; late: boolean } {

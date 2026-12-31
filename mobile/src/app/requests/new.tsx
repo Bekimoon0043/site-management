@@ -9,6 +9,7 @@ import { canFlow } from '../../lib/contract-flows';
 import { ft } from '../../lib/flows-i18n';
 import { requestTypeOf } from '../../lib/flows';
 import { useData, useSession } from '../../lib/app';
+import { HoldBanner, holdRefusal } from '../../components/HoldBanner';
 import { get, kvGet, kvSet, list } from '../../lib/db';
 import type { Block, ElementTakeoff, MaterialRequest, MaterialSpec, MrPriority, Store } from '../../lib/contract';
 import { boqBalance, conversions, elementLabel, lineElements, mrLines, specLabel, specs, stockQty, stores } from '../../lib/queries';
@@ -306,6 +307,8 @@ export default function RequestForm() {
   const disable = useUnsavedGuard(dirty, { what: 'request', onSaveDraft: () => save(false) });
 
   const save = (submit: boolean) => {
+    const held = holdRefusal(project);
+    if (held) { toast.error(held); return; }
     const e = validate(submit);
     setErrors(e);
     if (Object.keys(e).length) {
@@ -376,6 +379,7 @@ export default function RequestForm() {
       />
     }>
       <Stack.Screen options={{ title }} />
+      <HoldBanner />
       {isPlainNew && canFlow(profile.role, 'pr.create') ? (
         <Banner tone="info" icon="cart-outline" text={ft('flow.kindPurchaseHint')}
           actions={[{ label: ft('flow.newPurchase'), onPress: () => { disable(); router.replace('/requests/purchase' as Href); } }]} />

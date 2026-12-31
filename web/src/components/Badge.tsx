@@ -1,4 +1,5 @@
 import type { ComponentType, ReactNode } from 'react';
+import { tr } from '../lib/tr';
 import {
   ArrowLeftRight, ArrowUp, BadgeCheck, Ban, Check, CircleCheck, CircleDot, ClipboardCheck, Clock, Contrast, Flame, Hand,
   Hourglass, Lock, OctagonX, Pencil, Send, ShieldCheck, TriangleAlert, Truck, Undo2,
@@ -71,7 +72,7 @@ export function Badge({ value, label, tone, icon, outline, title }: {
   return (
     <span className={`badge ${t}${outline ? ' outline' : ''}`} title={title}>
       {I ? <I size={12} strokeWidth={2} aria-hidden /> : <span className="dot" aria-hidden />}
-      {label ?? s?.label ?? humanize(value)}
+      {tr(label ?? s?.label ?? humanize(value))}
     </span>
   );
 }

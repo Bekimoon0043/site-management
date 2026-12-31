@@ -1,0 +1,11 @@
+/* Users page access sections (AccessTabs.tsx). */
+.access-kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--sp-3); }
+.access-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.access-list li { display: flex; gap: var(--sp-2); align-items: baseline; padding: var(--sp-2) var(--sp-3); border-radius: 8px; }
+.access-list li svg { flex: none; transform: translateY(2px); }
+.access-list li.yes svg { color: var(--success); }
+.access-list li.no svg { color: var(--danger); }
+.access-list li.no { background: color-mix(in srgb, var(--danger) 6%, transparent); }
+.card .access-list { padding: var(--sp-3); }
+.mb-2 { margin-bottom: var(--sp-2); }
+.mb-3 { margin-bottom: var(--sp-3); }

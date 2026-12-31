@@ -5,13 +5,18 @@ import type {
   LabourAttendance, LabourPayroll, LabourPayrollLine, LabourPiecework, LabourWorker, PaymentEvent, PaymentRegisterRow, RpcMapPayments,
   ScCertificate, ScCertificateLine, SubcontractItem, Subcontractor, SubcontractRow,
 } from '../../lib/contract-payments';
+import { withStepUp } from '../Mfa';
 
 type PayPayload<N extends keyof RpcMapPayments> = Omit<RpcMapPayments[N], 'op_id'> & { op_id?: string };
 
 /** Payment RPC with a fresh op_id; invalidates non-lookup queries. */
 export async function payRpc<N extends keyof RpcMapPayments>(name: N, payload: PayPayload<N>): Promise<Record<string, unknown>> {
-  const { data, error } = await supabase.rpc(name, { p: { op_id: crypto.randomUUID(), ...payload } });
-  if (error) throw new Error(error.message);
+  // Approving / paying may ask for the authenticator code first (two-factor step-up), then retries.
+  const data = await withStepUp(async () => {
+    const { data: d, error } = await supabase.rpc(name, { p: { op_id: crypto.randomUUID(), ...payload } });
+    if (error) throw new Error(error.message);
+    return d;
+  });
   invalidateAfterWrite();
   return (data ?? {}) as Record<string, unknown>;
 }
@@ -49,8 +54,15 @@ export async function loadCertificate(id: string): Promise<CertificateDetail> {
 export const loadEvents = async (docId: string) =>
   check(await supabase.from('payment_events').select('*').eq('doc_id', docId).order('created_at')) as PaymentEvent[];
 
-export const loadWorkers = async (projectId: string) =>
-  check(await supabase.from('labour_workers').select('*').eq('project_id', projectId).order('full_name')) as LabourWorker[];
+/** Payment roles read the worker table; site engineers (verifying piece-work) get names from the roster without
+ *  pay or personal data. */
+export async function loadWorkers(projectId: string): Promise<LabourWorker[]> {
+  const rows = check(await supabase.from('labour_workers').select('*').eq('project_id', projectId).order('full_name')) as LabourWorker[];
+  if (rows.length) return rows;
+  const roster = check(await supabase.from('v_worker_roster').select('id, project_id, full_name, trade_id, trade_name, is_active')
+    .eq('project_id', projectId).order('full_name')) as Pick<LabourWorker, 'id' | 'project_id' | 'full_name' | 'trade_id' | 'trade_name' | 'is_active'>[];
+  return roster.map((w) => ({ ...w, daily_rate: 0, tin: null, tax_pct: null, id_no: null, phone: null, bank_account: null }));
+}
 
 export const loadPayrolls = (projectId: string) => fetchAll<LabourPayroll>((a, b) => supabase.from('labour_payrolls').select('*')
   .eq('project_id', projectId).order('period_from', { ascending: false }).range(a, b));

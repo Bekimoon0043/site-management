@@ -4,8 +4,8 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../supabase';
 
-/** Extensions that go through the converter (MPXJ's UniversalProjectReader). MSPDI .xml stays in the browser. */
-export const CONVERTER_EXTS = ['mpp', 'mpt', 'mpx', 'xer', 'pp', 'pod', 'gan', 'sdef', 'fts', 'cdpx', 'mpd', 'pep', 'ppx'];
+/** Extensions that go through the converter (MPXJ's UniversalProjectReader). MSPDI .xml and P6 .xer stay in the browser. */
+export const CONVERTER_EXTS = ['mpp', 'mpt', 'mpx', 'pp', 'pod', 'gan', 'sdef', 'fts', 'cdpx', 'mpd', 'pep', 'ppx'];
 export const CONVERTER_ACCEPT = CONVERTER_EXTS.map((e) => `.${e}`).join(',');
 export const CONVERTER_MAX_MB = 60;
 

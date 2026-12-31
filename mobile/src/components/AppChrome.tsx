@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { useApp, useData, useSession } from '../lib/app';
 import { list } from '../lib/db';
-import { dashboardFor, type AppNotification, type AppRole } from '../lib/contract';
+import { dashboardFor, isExternalRole, type AppNotification, type AppRole } from '../lib/contract';
 import { projects } from '../lib/queries';
 import { t } from '../lib/i18n';
 import { dashboardForControl } from '../lib/contract-control';
@@ -13,10 +13,11 @@ import { space, useTheme } from '../theme';
 import { Icon, IconButton, ListRow, Sheet, SyncPill, Text, type IconName } from './ui';
 import type { StoreDocType } from '../lib/docs';
 
-export type RoleKind = 'store' | 'site' | 'office' | 'management' | 'procurement' | 'gate';
+/** design = external design team (architect / consultant / supervisor): Design home, messages, notifications only. */
+export type RoleKind = 'store' | 'site' | 'office' | 'management' | 'procurement' | 'gate' | 'design';
 /** Security has its own gate home (contract-control dashboardForControl). */
 export const kindFor = (role: AppRole): RoleKind =>
-  (role === 'procurement' ? 'procurement' : dashboardForControl(role) === 'gate' ? 'gate' : dashboardFor(role));
+  (isExternalRole(role) ? 'design' : role === 'procurement' ? 'procurement' : dashboardForControl(role) === 'gate' ? 'gate' : dashboardFor(role));
 
 export const DOC_ICON: Record<StoreDocType, IconName> = {
   grn: 'truck-delivery-outline', miv: 'package-variant-closed-remove', mrn: 'keyboard-return',

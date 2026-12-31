@@ -11,6 +11,7 @@ import { useUrlFilters } from '../../lib/url';
 import { FlowStatusBadge } from '../../components/flows/FlowTimeline';
 import { DirectPurchaseModal, RfqFromPrsModal, type PrLinePick } from '../../components/flows/FlowDialogs';
 import { DataTable, ErrorBanner, FilterBar, FilterSelect, PriorityBadge, SearchInput, Tabs, confirm, toast, type Column } from '../../components/ui';
+import { L as tx } from '../../lib/i18n';
 
 type Head = { id: string; required_date: string; store_id: string | null; procurement_owner: string | null; requested_by: string };
 type Row = PrTrackerRow & { head?: Head; toSource: number };
@@ -73,52 +74,52 @@ export function PrSourcing({ L, projectId }: { L: Lookups; projectId: string }) 
   };
 
   const columns: Column<Row>[] = [
-    { key: 'number', label: 'PR', id: true, render: (r) => <Link to={`/requests/${r.mr_id}`} onClick={(e) => e.stopPropagation()}>{r.number}</Link> },
-    { key: 'line_no', label: 'Line', align: 'right', width: 50 },
-    { key: 'label', label: 'Material / grade' },
-    { key: 'status', label: 'Status', render: (r) => <FlowStatusBadge status={r.status} type="purchase" /> },
-    { key: 'priority', label: 'Priority', value: (r) => (r.priority === 'normal' ? '' : r.priority), render: (r) => <PriorityBadge value={r.priority} /> },
-    { key: 'approved_qty', label: 'Approved', align: 'right', render: (r) => (r.approved_qty === null ? <span className="muted-dash">—</span> : qty(r.approved_qty, r.uom)) },
-    { key: 'on_rfq_qty', label: 'On RFQ', align: 'right', render: (r) => qty(r.on_rfq_qty, r.uom) },
-    { key: 'ordered_qty', label: 'Ordered', align: 'right', render: (r) => qty(r.ordered_qty, r.uom) },
-    { key: 'toSource', label: 'To source', align: 'right', render: (r) => (r.toSource > 0 ? <strong>{qty(r.toSource, r.uom)}<span className="unit">{r.uom}</span></strong> : <span className="muted-dash">—</span>) },
-    { key: 'received_qty', label: 'Received', align: 'right', render: (r) => qty(r.received_qty, r.uom) },
-    { key: 'need', label: 'Need by', value: (r) => r.head?.required_date ?? '', render: (r) => {
+    { key: 'number', label: tx('PR'), id: true, render: (r) => <Link to={`/requests/${r.mr_id}`} onClick={(e) => e.stopPropagation()}>{r.number}</Link> },
+    { key: 'line_no', label: tx('Line'), align: 'right', width: 50 },
+    { key: 'label', label: tx('Material / grade') },
+    { key: 'status', label: tx('Status'), render: (r) => <FlowStatusBadge status={r.status} type="purchase" /> },
+    { key: 'priority', label: tx('Priority'), value: (r) => (r.priority === 'normal' ? '' : r.priority), render: (r) => <PriorityBadge value={r.priority} /> },
+    { key: 'approved_qty', label: tx('Approved'), align: 'right', render: (r) => (r.approved_qty === null ? <span className="muted-dash">—</span> : qty(r.approved_qty, r.uom)) },
+    { key: 'on_rfq_qty', label: tx('On RFQ'), align: 'right', render: (r) => qty(r.on_rfq_qty, r.uom) },
+    { key: 'ordered_qty', label: tx('Ordered'), align: 'right', render: (r) => qty(r.ordered_qty, r.uom) },
+    { key: 'toSource', label: tx('To source'), align: 'right', render: (r) => (r.toSource > 0 ? <strong>{qty(r.toSource, r.uom)}<span className="unit">{r.uom}</span></strong> : <span className="muted-dash">—</span>) },
+    { key: 'received_qty', label: tx('Received'), align: 'right', render: (r) => qty(r.received_qty, r.uom) },
+    { key: 'need', label: tx('Need by'), value: (r) => r.head?.required_date ?? '', render: (r) => {
       if (!r.head) return null;
       const d = dueIn(r.head.required_date);
       return <span className="nowrap">{shortDate(r.head.required_date)}{d.text && <span className={`small-text ${d.late ? 'danger-text' : 'muted'}`}> · {d.text}</span>}</span>;
     } },
-    { key: 'eta', label: 'ETA / notice', value: (r) => r.notice_date ?? r.eta ?? '', render: (r) => (r.notice_date ? <>{shortDate(r.notice_date)} <span className="muted small-text">notice</span></> : r.eta ? shortDate(r.eta) : null) },
-    { key: 'buyer', label: 'Buyer', value: (r) => L.person(r.head?.procurement_owner) },
-    { key: 'store', label: 'Deliver to', hidden: true, value: (r) => L.store(r.head?.store_id) },
+    { key: 'eta', label: tx('ETA / notice'), value: (r) => r.notice_date ?? r.eta ?? '', render: (r) => (r.notice_date ? <>{shortDate(r.notice_date)} <span className="muted small-text">{tx('notice')}</span></> : r.eta ? shortDate(r.eta) : null) },
+    { key: 'buyer', label: tx('Buyer'), value: (r) => L.person(r.head?.procurement_owner) },
+    { key: 'store', label: tx('Deliver to'), hidden: true, value: (r) => L.store(r.head?.store_id) },
   ];
 
   return (
     <>
-      <Tabs label="Purchase request stage" variant="segmented" value={stage} onChange={(v) => setF('stage', v)} tabs={[
-        { key: 'accept', label: 'To accept', count: counts.accept, hot: true },
-        { key: 'source', label: 'To source', count: counts.source, hot: true },
-        { key: 'ordered', label: 'Ordered', count: counts.ordered },
-        { key: 'delivery', label: 'Delivery expected', count: counts.delivery },
-        { key: 'pending', label: 'Awaiting approval', count: counts.pending },
-        { key: 'all', label: 'All open', count: counts.all },
+      <Tabs label={tx('Purchase request stage')} variant="segmented" value={stage} onChange={(v) => setF('stage', v)} tabs={[
+        { key: 'accept', label: tx('To accept'), count: counts.accept, hot: true },
+        { key: 'source', label: tx('To source'), count: counts.source, hot: true },
+        { key: 'ordered', label: tx('Ordered'), count: counts.ordered },
+        { key: 'delivery', label: tx('Delivery expected'), count: counts.delivery },
+        { key: 'pending', label: tx('Awaiting approval'), count: counts.pending },
+        { key: 'all', label: tx('All open'), count: counts.all },
       ]} />
       <ErrorBanner error={q.error} onRetry={q.reload} />
       <FilterBar active={active - (f.stage ? 1 : 0)} onClear={() => { clear(); }}>
-        <SearchInput value={f.q} onChange={(v) => setF('q', v)} placeholder="PR no., material" />
-        <FilterSelect label="Material" value={f.spec} onChange={(v) => setF('spec', v)} options={L.specs.map((s) => ({ value: s.id, label: s.label }))} />
-        <FilterSelect label="Priority" value={f.priority} onChange={(v) => setF('priority', v)} options={[{ value: 'urgent', label: 'Urgent' }, { value: 'critical', label: 'Critical' }, { value: 'normal', label: 'Normal' }]} />
+        <SearchInput value={f.q} onChange={(v) => setF('q', v)} placeholder={tx('PR no., material')} />
+        <FilterSelect label={tx('Material')} value={f.spec} onChange={(v) => setF('spec', v)} options={L.specs.map((s) => ({ value: s.id, label: s.label }))} />
+        <FilterSelect label={tx('Priority')} value={f.priority} onChange={(v) => setF('priority', v)} options={[{ value: 'urgent', label: tx('Urgent') }, { value: 'critical', label: tx('Critical') }, { value: 'normal', label: tx('Normal') }]} />
       </FilterBar>
       <DataTable rows={rows} columns={columns} rowKey={(r) => r.mr_line_id} loading={!q.data} error={q.error} onRetry={q.reload} urlKey="p." viewKey="pr-tracker"
         exportName="purchase-requests-tracker" filtered={active > 0} onClearFilters={clear} stickyFirst selectable={canAccept || canRfq || canDirect}
-        empty={{ title: 'No open purchase requests', body: 'Management-approved purchase requests appear here for procurement to accept and source.' }}
+        empty={{ title: tx('No open purchase requests'), body: tx('Management-approved purchase requests appear here for procurement to accept and source.') }}
         bulkActions={(sel, clearSel) => {
           const src = pick(sel);
           const acc = sel.filter((r) => ACCEPT.includes(r.status)).length;
           return <>
-            {canAccept && <button className="small" disabled={!acc} onClick={() => void accept(sel, clearSel)}><Check size={14} aria-hidden />Accept{acc ? ` (${new Set(sel.filter((r) => ACCEPT.includes(r.status)).map((r) => r.mr_id)).size})` : ''}</button>}
-            {canRfq && <button className="small primary" disabled={!src.length} title={src.length ? undefined : 'Select approved lines with a quantity still to source'} onClick={() => { setDialog({ kind: 'rfq', lines: src }); clearSel(); }}><FilePlus2 size={14} aria-hidden />Create RFQ</button>}
-            {canDirect && <button className="small" disabled={!src.length} onClick={() => { setDialog({ kind: 'direct', lines: src }); clearSel(); }}><ShoppingCart size={14} aria-hidden />Direct purchase</button>}
+            {canAccept && <button className="small" disabled={!acc} onClick={() => void accept(sel, clearSel)}><Check size={14} aria-hidden />{tx('Accept')}{acc ? ` (${new Set(sel.filter((r) => ACCEPT.includes(r.status)).map((r) => r.mr_id)).size})` : ''}</button>}
+            {canRfq && <button className="small primary" disabled={!src.length} title={src.length ? undefined : tx('Select approved lines with a quantity still to source')} onClick={() => { setDialog({ kind: 'rfq', lines: src }); clearSel(); }}><FilePlus2 size={14} aria-hidden />{tx('Create RFQ')}</button>}
+            {canDirect && <button className="small" disabled={!src.length} onClick={() => { setDialog({ kind: 'direct', lines: src }); clearSel(); }}><ShoppingCart size={14} aria-hidden />{tx('Direct purchase')}</button>}
           </>;
         }} />
       {dialog?.kind === 'rfq' && <RfqFromPrsModal lines={dialog.lines} L={L} onClose={() => setDialog(null)} onDone={() => q.reload()} />}

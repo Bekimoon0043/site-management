@@ -26,3 +26,4 @@ credentials.json
 service-account*.json
 **/secrets/
 **/.secrets/
+.neon

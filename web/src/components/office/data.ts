@@ -27,8 +27,17 @@ export async function loadSettings(projectId: string): Promise<ContractAdminSett
   const s = check(await supabase.from('contract_admin_settings').select('*').eq('project_id', projectId).maybeSingle()) as ContractAdminSettings | null;
   return s ?? { project_id: projectId, ...CA_DEFAULTS };
 }
-export const loadRfis = (projectId: string) => fetchAll<RfiRow>((a, b) => supabase.from('v_rfi_register').select('*')
-  .eq('project_id', projectId).order('raised_on', { ascending: false }).order('number', { ascending: false }).range(a, b));
+// The cost estimate lives in the price-gated rfi_costs table (rows only come back for commercial roles).
+export async function loadRfis(projectId: string) {
+  const [rows, costs] = await Promise.all([
+    fetchAll<RfiRow>((a, b) => supabase.from('v_rfi_register').select('*')
+      .eq('project_id', projectId).order('raised_on', { ascending: false }).order('number', { ascending: false }).range(a, b)),
+    fetchAll<{ rfi_id: string; cost_amount: number | null }>((a, b) => supabase.from('rfi_costs').select('rfi_id, cost_amount')
+      .eq('project_id', projectId).range(a, b)),
+  ]);
+  const cost = new Map(costs.map((c) => [c.rfi_id, c.cost_amount]));
+  return rows.map((r) => ({ ...r, cost_amount: cost.get(r.id) ?? r.cost_amount }));
+}
 export const loadDocuments = (projectId: string) => fetchAll<ProjectDocument>((a, b) => supabase.from('project_documents').select('*')
   .eq('project_id', projectId).is('deleted_at', null).order('doc_no').range(a, b));
 export async function loadRevisions(documentId: string) {

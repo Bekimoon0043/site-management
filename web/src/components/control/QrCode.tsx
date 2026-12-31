@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Skeleton } from '../ui';
+import { L } from '../../lib/i18n';
 
 // `qrcode` is only fetched when a QR is actually rendered (labels, gate pass printout).
 let lib: Promise<typeof import('qrcode')> | null = null;
@@ -24,8 +25,8 @@ export function QrCode({ code, size = 96, label }: { code: string; size?: number
     qrSvg(code).then((s) => { if (alive) setSvg(s); }, (e: unknown) => { if (alive) setErr(e instanceof Error ? e.message : String(e)); });
     return () => { alive = false; };
   }, [code]);
-  if (err) return <span className="danger-text small-text">QR failed: {err}</span>;
+  if (err) return <span className="danger-text small-text">{L('QR failed:')} {err}</span>;
   if (!svg) return <Skeleton width={size} height={size} />;
   // SVG markup comes from the qrcode library for a server-signed string — no user HTML.
-  return <span role="img" aria-label={label ?? 'QR code'} style={{ display: 'inline-block', width: size, height: size, lineHeight: 0 }} dangerouslySetInnerHTML={{ __html: svg.replace('<svg ', '<svg width="100%" height="100%" ') }} />;
+  return <span role="img" aria-label={label ?? L('QR code')} style={{ display: 'inline-block', width: size, height: size, lineHeight: 0 }} dangerouslySetInnerHTML={{ __html: svg.replace('<svg ', '<svg width="100%" height="100%" ') }} />;
 }

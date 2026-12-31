@@ -53,12 +53,38 @@ export interface ClientIpc {
 export interface ClientIpcLine {
   id: string; ipc_id: string; boq_item_id: string; item_no: string; description: string; unit: string;
   contract_qty: number; rate: number; verified_qty: number; prev_qty: number; cum_qty: number; certified_cum_qty: number | null; remeasured: boolean;
+  /** Accepted by quality to the period end (20261231000020). null = the item is not under quality acceptance. */
+  accepted_qty?: number | null;
+  /** Rejected by quality and not yet re-inspected. */
+  rejected_qty?: number | null;
 }
+
+/** How certificates use quality-accepted quantities (project_settings.billing_acceptance_rule). */
+export type BillingAcceptanceRule = 'warn' | 'block' | 'off';
+export const BILLING_ACCEPTANCE_RULES: { value: BillingAcceptanceRule; label: string; help: string }[] = [
+  { value: 'warn', label: 'Use accepted quantities, warn above them',
+    help: 'Items inspected by quality are proposed at their accepted quantity. A higher claim is allowed but flagged. Items quality does not track bill from verified progress.' },
+  { value: 'block', label: 'Only accepted quantities can be billed',
+    help: 'Every item is limited to what quality has accepted. A certificate claiming more cannot be sent for checking.' },
+  { value: 'off', label: 'Ignore quality acceptance',
+    help: 'Certificates are proposed from verified site progress only (the earlier behaviour).' },
+];
+
+/** Reported vs accepted vs claimed vs certified vs paid per BoQ item (public.billing_quantities). */
+export interface BillingQuantity {
+  boq_item_id: string; item_no: string; description: string; unit: string; contract_qty: number;
+  reported_qty: number; accepted_qty: number | null; rejected_qty: number | null; under_acceptance: boolean;
+  claimed_qty: number | null; claimed_ipc: number | null; certified_qty: number | null; certified_ipc: number | null;
+  paid_qty: number | null; paid_ipc: number | null;
+}
+
+export interface SetBillingAcceptanceRulePayload extends Op { project_id: string; rule: BillingAcceptanceRule }
 
 export interface Variation {
   id: string; project_id: string; number: string; title: string; instruction_ref: string | null; instruction_date: string | null;
   reason: string | null; status: VariationStatus; amount: number; client_ref: string | null; decided_at: string | null;
   decision_comment: string | null; created_by: string; approved_by: string | null; approved_at: string | null; created_at: string; updated_at: string;
+  completion_date_impact_days: number | null; revised_completion_date: string | null;
 }
 export interface VariationLine {
   id: string; variation_id: string; line_no: number; boq_item_id: string | null; item_no: string; description: string; unit: string;
@@ -94,6 +120,7 @@ export interface RpcMapBilling {
   decide_client_ipc: DecideClientIpcPayload;         // → { ok, id, status, claimed, certified, paid_amount }
   save_variation: SaveVariationPayload;              // → { ok, id, number, status, amount }
   decide_variation: DecideVariationPayload;          // → { ok, id, status }
+  set_billing_acceptance_rule: SetBillingAcceptanceRulePayload; // → { ok, rule }
 }
 export type RpcNameBilling = keyof RpcMapBilling;
 

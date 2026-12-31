@@ -1,3 +1,4 @@
+import { L } from '../lib/i18n';
 import { useState } from 'react';
 import { HardHat } from 'lucide-react';
 import { supabase } from '../lib/supabase';
@@ -26,12 +27,12 @@ export function Login() {
       <form className="login" onSubmit={(e) => void submit(e)}>
         <span className="brand-mark" aria-hidden><HardHat size={22} /></span>
         <div>
-          <h1>Sign in to Site Console</h1>
-          <div className="muted">Materials management &amp; progress tracking</div>
+          <h1>{L('Sign in to Site Console')}</h1>
+          <div className="muted">{L('Materials management & progress tracking')}</div>
         </div>
         <ErrorBanner error={error} />
         <Field label="Email or phone" required>
-          <input value={id} onChange={(e) => setId(e.target.value)} autoComplete="username" placeholder="name@company.et or +2519…" required autoFocus />
+          <input value={id} onChange={(e) => setId(e.target.value)} autoComplete="username" placeholder={L('name@company.et or +2519…')} required autoFocus />
         </Field>
         <Field label="Password" required>
           <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />

@@ -117,9 +117,9 @@ export default function Settings() {
 
       <Section title={t('set.theme')}>
         <Segmented<ThemeMode> value={mode} onChange={setThemeMode} accessibilityLabel="Theme" options={[
-          { value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }, { value: 'sunlight', label: 'Sunlight' },
+          { value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }, { value: 'sunlight', label: 'Outdoor' },
         ]} />
-        <Text variant="bodySm" tone="muted">Sunlight: maximum contrast, thicker borders and bolder text for direct sun.</Text>
+        <Text variant="bodySm" tone="muted">Outdoor: maximum contrast, thicker borders and bolder text for direct sun.</Text>
       </Section>
 
       <Section title={t('set.project')}>

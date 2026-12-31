@@ -23,9 +23,10 @@ import {
 } from '../../components/ui';
 import '../../components/field/field.css';
 
+import { L as tx } from '../../lib/i18n';
 type DiaryRow = Pick<SiteDiary, 'id' | 'number' | 'diary_date' | 'block_id' | 'status' | 'created_by' | 'submitted_at' | 'signed_by' | 'signed_at' | 'weather_am' | 'weather_pm' | 'rain_hours' | 'work_summary'>;
 
-const STATUS_OPTS = [{ value: 'draft', label: 'Draft' }, { value: 'submitted', label: 'Awaiting sign-off' }, { value: 'signed', label: 'Signed' }];
+const STATUS_OPTS = [{ value: 'draft', label: tx("Draft") }, { value: 'submitted', label: tx("Awaiting sign-off") }, { value: 'signed', label: tx("Signed") }];
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -75,31 +76,31 @@ export function SiteDiaries() {
   const monthLabel = new Date(y, m - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
 
   return (
-    <Page title="Site diary" subtitle="Daily site reports per day and block — weather, labour, equipment, delays and the day's documents"
-      actions={<Tabs variant="segmented" label="View" value={view} onChange={(v) => setF('view', v)}
-        tabs={[{ key: 'calendar', label: <><CalendarDays size={14} aria-hidden /> Calendar</> }, { key: 'list', label: <><List size={14} aria-hidden /> List</> }]} />}>
+    <Page title={tx("Site diary")} subtitle={tx("Daily site reports per day and block — weather, labour, equipment, delays and the day's documents")}
+      actions={<Tabs variant="segmented" label={tx("View")} value={view} onChange={(v) => setF('view', v)}
+        tabs={[{ key: 'calendar', label: <><CalendarDays size={14} aria-hidden />{' '}{tx("Calendar")}</> }, { key: 'list', label: <><List size={14} aria-hidden />{' '}{tx("List")}</> }]} />}>
       {awaiting > 0 && canField(auth.profile?.role, 'diary.sign') && (
-        <Banner tone="attention" action={<button className="small" onClick={() => setF('status', 'submitted')}>Show</button>}>
-          {awaiting} diar{awaiting === 1 ? 'y is' : 'ies are'} waiting for sign-off.
+        <Banner tone="attention" action={<button className="small" onClick={() => setF('status', 'submitted')}>{tx("Show")}</button>}>
+          {awaiting}{' '}{awaiting === 1 ? tx("diary is waiting for sign-off.") : tx("diaries are waiting for sign-off.")}
         </Banner>
       )}
       <ErrorBanner error={q.error ?? lk.error} onRetry={q.reload} />
       <FilterBar active={filterActive} onClear={() => { clear(); setF('view', view); }}
         right={view === 'calendar' && (
           <div className="cal-nav">
-            <button className="icon-btn" aria-label="Previous month" onClick={() => setF('month', shiftMonth(f.month, -1))}><ChevronLeft size={16} /></button>
+            <button className="icon-btn" aria-label={tx("Previous month")} onClick={() => setF('month', shiftMonth(f.month, -1))}><ChevronLeft size={16} /></button>
             <span className="title">{monthLabel}</span>
-            <button className="icon-btn" aria-label="Next month" onClick={() => setF('month', shiftMonth(f.month, 1))}><ChevronRight size={16} /></button>
-            <button className="small" onClick={() => setF('month', t.slice(0, 7))}>Today</button>
+            <button className="icon-btn" aria-label={tx("Next month")} onClick={() => setF('month', shiftMonth(f.month, 1))}><ChevronRight size={16} /></button>
+            <button className="small" onClick={() => setF('month', t.slice(0, 7))}>{tx("Today")}</button>
           </div>
         )}>
-        <FilterSelect label="Block" value={f.block} onChange={(v) => setF('block', v)} options={[{ value: 'site', label: 'Whole site' }, ...(L?.blocks ?? []).map((b) => ({ value: b.id, label: b.code }))]} />
-        <FilterSelect label="Status" value={f.status} onChange={(v) => setF('status', v)} options={STATUS_OPTS} />
+        <FilterSelect label={tx("Block")} value={f.block} onChange={(v) => setF('block', v)} options={[{ value: 'site', label: tx("Whole site") }, ...(L?.blocks ?? []).map((b) => ({ value: b.id, label: b.code }))]} />
+        <FilterSelect label={tx("Status")} value={f.status} onChange={(v) => setF('status', v)} options={STATUS_OPTS} />
       </FilterBar>
 
       {view === 'calendar' ? (
         !q.data || !L ? <Loading lines={8} /> : (
-          <div className="cal-grid" role="grid" aria-label={`Diaries in ${monthLabel}`}>
+          <div className="cal-grid" role="grid" aria-label={`${tx("Diaries in")} ${monthLabel}`}>
             {WEEKDAYS.map((w) => <div key={w} className="cal-head" role="columnheader">{w}</div>)}
             {monthGrid(f.month).map(({ day, inMonth }) => {
               const list = byDay.get(day) ?? [];
@@ -109,7 +110,7 @@ export function SiteDiaries() {
                   <div className="cal-num"><span>{Number(day.slice(8))}</span>{e && <span className="eth">{e.day}/{e.month}</span>}</div>
                   {list.map((r) => (
                     <button key={r.id} className="cal-entry" title={`${r.number} · ${humanize(r.status)}`} onClick={() => nav(`/diary/${r.id}`)}>
-                      <SBadge value={r.status} label={r.block_id ? L.block(r.block_id) : 'Site'} />
+                      <SBadge value={r.status} label={r.block_id ? L.block(r.block_id) : tx("Site")} />
                     </button>
                   ))}
                 </div>
@@ -120,17 +121,17 @@ export function SiteDiaries() {
       ) : (
         <DataTable rows={rows} loading={!q.data || !L} error={q.error} onRetry={q.reload} urlKey="" stickyFirst exportName="site-diaries"
           filtered={filterActive > 0} onClearFilters={clear} onRowClick={(r) => nav(`/diary/${r.id}`)} viewKey="site-diaries"
-          empty={{ title: 'No site diaries yet', body: 'Diaries written on site (mobile app) appear here for review and sign-off.' }}
+          empty={{ title: tx("No site diaries yet"), body: tx("Diaries written on site (mobile app) appear here for review and sign-off.") }}
           columns={[
-            { key: 'number', label: 'Diary', id: true },
-            { key: 'diary_date', label: 'Date', value: (r) => r.diary_date, render: (r) => date(r.diary_date) },
-            { key: 'block', label: 'Block', value: (r) => (r.block_id ? L?.block(r.block_id) : 'Whole site') },
-            { key: 'status', label: 'Status', render: (r) => <SBadge value={r.status} label={r.status === 'submitted' ? 'Awaiting sign-off' : undefined} /> },
-            { key: 'weather', label: 'Weather', value: (r) => [r.weather_am, r.weather_pm].filter(Boolean).map((w) => humanize(w)).join(' / ') },
-            { key: 'rain_hours', label: 'Rain', align: 'right', render: (r) => (r.rain_hours ? <>{num(r.rain_hours, 1)}<span className="unit">h</span></> : '') },
-            { key: 'created_by', label: 'Author', value: (r) => L?.person(r.created_by) },
-            { key: 'signed_by', label: 'Signed by', value: (r) => (r.signed_by ? `${L?.person(r.signed_by)} · ${date(r.signed_at)}` : '') },
-            { key: 'work_summary', label: 'Work summary', hidden: true },
+            { key: 'number', label: tx("Diary"), id: true },
+            { key: 'diary_date', label: tx("Date"), value: (r) => r.diary_date, render: (r) => date(r.diary_date) },
+            { key: 'block', label: tx("Block"), value: (r) => (r.block_id ? L?.block(r.block_id) : 'Whole site') },
+            { key: 'status', label: tx("Status"), render: (r) => <SBadge value={r.status} label={r.status === 'submitted' ? tx("Awaiting sign-off") : undefined} /> },
+            { key: 'weather', label: tx("Weather"), value: (r) => [r.weather_am, r.weather_pm].filter(Boolean).map((w) => humanize(w)).join(' / ') },
+            { key: 'rain_hours', label: tx("Rain"), align: 'right', render: (r) => (r.rain_hours ? <>{num(r.rain_hours, 1)}<span className="unit">h</span></> : '') },
+            { key: 'created_by', label: tx("Author"), value: (r) => L?.person(r.created_by) },
+            { key: 'signed_by', label: tx("Signed by"), value: (r) => (r.signed_by ? `${L?.person(r.signed_by)} · ${date(r.signed_at)}` : '') },
+            { key: 'work_summary', label: tx("Work summary"), hidden: true },
           ]} />
       )}
     </Page>
@@ -183,10 +184,10 @@ export function SiteDiaryDetail() {
   const [dialog, setDialog] = useState<'return' | 'addendum' | 'edit' | null>(null);
   const { busy, error, run } = useBusy();
 
-  useEffect(() => { if (q.data) pushRecent({ label: q.data.d.number, hint: 'Site diary', to: `/diary/${id}` }); }, [q.data, id]);
+  useEffect(() => { if (q.data) pushRecent({ label: q.data.d.number, hint: tx("Site diary"), to: `/diary/${id}` }); }, [q.data, id]);
 
   if (!q.data || !lk.data) {
-    return <Page title="Site diary" breadcrumbs={[{ label: 'Site diary', to: '/diary' }, { label: '…' }]}>{q.error ? <ErrorBanner error={q.error} onRetry={q.reload} /> : <Loading lines={8} />}</Page>;
+    return <Page title={tx("Site diary")} breadcrumbs={[{ label: tx("Site diary"), to: '/diary' }, { label: '…' }]}>{q.error ? <ErrorBanner error={q.error} onRetry={q.reload} /> : <Loading lines={8} />}</Page>;
   }
   const { d, labour, equipment, delays, visitors, instructions, elements, addenda, summary, activities } = q.data;
   const L = lk.data;
@@ -207,50 +208,50 @@ export function SiteDiaryDetail() {
   const kinds = (Object.keys(KIND_LABEL) as DiaryActivityRow['kind'][]).filter((k) => summary[k]?.length);
 
   return (
-    <Page width="form" title={d.number} titleExtra={<SBadge value={d.status} label={d.status === 'submitted' ? 'Awaiting sign-off' : undefined} />}
-      breadcrumbs={[{ label: 'Site diary', to: '/diary' }, { label: d.number }]}
-      subtitle={<>{date(d.diary_date)} · {d.block_id ? `Block ${L.block(d.block_id)}` : 'Whole site'} · by {L.person(d.created_by)}{d.submitted_at ? ` · submitted ${dateTime(d.submitted_at)}` : ''}</>}
+    <Page width="form" title={d.number} titleExtra={<SBadge value={d.status} label={d.status === 'submitted' ? tx("Awaiting sign-off") : undefined} />}
+      breadcrumbs={[{ label: tx("Site diary"), to: '/diary' }, { label: d.number }]}
+      subtitle={<>{date(d.diary_date)} · {d.block_id ? `${tx("Block")} ${L.block(d.block_id)}` : tx("Whole site")}{' '}{tx("· by")}{' '}{L.person(d.created_by)}{d.submitted_at ? ` ${tx("· submitted")} ${dateTime(d.submitted_at)}` : ''}</>}
       actions={<>
-        <button onClick={() => window.print()}><Printer size={14} aria-hidden />Print</button>
-        {canEdit && <button className={d.status === 'draft' ? 'primary' : undefined} onClick={() => setDialog('edit')}><Pencil size={14} aria-hidden />{d.status === 'draft' ? 'Complete & submit…' : 'Edit…'}</button>}
-        {canAddendum && <button onClick={() => setDialog('addendum')}><Plus size={14} aria-hidden />Addendum…</button>}
-        {canSign && <button disabled={busy} onClick={() => setDialog('return')}>Return…</button>}
-        {canSign && <button className="primary" disabled={busy} onClick={() => void sign()}>{busy && <span className="spinner" />}<Check size={14} aria-hidden />Sign diary</button>}
+        <button onClick={() => window.print()}><Printer size={14} aria-hidden />{tx("Print")}</button>
+        {canEdit && <button className={d.status === 'draft' ? 'primary' : undefined} onClick={() => setDialog('edit')}><Pencil size={14} aria-hidden />{d.status === 'draft' ? tx("Complete & submit…") : tx("Edit…")}</button>}
+        {canAddendum && <button onClick={() => setDialog('addendum')}><Plus size={14} aria-hidden />{tx("Addendum…")}</button>}
+        {canSign && <button disabled={busy} onClick={() => setDialog('return')}>{tx("Return…")}</button>}
+        {canSign && <button className="primary" disabled={busy} onClick={() => void sign()}>{busy && <span className="spinner" />}<Check size={14} aria-hidden />{tx("Sign diary")}</button>}
       </>}>
       <div className="print-doc">
-        <PrintHeader title={`Daily site report ${d.number} — ${date(d.diary_date)}`} />
+        <PrintHeader title={`${tx("Daily site report")} ${d.number} — ${date(d.diary_date)}`} />
         <ErrorBanner error={error} />
-        {d.status === 'submitted' && isAuthor && role !== 'admin' && <Banner tone="info">Waiting for an office engineer or coordinator to sign — authors can't sign their own diary.</Banner>}
-        {d.sign_comment && <Banner tone={d.status === 'draft' ? 'warn' : 'info'}>{d.status === 'draft' ? 'Returned for correction' : 'Sign-off comment'}: “{d.sign_comment}”</Banner>}
+        {d.status === 'submitted' && isAuthor && role !== 'admin' && <Banner tone="info">{tx("Waiting for an office engineer or coordinator to sign — authors can't sign their own diary.")}</Banner>}
+        {d.sign_comment && <Banner tone={d.status === 'draft' ? 'warn' : 'info'}>{d.status === 'draft' ? tx("Returned for correction") : tx("Sign-off comment")}: “{d.sign_comment}”</Banner>}
         <div className="detail-layout mt-3">
           <div className="stack">
-            <Card title="Weather">
+            <Card title={tx("Weather")}>
               <dl className="kv">
-                <dt>Morning</dt><dd>{humanize(d.weather_am) || '—'}</dd>
-                <dt>Afternoon</dt><dd>{humanize(d.weather_pm) || '—'}</dd>
-                <dt>Rain</dt><dd>{d.rain_hours !== null ? `${num(d.rain_hours, 1)} h` : '—'}</dd>
-                <dt>Temperature</dt><dd>{d.temp_min !== null || d.temp_max !== null ? `${num(d.temp_min, 1) || '?'}–${num(d.temp_max, 1) || '?'} °C` : '—'}</dd>
+                <dt>{tx("Morning")}</dt><dd>{humanize(d.weather_am) || '—'}</dd>
+                <dt>{tx("Afternoon")}</dt><dd>{humanize(d.weather_pm) || '—'}</dd>
+                <dt>{tx("Rain")}</dt><dd>{d.rain_hours !== null ? `${num(d.rain_hours, 1)} h` : '—'}</dd>
+                <dt>{tx("Temperature")}</dt><dd>{d.temp_min !== null || d.temp_max !== null ? `${num(d.temp_min, 1) || '?'}–${num(d.temp_max, 1) || '?'} °C` : '—'}</dd>
               </dl>
             </Card>
-            <Card title="Work done">
-              <p className="mb-0" style={{ whiteSpace: 'pre-wrap' }}>{d.work_summary || <span className="muted">No summary written.</span>}</p>
+            <Card title={tx("Work done")}>
+              <p className="mb-0" style={{ whiteSpace: 'pre-wrap' }}>{d.work_summary || <span className="muted">{tx("No summary written.")}</span>}</p>
             </Card>
-            <Card title="Daily output" sub={`${activities.length} activit${activities.length === 1 ? 'y' : 'ies'} from Daily progress · ${activities.reduce((n, a) => n + Number(a.headcount ?? 0), 0)} people`} flush
-              actions={canField(role, 'diary.write') ? <Link to="/daily-progress" className="small">Record output</Link> : undefined}>
-              <DataTable rows={activities} maxHeight="none" empty="No activity output recorded for this day" columns={[
-                { key: 'task', label: 'Activity', value: (a) => `${a.schedule_tasks?.wbs ?? ''} ${a.schedule_tasks?.name ?? ''}`,
-                  render: (a) => <span>{a.schedule_tasks?.wbs && <span className="muted">{a.schedule_tasks.wbs} </span>}{a.schedule_tasks?.name}{a.after_signoff && <span className="muted small-text"> (added after sign-off)</span>}</span> },
-                { key: 'output', label: 'Output', value: (a) => outputText(a) },
-                { key: 'people', label: 'People', align: 'right', value: (a) => a.headcount ?? 0, render: (a) => (a.headcount == null ? '—' : `${a.headcount}${a.labour_hours ? ` · ${num(a.labour_hours, 1)} h` : ''}`) },
-                { key: 'equipment', label: 'Equipment', value: (a) => a.equipment ?? '' },
-                { key: 'remarks', label: 'Delay / remarks', value: (a) => [a.delay_cause ? DELAY_CAUSE_LABELS[a.delay_cause as keyof typeof DELAY_CAUSE_LABELS] ?? a.delay_cause : '', a.remarks ?? ''].filter(Boolean).join(' — ') },
-                { key: 'status', label: 'Progress', value: (a) => a.task_progress?.status ?? '', render: (a) => <SBadge value={a.task_progress?.status ?? 'reported'} /> },
+            <Card title={tx("Daily output")} sub={`${activities.length} activit${activities.length === 1 ? 'y' : 'ies'} ${tx("from Daily progress ·")} ${activities.reduce((n, a) => n + Number(a.headcount ?? 0), 0)} people`} flush
+              actions={canField(role, 'diary.write') ? <Link to="/daily-progress" className="small">{tx("Record output")}</Link> : undefined}>
+              <DataTable rows={activities} maxHeight="none" empty={tx("No activity output recorded for this day")} columns={[
+                { key: 'task', label: tx("Activity"), value: (a) => `${a.schedule_tasks?.wbs ?? ''} ${a.schedule_tasks?.name ?? ''}`,
+                  render: (a) => <span>{a.schedule_tasks?.wbs && <span className="muted">{a.schedule_tasks.wbs} </span>}{a.schedule_tasks?.name}{a.after_signoff && <span className="muted small-text">{' '}{tx("(added after sign-off)")}</span>}</span> },
+                { key: 'output', label: tx("Output"), value: (a) => outputText(a) },
+                { key: 'people', label: tx("People"), align: 'right', value: (a) => a.headcount ?? 0, render: (a) => (a.headcount == null ? '—' : `${a.headcount}${a.labour_hours ? ` · ${num(a.labour_hours, 1)} h` : ''}`) },
+                { key: 'equipment', label: tx("Equipment"), value: (a) => a.equipment ?? '' },
+                { key: 'remarks', label: tx("Delay / remarks"), value: (a) => [a.delay_cause ? tx(DELAY_CAUSE_LABELS[a.delay_cause as keyof typeof DELAY_CAUSE_LABELS]) ?? a.delay_cause : '', a.remarks ?? ''].filter(Boolean).join(' — ') },
+                { key: 'status', label: tx("Progress"), value: (a) => a.task_progress?.status ?? '', render: (a) => <SBadge value={a.task_progress?.status ?? 'reported'} /> },
               ]} />
             </Card>
-            <Card title="Day summary (automatic)" sub="Everything recorded in the system on this date for this block">
-              {!kinds.length ? <Empty inline>No receipts, issues, progress, pours, inspections or snags recorded on this day.</Empty> : kinds.map((k) => (
+            <Card title={tx("Day summary (automatic)")} sub={tx("Everything recorded in the system on this date for this block")}>
+              {!kinds.length ? <Empty inline>{tx("No receipts, issues, progress, pours, inspections or snags recorded on this day.")}</Empty> : kinds.map((k) => (
                 <div key={k} className="mt-2">
-                  <h3>{KIND_LABEL[k]} <span className="muted small-text">({summary[k]!.length})</span></h3>
+                  <h3>{tx(KIND_LABEL[k])} <span className="muted small-text">({summary[k]!.length})</span></h3>
                   <ul className="summary-list">
                     {summary[k]!.map((it) => (
                       <li key={it.id}>
@@ -263,63 +264,63 @@ export function SiteDiaryDetail() {
                 </div>
               ))}
             </Card>
-            <Card title="Labour" sub={`${headcount} people`} flush>
-              <DataTable rows={labour} maxHeight="none" empty="No labour recorded" columns={[
-                { key: 'trade', label: 'Trade', value: (r) => r.labour_trades?.name ?? r.trade_name },
-                { key: 'subcontractor', label: 'Own / subcontractor', value: (r) => r.subcontractor || 'Own' },
-                { key: 'headcount', label: 'Headcount', align: 'right' },
-                { key: 'hours', label: 'Hours', align: 'right', render: (r) => num(r.hours, 1) },
+            <Card title={tx("Labour")} sub={`${headcount} people`} flush>
+              <DataTable rows={labour} maxHeight="none" empty={tx("No labour recorded")} columns={[
+                { key: 'trade', label: tx("Trade"), value: (r) => r.labour_trades?.name ?? r.trade_name },
+                { key: 'subcontractor', label: tx("Own / subcontractor"), value: (r) => r.subcontractor || 'Own' },
+                { key: 'headcount', label: tx("Headcount"), align: 'right' },
+                { key: 'hours', label: tx("Hours"), align: 'right', render: (r) => num(r.hours, 1) },
               ]} />
             </Card>
-            <Card title="Equipment" flush>
-              <DataTable rows={equipment} maxHeight="none" empty="No equipment recorded" columns={[
-                { key: 'equipment', label: 'Equipment' },
-                { key: 'qty', label: 'Qty', align: 'right' },
-                { key: 'hours_worked', label: 'Worked', align: 'right', render: (r) => num(r.hours_worked, 1) },
-                { key: 'hours_idle', label: 'Idle', align: 'right', render: (r) => num(r.hours_idle, 1) },
-                { key: 'status', label: 'Status', render: (r) => <SBadge value={r.status === 'breakdown' ? 'rejected' : r.status === 'idle' ? 'pending' : 'active'} label={humanize(r.status)} /> },
-                { key: 'idle_reason', label: 'Idle reason / note', value: (r) => [r.idle_reason, r.note].filter(Boolean).join(' · ') },
+            <Card title={tx("Equipment")} flush>
+              <DataTable rows={equipment} maxHeight="none" empty={tx("No equipment recorded")} columns={[
+                { key: 'equipment', label: tx("Equipment") },
+                { key: 'qty', label: tx("Qty"), align: 'right' },
+                { key: 'hours_worked', label: tx("Worked"), align: 'right', render: (r) => num(r.hours_worked, 1) },
+                { key: 'hours_idle', label: tx("Idle"), align: 'right', render: (r) => num(r.hours_idle, 1) },
+                { key: 'status', label: tx("Status"), render: (r) => <SBadge value={r.status === 'breakdown' ? 'rejected' : r.status === 'idle' ? 'pending' : 'active'} label={humanize(r.status)} /> },
+                { key: 'idle_reason', label: tx("Idle reason / note"), value: (r) => [r.idle_reason, r.note].filter(Boolean).join(' · ') },
               ]} />
             </Card>
-            <Card title="Delays & issues" sub={hoursLost ? `${num(hoursLost, 1)} h lost` : undefined} flush>
-              <DataTable rows={delays} maxHeight="none" empty="No delays recorded" columns={[
-                { key: 'cause', label: 'Cause', value: (r) => DELAY_CAUSE_LABELS[r.cause] ?? humanize(r.cause) },
-                { key: 'hours_lost', label: 'Hours lost', align: 'right', render: (r) => num(r.hours_lost, 1) },
-                { key: 'element', label: 'Element', value: (r) => L.element(r.element_id) },
-                { key: 'description', label: 'Description' },
+            <Card title={tx("Delays & issues")} sub={hoursLost ? `${num(hoursLost, 1)} ${tx("h lost")}` : undefined} flush>
+              <DataTable rows={delays} maxHeight="none" empty={tx("No delays recorded")} columns={[
+                { key: 'cause', label: tx("Cause"), value: (r) => tx(DELAY_CAUSE_LABELS[r.cause]) ?? humanize(r.cause) },
+                { key: 'hours_lost', label: tx("Hours lost"), align: 'right', render: (r) => num(r.hours_lost, 1) },
+                { key: 'element', label: tx("Element"), value: (r) => L.element(r.element_id) },
+                { key: 'description', label: tx("Description") },
               ]} />
             </Card>
-            <Card title="Visitors & instructions" flush>
-              <DataTable rows={visitors} maxHeight="none" empty="No visitors recorded" columns={[
-                { key: 'name', label: 'Visitor' }, { key: 'organisation', label: 'Organisation' }, { key: 'purpose', label: 'Purpose' },
-                { key: 'time', label: 'Time', value: (r) => [r.time_in, r.time_out].filter(Boolean).map((x) => String(x).slice(0, 5)).join('–') },
+            <Card title={tx("Visitors & instructions")} flush>
+              <DataTable rows={visitors} maxHeight="none" empty={tx("No visitors recorded")} columns={[
+                { key: 'name', label: tx("Visitor") }, { key: 'organisation', label: tx("Organisation") }, { key: 'purpose', label: tx("Purpose") },
+                { key: 'time', label: tx("Time"), value: (r) => [r.time_in, r.time_out].filter(Boolean).map((x) => String(x).slice(0, 5)).join('–') },
               ]} />
               {instructions.length > 0 && (
                 <DataTable rows={instructions} maxHeight="none" columns={[
-                  { key: 'instruction', label: 'Instruction' }, { key: 'given_by', label: 'Given by', value: (r) => [r.given_by, r.organisation].filter(Boolean).join(', ') },
-                  { key: 'element', label: 'Element', value: (r) => L.element(r.element_id) },
+                  { key: 'instruction', label: tx("Instruction") }, { key: 'given_by', label: tx("Given by"), value: (r) => [r.given_by, r.organisation].filter(Boolean).join(', ') },
+                  { key: 'element', label: tx("Element"), value: (r) => L.element(r.element_id) },
                 ]} />
               )}
             </Card>
             {(d.safety_notes || d.notes) && (
-              <Card title="Safety & notes">
-                <dl className="kv"><dt>Safety</dt><dd>{d.safety_notes || '—'}</dd><dt>Notes</dt><dd>{d.notes || '—'}</dd></dl>
+              <Card title={tx("Safety & notes")}>
+                <dl className="kv"><dt>{tx("Safety")}</dt><dd>{d.safety_notes || '—'}</dd><dt>{tx("Notes")}</dt><dd>{d.notes || '—'}</dd></dl>
               </Card>
             )}
           </div>
           <div className="side-panel">
-            <Card title="Details">
+            <Card title={tx("Details")}>
               <dl className="kv">
-                <dt>Date</dt><dd>{date(d.diary_date)}</dd>
-                <dt>Block</dt><dd>{d.block_id ? L.block(d.block_id) : 'Whole site'}</dd>
-                <dt>Author</dt><dd>{L.person(d.created_by)}</dd>
-                <dt>Signed</dt><dd>{d.signed_by ? `${L.person(d.signed_by)} · ${dateTime(d.signed_at)}` : '—'}</dd>
-                <dt>Elements</dt><dd>{elements.length ? elements.map((e) => L.element(e.element_id)).join(', ') : '—'}</dd>
-                <dt>Version</dt><dd>{d.version}</dd>
+                <dt>{tx("Date")}</dt><dd>{date(d.diary_date)}</dd>
+                <dt>{tx("Block")}</dt><dd>{d.block_id ? L.block(d.block_id) : tx("Whole site")}</dd>
+                <dt>{tx("Author")}</dt><dd>{L.person(d.created_by)}</dd>
+                <dt>{tx("Signed")}</dt><dd>{d.signed_by ? `${L.person(d.signed_by)} · ${dateTime(d.signed_at)}` : '—'}</dd>
+                <dt>{tx("Elements")}</dt><dd>{elements.length ? elements.map((e) => L.element(e.element_id)).join(', ') : '—'}</dd>
+                <dt>{tx("Version")}</dt><dd>{d.version}</dd>
               </dl>
             </Card>
-            <Card title="Addenda" sub="Later changes to a submitted or signed diary">
-              {!addenda.length ? <Empty inline>No addenda.</Empty> : (
+            <Card title={tx("Addenda")} sub={tx("Later changes to a submitted or signed diary")}>
+              {!addenda.length ? <Empty inline>{tx("No addenda.")}</Empty> : (
                 <ul className="timeline">
                   {addenda.map((a) => (
                     <li key={a.id}>
@@ -330,12 +331,12 @@ export function SiteDiaryDetail() {
                 </ul>
               )}
             </Card>
-            <Card title="Photos"><Attachments entityType="site_diary" entityId={d.id} canAdd={canField(role, 'diary.write')} kinds={['photo', 'diary', 'document']} tags={['progress', 'issue', 'other']} /></Card>
+            <Card title={tx("Photos")}><Attachments entityType="site_diary" entityId={d.id} canAdd={canField(role, 'diary.write')} kinds={['photo', 'diary', 'document']} tags={['progress', 'issue', 'other']} /></Card>
           </div>
         </div>
         <Signatures />
       </div>
-      {dialog === 'return' && <ReasonModal title={`Return ${d.number}`} label="What needs correcting?" confirm="Return to author" onClose={() => setDialog(null)}
+      {dialog === 'return' && <ReasonModal title={`${tx("Return")} ${d.number}`} label={tx("What needs correcting?")} confirm="Return to author" onClose={() => setDialog(null)}
         onSubmit={async (c) => { await rpcx('sign_site_diary', { diary_id: d.id, approve: false, comment: c }); done(`${d.number} returned`); }} />}
       {dialog === 'addendum' && <AddendumModal diaryId={d.id} number={d.number} onClose={() => setDialog(null)} />}
       {dialog === 'edit' && <DiaryEditModal data={q.data} onClose={() => setDialog(null)} onSaved={() => { setDialog(null); q.reload(); }} />}
@@ -348,16 +349,16 @@ function AddendumModal({ diaryId, number, onClose }: { diaryId: string; number: 
   const { busy, error, run } = useBusy();
   const save = () => run(async () => {
     await rpcx('add_diary_addendum', { id: uuid(), diary_id: diaryId, text: text.trim() });
-    toast.success(`Addendum added to ${number}`);
+    toast.success(`${tx("Addendum added to")} ${number}`);
     onClose();
   });
   return (
-    <Modal title={`Addendum to ${number}`} onClose={onClose} footer={<>
-      <button onClick={onClose}>Cancel</button>
-      <button className="primary" disabled={busy || !text.trim()} onClick={() => void save()}>{busy && <span className="spinner" />}Add addendum</button>
+    <Modal title={`${tx("Addendum to")} ${number}`} onClose={onClose} footer={<>
+      <button onClick={onClose}>{tx("Cancel")}</button>
+      <button className="primary" disabled={busy || !text.trim()} onClick={() => void save()}>{busy && <span className="spinner" />}{tx("Add addendum")}</button>
     </>}>
       <ErrorBanner error={error} />
-      <Field label="Text" required hint="Addenda are permanent; the diary itself stays unchanged."><textarea data-autofocus rows={5} value={text} onChange={(e) => setText(e.target.value)} /></Field>
+      <Field label={tx("Text")} required hint={tx("Addenda are permanent; the diary itself stays unchanged.")}><textarea data-autofocus rows={5} value={text} onChange={(e) => setText(e.target.value)} /></Field>
     </Modal>
   );
 }
@@ -403,7 +404,7 @@ function DiaryEditModal({ data, onClose, onSaved }: { data: DiaryDetailData; onC
       delays: dl.filter((x) => x.cause).map((x) => ({ id: x.id, cause: x.cause as DelayCause, hours_lost: numOrUndef(x.hours_lost), description: x.description.trim() || undefined })),
     };
     const r = await rpcx('save_site_diary', p);
-    toast.success(submit ? `${d.number} submitted for sign-off` : `${d.number} saved (${String(r.status ?? 'draft')})`);
+    toast.success(submit ? `${d.number} ${tx("submitted for sign-off")}` : `${d.number} ${tx("saved")} (${String(r.status ?? 'draft')})`);
     onSaved();
   });
 
@@ -412,87 +413,87 @@ function DiaryEditModal({ data, onClose, onSaved }: { data: DiaryDetailData; onC
   const setE = (i: number, patch: Partial<EquipRow>) => setEq(eq.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   const setD = (i: number, patch: Partial<DelayRow>) => setDl(dl.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   return (
-    <Modal size="lg" title={`Site diary ${d.number}`} subtitle={`${date(d.diary_date)} · complete the day and submit it for sign-off`} onClose={onClose} footer={<>
-      <button onClick={onClose} disabled={busy}>Cancel</button>
-      <button disabled={busy} onClick={() => void save(false)}>Save draft</button>
-      <button className="primary" disabled={busy} onClick={() => void save(true)}>{busy && <span className="spinner" />}Submit for sign-off</button>
+    <Modal size="lg" title={`${tx("Site diary")} ${d.number}`} subtitle={`${date(d.diary_date)} ${tx("· complete the day and submit it for sign-off")}`} onClose={onClose} footer={<>
+      <button onClick={onClose} disabled={busy}>{tx("Cancel")}</button>
+      <button disabled={busy} onClick={() => void save(false)}>{tx("Save draft")}</button>
+      <button className="primary" disabled={busy} onClick={() => void save(true)}>{busy && <span className="spinner" />}{tx("Submit for sign-off")}</button>
     </>}>
       <div className="stack">
         <ErrorBanner error={error ?? trades.error} />
         <div className="form-grid">
-          <Field label="Weather morning" required>
+          <Field label={tx("Weather morning")} required>
             <select value={wAm} onChange={(e) => setWAm(e.target.value)}><option value="">—</option>{WEATHER_OPTIONS.map((w) => <option key={w} value={w}>{humanize(w)}</option>)}</select>
           </Field>
-          <Field label="Weather afternoon">
+          <Field label={tx("Weather afternoon")}>
             <select value={wPm} onChange={(e) => setWPm(e.target.value)}><option value="">—</option>{WEATHER_OPTIONS.map((w) => <option key={w} value={w}>{humanize(w)}</option>)}</select>
           </Field>
-          <Field label="Rain (hours)"><input type="number" min={0} max={24} step="0.5" value={rain} onChange={(e) => setRain(e.target.value)} /></Field>
-          <Field label="Temperature min (°C)"><input type="number" value={tMin} onChange={(e) => setTMin(e.target.value)} /></Field>
-          <Field label="Temperature max (°C)"><input type="number" value={tMax} onChange={(e) => setTMax(e.target.value)} /></Field>
+          <Field label={tx("Rain (hours)")}><input type="number" min={0} max={24} step="0.5" value={rain} onChange={(e) => setRain(e.target.value)} /></Field>
+          <Field label={tx("Temperature min (°C)")}><input type="number" value={tMin} onChange={(e) => setTMin(e.target.value)} /></Field>
+          <Field label={tx("Temperature max (°C)")}><input type="number" value={tMax} onChange={(e) => setTMax(e.target.value)} /></Field>
         </div>
-        <Field label="Work done" wide hint={activities.length ? `${activities.length} daily output entr${activities.length === 1 ? 'y' : 'ies'} recorded for this day` : undefined}>
+        <Field label={tx("Work done")} wide hint={activities.length ? `${activities.length} ${activities.length === 1 ? tx("daily output entry recorded for this day") : tx("daily output entries recorded for this day")}` : undefined}>
           <textarea rows={5} value={summary} onChange={(e) => setSummary(e.target.value)} />
         </Field>
         {activities.length > 0 && (
           <div className="row" style={{ flexWrap: 'wrap' }}>
-            <button className="small" onClick={fillSummary}>Add daily output to the work done</button>
-            {outPeople > 0 && <button className="small" onClick={fillLabour}>Add {outPeople} people from daily output</button>}
-            {activities.some((a) => a.equipment) && <button className="small" onClick={fillEquipment}>Add equipment from daily output</button>}
+            <button className="small" onClick={fillSummary}>{tx("Add daily output to the work done")}</button>
+            {outPeople > 0 && <button className="small" onClick={fillLabour}>{tx("Add")}{' '}{outPeople}{' '}{tx("people from daily output")}</button>}
+            {activities.some((a) => a.equipment) && <button className="small" onClick={fillEquipment}>{tx("Add equipment from daily output")}</button>}
           </div>
         )}
 
-        <h3 className="mb-0">Labour</h3>
+        <h3 className="mb-0">{tx("Labour")}</h3>
         {lab.map((l, i) => (
           <div key={l.id} className="form-grid diary-edit-row">
-            <Field label="Trade">
+            <Field label={tx("Trade")}>
               <select value={l.trade_id} onChange={(e) => setL(i, { trade_id: e.target.value })}>
-                <option value="">Other…</option>{tradeOpts.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                <option value="">{tx("Other…")}</option>{tradeOpts.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
               </select>
             </Field>
-            {!l.trade_id && <Field label="Trade name"><input value={l.trade_name} onChange={(e) => setL(i, { trade_name: e.target.value })} /></Field>}
-            <Field label="Subcontractor"><input value={l.subcontractor} placeholder="Own" onChange={(e) => setL(i, { subcontractor: e.target.value })} /></Field>
-            <Field label="Headcount"><input type="number" min={0} value={l.headcount} onChange={(e) => setL(i, { headcount: e.target.value })} /></Field>
-            <Field label="Hours"><input type="number" min={0} step="0.5" value={l.hours} onChange={(e) => setL(i, { hours: e.target.value })} /></Field>
-            <button className="icon-btn" aria-label="Remove labour row" onClick={() => setLab(lab.filter((_, j) => j !== i))}><Trash2 size={14} /></button>
+            {!l.trade_id && <Field label={tx("Trade name")}><input value={l.trade_name} onChange={(e) => setL(i, { trade_name: e.target.value })} /></Field>}
+            <Field label={tx("Subcontractor")}><input value={l.subcontractor} placeholder={tx("Own")} onChange={(e) => setL(i, { subcontractor: e.target.value })} /></Field>
+            <Field label={tx("Headcount")}><input type="number" min={0} value={l.headcount} onChange={(e) => setL(i, { headcount: e.target.value })} /></Field>
+            <Field label={tx("Hours")}><input type="number" min={0} step="0.5" value={l.hours} onChange={(e) => setL(i, { hours: e.target.value })} /></Field>
+            <button className="icon-btn" aria-label={tx("Remove labour row")} onClick={() => setLab(lab.filter((_, j) => j !== i))}><Trash2 size={14} /></button>
           </div>
         ))}
-        <div><button className="small" onClick={() => setLab([...lab, { id: uuid(), trade_id: '', trade_name: '', subcontractor: '', headcount: '', hours: '' }])}><Plus size={14} aria-hidden />Add labour</button></div>
+        <div><button className="small" onClick={() => setLab([...lab, { id: uuid(), trade_id: '', trade_name: '', subcontractor: '', headcount: '', hours: '' }])}><Plus size={14} aria-hidden />{tx("Add labour")}</button></div>
 
-        <h3 className="mb-0">Equipment</h3>
+        <h3 className="mb-0">{tx("Equipment")}</h3>
         {eq.map((e, i) => (
           <div key={e.id} className="form-grid diary-edit-row">
-            <Field label="Equipment"><input value={e.equipment} onChange={(ev) => setE(i, { equipment: ev.target.value })} /></Field>
-            <Field label="Qty"><input type="number" min={1} value={e.qty} onChange={(ev) => setE(i, { qty: ev.target.value })} /></Field>
-            <Field label="Hours worked"><input type="number" min={0} step="0.5" value={e.hours_worked} onChange={(ev) => setE(i, { hours_worked: ev.target.value })} /></Field>
-            <Field label="Hours idle"><input type="number" min={0} step="0.5" value={e.hours_idle} onChange={(ev) => setE(i, { hours_idle: ev.target.value })} /></Field>
-            <Field label="Status">
+            <Field label={tx("Equipment")}><input value={e.equipment} onChange={(ev) => setE(i, { equipment: ev.target.value })} /></Field>
+            <Field label={tx("Qty")}><input type="number" min={1} value={e.qty} onChange={(ev) => setE(i, { qty: ev.target.value })} /></Field>
+            <Field label={tx("Hours worked")}><input type="number" min={0} step="0.5" value={e.hours_worked} onChange={(ev) => setE(i, { hours_worked: ev.target.value })} /></Field>
+            <Field label={tx("Hours idle")}><input type="number" min={0} step="0.5" value={e.hours_idle} onChange={(ev) => setE(i, { hours_idle: ev.target.value })} /></Field>
+            <Field label={tx("Status")}>
               <select value={e.status} onChange={(ev) => setE(i, { status: ev.target.value as EquipmentStatus })}>
-                <option value="working">Working</option><option value="idle">Idle</option><option value="breakdown">Breakdown</option>
+                <option value="working">{tx("Working")}</option><option value="idle">{tx("Idle")}</option><option value="breakdown">{tx("Breakdown")}</option>
               </select>
             </Field>
-            <button className="icon-btn" aria-label="Remove equipment row" onClick={() => setEq(eq.filter((_, j) => j !== i))}><Trash2 size={14} /></button>
+            <button className="icon-btn" aria-label={tx("Remove equipment row")} onClick={() => setEq(eq.filter((_, j) => j !== i))}><Trash2 size={14} /></button>
           </div>
         ))}
-        <div><button className="small" onClick={() => setEq([...eq, { id: uuid(), equipment: '', qty: '1', hours_worked: '', hours_idle: '', status: 'working' }])}><Plus size={14} aria-hidden />Add equipment</button></div>
+        <div><button className="small" onClick={() => setEq([...eq, { id: uuid(), equipment: '', qty: '1', hours_worked: '', hours_idle: '', status: 'working' }])}><Plus size={14} aria-hidden />{tx("Add equipment")}</button></div>
 
-        <h3 className="mb-0">Delays &amp; issues</h3>
+        <h3 className="mb-0">{tx("Delays & issues")}</h3>
         {dl.map((x, i) => (
           <div key={x.id} className="form-grid diary-edit-row">
-            <Field label="Cause">
+            <Field label={tx("Cause")}>
               <select value={x.cause} onChange={(ev) => setD(i, { cause: ev.target.value as DelayCause })}>
-                <option value="">—</option>{Object.entries(DELAY_CAUSE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                <option value="">—</option>{Object.entries(DELAY_CAUSE_LABELS).map(([k, v]) => <option key={k} value={k}>{tx(v)}</option>)}
               </select>
             </Field>
-            <Field label="Hours lost"><input type="number" min={0} step="0.5" value={x.hours_lost} onChange={(ev) => setD(i, { hours_lost: ev.target.value })} /></Field>
-            <Field label="Description" wide><input value={x.description} onChange={(ev) => setD(i, { description: ev.target.value })} /></Field>
-            <button className="icon-btn" aria-label="Remove delay row" onClick={() => setDl(dl.filter((_, j) => j !== i))}><Trash2 size={14} /></button>
+            <Field label={tx("Hours lost")}><input type="number" min={0} step="0.5" value={x.hours_lost} onChange={(ev) => setD(i, { hours_lost: ev.target.value })} /></Field>
+            <Field label={tx("Description")} wide><input value={x.description} onChange={(ev) => setD(i, { description: ev.target.value })} /></Field>
+            <button className="icon-btn" aria-label={tx("Remove delay row")} onClick={() => setDl(dl.filter((_, j) => j !== i))}><Trash2 size={14} /></button>
           </div>
         ))}
-        <div><button className="small" onClick={() => setDl([...dl, { id: uuid(), cause: '', hours_lost: '', description: '' }])}><Plus size={14} aria-hidden />Add delay</button></div>
+        <div><button className="small" onClick={() => setDl([...dl, { id: uuid(), cause: '', hours_lost: '', description: '' }])}><Plus size={14} aria-hidden />{tx("Add delay")}</button></div>
 
         <div className="form-grid">
-          <Field label="Safety" wide><textarea rows={2} value={safety} onChange={(e) => setSafety(e.target.value)} /></Field>
-          <Field label="Notes" wide><textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
+          <Field label={tx("Safety")} wide><textarea rows={2} value={safety} onChange={(e) => setSafety(e.target.value)} /></Field>
+          <Field label={tx("Notes")} wide><textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
         </div>
       </div>
     </Modal>

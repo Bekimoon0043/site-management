@@ -100,7 +100,7 @@ const styles = StyleSheet.create({
   chip: { height: 28, borderRadius: radius.pill, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', maxWidth: '100%' },
   chipSm: { height: 24, paddingHorizontal: 8 },
   hit: { minHeight: 48, justifyContent: 'center', borderRadius: radius.pill, overflow: 'hidden' },
-  filter: { minHeight: 40, borderRadius: radius.pill, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  filter: { minHeight: 48, borderRadius: radius.pill, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 6 },
   group: { gap: space[1] },
   wrapRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space[2] },
   scrollRow: { gap: space[2], paddingRight: space[4] },

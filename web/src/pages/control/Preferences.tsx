@@ -1,3 +1,4 @@
+import { L } from '../../lib/i18n';
 import { useEffect, useState } from 'react';
 import { Copy, ExternalLink, Link2Off, Send } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
@@ -10,6 +11,7 @@ import { dateTime, today } from '../../lib/format';
 import { Banner, Card, ErrorBanner, Field, Loading, Page, confirm, toast, useBusy } from '../../components/ui';
 import '../../components/field/field.css';
 import { DelegationsCard } from '../../components/flows/FlowSettings';
+import { TwoFactorCard } from '../../components/Mfa';
 
 const BOT = (import.meta.env.VITE_TELEGRAM_BOT as string | undefined) ?? '';
 const CHANNELS = ['in_app', 'push', 'telegram', 'sms'] as const;
@@ -33,6 +35,7 @@ export function Preferences() {
   return (
     <Page title="My preferences" subtitle={auth.profile?.full_name} width="form">
       <LocaleCard />
+      <Card title="Two-factor sign-in"><TwoFactorCard /></Card>
       {canTelegram && <TelegramCard />}
       <NotificationCard />
       <DelegationsCard projectId={auth.projectId} />
@@ -49,16 +52,16 @@ function LocaleCard() {
   const save = () => run(async () => {
     await rpcx('set_my_locale', pref);
     await auth.reload();
-    toast.success('Language and calendar saved');
+    toast.success(L('Language and calendar saved'));
   });
   const t = today();
   return (
     <Card title="Language & calendar" sub="Dates are stored Gregorian; this changes how they are shown to you">
       <ErrorBanner error={error} />
       <div className="form-grid">
-        <Field label="Language" hint="Amharic applies to the mobile app and Telegram messages; the web console stays in English for now">
+        <Field label="Language" hint="Amharic applies to the mobile app, Telegram messages and, on the web, the menu, My day, Approvals and notifications">
           <select value={pref.locale} onChange={(e) => setPref({ ...pref, locale: e.target.value as ProfileLocale['locale'] })}>
-            <option value="en">English</option><option value="am">አማርኛ (Amharic)</option>
+            <option value="en">{L('English')}</option><option value="am">አማርኛ (Amharic)</option>
           </select>
         </Field>
         <Field label="Calendar" hint={`Today: ${pref.calendar === 'ethiopian' ? formatEthiopian(t, pref.locale) : new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}`}>
@@ -89,7 +92,7 @@ function TelegramCard() {
     return () => clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code, q.data]);
-  useEffect(() => { if (q.data && code) { setCode(null); toast.success('Telegram connected'); } }, [q.data, code]);
+  useEffect(() => { if (q.data && code) { setCode(null); toast.success(L('Telegram connected')); } }, [q.data, code]);
   const create = () => run(async () => {
     const r = await rpcx('create_telegram_link_code', {}) as { code: string; expires_at: string };
     setCode({ code: r.code, expires_at: r.expires_at });
@@ -98,7 +101,7 @@ function TelegramCard() {
     if (!(await confirm({ title: 'Disconnect Telegram?', body: <p className="muted mb-0">You'll stop getting notifications and approval buttons in Telegram.</p>, confirm: 'Disconnect', danger: true }))) return;
     await rpcx('unlink_telegram', {});
     q.reload();
-    toast.success('Telegram disconnected');
+    toast.success(L('Telegram disconnected'));
   });
   const link = code && BOT ? `https://t.me/${BOT}?start=${code.code}` : null;
   return (
@@ -107,22 +110,22 @@ function TelegramCard() {
       {q.data === undefined ? <Loading lines={2} /> : q.data ? (
         <div className="row">
           <span className="grow">Connected{q.data.username ? <> as <strong>@{q.data.username}</strong></> : ''} since {dateTime(q.data.linked_at)}.</span>
-          <button disabled={busy} onClick={() => void unlink()}><Link2Off size={14} aria-hidden />Disconnect</button>
+          <button disabled={busy} onClick={() => void unlink()}><Link2Off size={14} aria-hidden />{L('Disconnect')}</button>
         </div>
       ) : code ? (
         <div className="stack">
           <ol className="mb-0">
-            <li>{link ? <>Open <a href={link} target="_blank" rel="noreferrer">t.me/{BOT} <ExternalLink size={12} aria-hidden /></a> on your phone and press <strong>Start</strong>.</> : <>Open the project's Telegram bot and send:</>}</li>
+            <li>{link ? <>Open <a href={link} target="_blank" rel="noreferrer">t.me/{BOT} <ExternalLink size={12} aria-hidden /></a> {L('on your phone and press')} <strong>{L('Start')}</strong>.</> : <>Open the project's Telegram bot and send:</>}</li>
             <li>Or send this to the bot: <code>/start {code.code}</code></li>
           </ol>
           <div className="row">
-            <span className="tg-code" aria-label="Link code">{code.code}</span>
-            <button className="small" onClick={() => { void navigator.clipboard?.writeText(`/start ${code.code}`); toast.info('Copied'); }}><Copy size={14} aria-hidden />Copy</button>
+            <span className="tg-code" aria-label={L('Link code')}>{code.code}</span>
+            <button className="small" onClick={() => { void navigator.clipboard?.writeText(`/start ${code.code}`); toast.info(L('Copied')); }}><Copy size={14} aria-hidden />{L('Copy')}</button>
           </div>
           <span className="muted small-text">The code works once and expires {dateTime(code.expires_at)}. This page updates when the bot confirms.</span>
         </div>
       ) : (
-        <button className="primary" disabled={busy} onClick={() => void create()}>{busy && <span className="spinner" />}<Send size={14} aria-hidden />Connect Telegram</button>
+        <button className="primary" disabled={busy} onClick={() => void create()}>{busy && <span className="spinner" />}<Send size={14} aria-hidden />{L('Connect Telegram')}</button>
       )}
       {!BOT && code && <Banner tone="info">Ask your administrator for the bot's name (VITE_TELEGRAM_BOT is not set for this console).</Banner>}
     </Card>
@@ -155,14 +158,14 @@ function NotificationCard() {
     }));
     if (!prefs.some((p) => p.event === '*')) prefs.unshift({ event: '*', ...DEFAULT, quiet_from: quiet.from || null, quiet_to: quiet.to || null });
     await rpcx('set_notification_prefs', { prefs });
-    toast.success('Notification preferences saved');
+    toast.success(L('Notification preferences saved'));
   });
   return (
     <Card title="Notifications" sub="Which channels you get, per kind of event. Rows you don't change follow “Everything”. Critical notifications ignore quiet hours.">
       <ErrorBanner error={error} />
       <div className="table-wrap">
         <table className="pref-matrix">
-          <thead><tr><th scope="col">Event</th>{CHANNELS.map((c) => <th key={c} scope="col">{CHANNEL_LABEL[c]}</th>)}</tr></thead>
+          <thead><tr><th scope="col">{L('Event')}</th>{CHANNELS.map((c) => <th key={c} scope="col">{CHANNEL_LABEL[c]}</th>)}</tr></thead>
           <tbody>
             {EVENTS.map(({ event, label }) => {
               const r = eff(event);

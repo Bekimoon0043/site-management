@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from 'react';
+import { tr } from '../lib/tr';
 import { Link } from 'react-router-dom';
 import { ChevronRight, CircleAlert, CircleCheck, Inbox, Info, TriangleAlert } from 'lucide-react';
 import { useAuth } from '../lib/auth';
@@ -19,8 +20,8 @@ export function Page({ title, titleExtra, subtitle, actions, children, breadcrum
       {breadcrumbs && <Breadcrumbs items={breadcrumbs} />}
       <div className="page-head">
         <div className="titles">
-          <div className="title-row"><h1>{title}</h1>{titleExtra}</div>
-          {subtitle && <div className="subtitle">{subtitle}</div>}
+          <div className="title-row"><h1>{tr(title)}</h1>{titleExtra}</div>
+          {subtitle && <div className="subtitle">{tr(subtitle)}</div>}
         </div>
         {actions && <div className="page-actions no-print">{actions}</div>}
       </div>
@@ -35,7 +36,7 @@ export function Breadcrumbs({ items }: { items: Crumb[] }) {
       {items.map((c, i) => (
         <Fragment key={i}>
           {i > 0 && <ChevronRight size={12} aria-hidden />}
-          {c.to ? <Link className="crumb" to={c.to}>{c.label}</Link> : <span className="crumb" aria-current="page">{c.label}</span>}
+          {c.to ? <Link className="crumb" to={c.to}>{tr(c.label)}</Link> : <span className="crumb" aria-current="page">{tr(c.label)}</span>}
         </Fragment>
       ))}
     </nav>
@@ -50,7 +51,7 @@ export function Card({ title, sub, actions, children, flush, className }: {
     <section className={`card${flush ? ' flush' : ''}${className ? ` ${className}` : ''}`}>
       {(title || actions) && (
         <div className="card-head">
-          <div><h2>{title}</h2>{sub && <div className="sub">{sub}</div>}</div>
+          <div><h2>{tr(title)}</h2>{sub && <div className="sub">{tr(sub)}</div>}</div>
           {actions && <div className="row no-print">{actions}</div>}
         </div>
       )}
@@ -92,8 +93,8 @@ export function Empty({ children, title, action, icon, inline }: { children?: Re
   return (
     <div className={`empty${inline ? ' inline' : ''}`}>
       {icon ?? (title ? <Inbox size={28} className="empty-icon" aria-hidden /> : null)}
-      {title && <div className="empty-title">{title}</div>}
-      {children && <div>{children}</div>}
+      {title && <div className="empty-title">{tr(title)}</div>}
+      {children && <div>{tr(children)}</div>}
       {action}
     </div>
   );

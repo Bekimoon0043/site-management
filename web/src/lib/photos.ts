@@ -91,7 +91,8 @@ export async function compressImage(file: File): Promise<{ blob: Blob; mime: str
     ctx.drawImage(bmp, 0, 0, c.width, c.height);
     bmp.close();
     const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/jpeg', 0.8));
-    if (blob && (blob.size < file.size || k < 1 || !/^image\/jpe?g$/.test(file.type))) return { blob, mime: 'image/jpeg', ext: 'jpg' };
+    // Always use the re-encoded copy when there is one: re-encoding drops the EXIF block (GPS, camera serial) from the stored file.
+    if (blob) return { blob, mime: 'image/jpeg', ext: 'jpg' };
   } catch { /* fall through: upload as is */ }
   return { blob: file, mime: file.type || 'application/octet-stream', ext: ext0 };
 }

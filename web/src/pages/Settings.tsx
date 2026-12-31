@@ -1,3 +1,4 @@
+import { L } from '../lib/i18n';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../lib/auth';
 import { check, supabase } from '../lib/supabase';
@@ -34,7 +35,8 @@ async function logoDataUrl(file: File): Promise<string> {
 export function Settings() {
   const auth = useAuth();
   const canEditApp = auth.profile?.role === 'admin' || auth.profile?.role === 'manager';
-  const canEditLimits = canEditApp;
+  // Segregation of duties: a manager must not raise their own approval limit.
+  const canEditLimits = auth.profile?.role === 'admin';
   const [company, setCompany] = useState(auth.companyName);
   const [priceRoles, setPriceRoles] = useState<AppRole[]>(auth.priceRoles);
   const [dirty, setDirty] = useState(false);
@@ -46,14 +48,14 @@ export function Settings() {
     check(await supabase.from('app_settings').update({ company_name: company.trim() || 'Company', price_roles: [...new Set<AppRole>([...priceRoles, 'admin'])] }).eq('id', 1));
     await auth.reload();
     setDirty(false);
-    toast.success('Settings saved');
+    toast.success(L('Settings saved'));
   });
 
   return (
     <Page title="Settings" subtitle="Company-wide configuration" width="form">
       <Card title="Company profile" sub="Shown on printed forms and reports">
         <ErrorBanner error={error} />
-        {!canEditApp && <p className="muted">Only managers and administrators can change these settings.</p>}
+        {!canEditApp && <p className="muted">{L('Only managers and administrators can change these settings.')}</p>}
         <div className="form-grid">
           <Field label="Company name"><input value={company} disabled={!canEditApp} onChange={(e) => { setCompany(e.target.value); setDirty(true); }} /></Field>
           <Field label="Logo" hint="PNG or JPG, printed at the top of payment certificates">
@@ -62,15 +64,15 @@ export function Settings() {
               {canEditApp && <input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={(e) => {
                 const f = e.target.files?.[0];
                 e.target.value = '';
-                if (f) void run(async () => { await saveLogo(await logoDataUrl(f)); await auth.reload(); toast.success('Logo saved'); });
+                if (f) void run(async () => { await saveLogo(await logoDataUrl(f)); await auth.reload(); toast.success(L('Logo saved')); });
               }} />}
               {canEditApp && auth.companyLogo && <button type="button" className="small" disabled={busy}
-                onClick={() => void run(async () => { await saveLogo(null); await auth.reload(); toast.success('Logo removed'); })}>Remove</button>}
+                onClick={() => void run(async () => { await saveLogo(null); await auth.reload(); toast.success(L('Logo removed')); })}>{L('Remove')}</button>}
             </span>
           </Field>
         </div>
         <h3>Who can see prices and costs (FR-ACC-03, NFR-05)</h3>
-        <p className="muted">Unit prices, BoQ rates and cost reports are hidden by the database from every other role.</p>
+        <p className="muted">{L('Unit prices, BoQ rates and cost reports are hidden by the database from every other role.')}</p>
         <div className="check-list">
           {ROLES.map((r) => (
             <label key={r}>

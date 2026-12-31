@@ -14,6 +14,7 @@ import { PhotoDrop } from '../components/photos/PhotoDrop';
 import { PhotoViewer } from '../components/photos/PhotoViewer';
 import '../components/photos/photos.css';
 
+import { L } from '../lib/i18n';
 const PAGE = 60;
 
 /** Where the record behind an attachment opens in the console. */
@@ -100,70 +101,70 @@ export function Photos() {
     const r = await uploadFiles(files, { projectId, entityType: 'site', entityId: projectId, tag: choice.tag ?? null, caption: batch.caption || null,
       blockId: batch.block || null, levelId: batch.level || null }, (done, total) => setProgress({ done, total }));
     setProgress(null);
-    if (r.ok) toast.success(`${r.ok} photo${r.ok > 1 ? 's' : ''} added`);
+    if (r.ok) toast.success(`${r.ok} ${r.ok > 1 ? L("photos added") : L("photo added")}`);
     if (r.errors.length) toast.error(r.errors.slice(0, 3).join(' · '));
     q.reload();
   };
 
   return (
-    <Page title="Site photos" subtitle={`Photos and documents from every record of ${auth.project?.name ?? 'the project'} — newest first`}>
+    <Page title={L("Site photos")} subtitle={`${L("Photos and documents from every record of")} ${auth.project?.name ?? 'the project'} ${L("— newest first")}`}>
       <div className="stack">
-        <Card title="Add site photos" sub="General progress, condition and handover photos. Several at once; the date and GPS are taken from the photo when it has them.">
+        <Card title={L("Add site photos")} sub={L("General progress, condition and handover photos. Several at once; the date and GPS are taken from the photo when it has them.")}>
           <PhotoDrop onFiles={upload} tags={['progress', 'before', 'after', 'issue', 'handover', 'other']} busy={!!progress} progress={progress}
             extra={<>
-              <select aria-label="Block" value={batch.block} onChange={(e) => setBatch({ ...batch, block: e.target.value, level: '' })}>
-                <option value="">Block…</option>{(lk.data?.blocks ?? []).map((b) => <option key={b.id} value={b.id}>{b.code} · {b.name}</option>)}
+              <select aria-label={L("Block")} value={batch.block} onChange={(e) => setBatch({ ...batch, block: e.target.value, level: '' })}>
+                <option value="">{L("Block…")}</option>{(lk.data?.blocks ?? []).map((b) => <option key={b.id} value={b.id}>{b.code} · {b.name}</option>)}
               </select>
-              <select aria-label="Level" value={batch.level} onChange={(e) => setBatch({ ...batch, level: e.target.value })}>
-                <option value="">Level…</option>{batchLevels.map((l) => <option key={l.id} value={l.id}>{lk.data?.block(l.block_id)} {l.code}</option>)}
+              <select aria-label={L("Level")} value={batch.level} onChange={(e) => setBatch({ ...batch, level: e.target.value })}>
+                <option value="">{L("Level…")}</option>{batchLevels.map((l) => <option key={l.id} value={l.id}>{lk.data?.block(l.block_id)} {l.code}</option>)}
               </select>
-              <input aria-label="Caption" placeholder="Caption for these photos" value={batch.caption} maxLength={500}
+              <input aria-label={L("Caption")} placeholder={L("Caption for these photos")} value={batch.caption} maxLength={500}
                 onChange={(e) => setBatch({ ...batch, caption: e.target.value })} style={{ minWidth: 200 }} />
             </>} />
         </Card>
 
         <Card>
           <div className="form-grid">
-            <Field label="From"><input type="date" value={f.from} onChange={(e) => set({ from: e.target.value })} /></Field>
-            <Field label="To"><input type="date" value={f.to} onChange={(e) => set({ to: e.target.value })} /></Field>
-            <Field label="Record">
+            <Field label={L("From")}><input type="date" value={f.from} onChange={(e) => set({ from: e.target.value })} /></Field>
+            <Field label={L("To")}><input type="date" value={f.to} onChange={(e) => set({ to: e.target.value })} /></Field>
+            <Field label={L("Record")}>
               <select value={f.type} onChange={(e) => set({ type: e.target.value })}>
-                <option value="">All records</option>
-                {Object.entries(ENTITY_LABELS).sort((a, b) => a[1].localeCompare(b[1])).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                <option value="">{L("All records")}</option>
+                {Object.entries(ENTITY_LABELS).sort((a, b) => a[1].localeCompare(b[1])).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}
               </select>
             </Field>
-            <Field label="Block">
+            <Field label={L("Block")}>
               <select value={f.block} onChange={(e) => set({ block: e.target.value, level: '' })}>
-                <option value="">All blocks</option>{(lk.data?.blocks ?? []).map((b) => <option key={b.id} value={b.id}>{b.code} · {b.name}</option>)}
+                <option value="">{L("All blocks")}</option>{(lk.data?.blocks ?? []).map((b) => <option key={b.id} value={b.id}>{b.code} · {b.name}</option>)}
               </select>
             </Field>
-            <Field label="Level">
+            <Field label={L("Level")}>
               <select value={f.level} onChange={(e) => set({ level: e.target.value })}>
-                <option value="">All levels</option>{levels.map((l) => <option key={l.id} value={l.id}>{lk.data?.block(l.block_id)} {l.code}</option>)}
+                <option value="">{L("All levels")}</option>{levels.map((l) => <option key={l.id} value={l.id}>{lk.data?.block(l.block_id)} {l.code}</option>)}
               </select>
             </Field>
-            <Field label="Added by">
+            <Field label={L("Added by")}>
               <select value={f.who} onChange={(e) => set({ who: e.target.value })}>
-                <option value="">Anyone</option>{(lk.data?.profiles ?? []).map((p) => <option key={p.id} value={p.id}>{p.full_name || p.email}</option>)}
+                <option value="">{L("Anyone")}</option>{(lk.data?.profiles ?? []).map((p) => <option key={p.id} value={p.id}>{p.full_name || p.email}</option>)}
               </select>
             </Field>
-            <Field label="Tag">
+            <Field label={L("Tag")}>
               <select value={f.tag} onChange={(e) => set({ tag: e.target.value })}>
-                <option value="">Any</option>{Object.entries(ATTACHMENT_TAG_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                <option value="">{L("Any")}</option>{Object.entries(ATTACHMENT_TAG_LABELS).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}
               </select>
             </Field>
-            <Field label="Files">
+            <Field label={L("Files")}>
               <select value={f.files} onChange={(e) => set({ files: e.target.value as Filters['files'] })}>
-                <option value="">Photos and documents</option><option value="photos">Photos only</option><option value="docs">Documents (PDF) only</option>
+                <option value="">{L("Photos and documents")}</option><option value="photos">{L("Photos only")}</option><option value="docs">{L("Documents (PDF) only")}</option>
               </select>
             </Field>
-            <Field label="Search caption / file name"><input value={f.text} onChange={(e) => setF({ ...f, text: e.target.value })} /></Field>
+            <Field label={L("Search caption / file name")}><input value={f.text} onChange={(e) => setF({ ...f, text: e.target.value })} /></Field>
           </div>
         </Card>
 
         <ErrorBanner error={q.error} onRetry={q.reload} />
         {!q.data ? <Loading lines={6} /> : !shown.length ? (
-          <Empty title="No photos match">Photos taken on the phone app, attached in the console or added above show up here.</Empty>
+          <Empty title={L("No photos match")}>{L("Photos taken on the phone app, attached in the console or added above show up here.")}</Empty>
         ) : (
           <div>
             {byDay.map(([day, list]) => (
@@ -172,13 +173,13 @@ export function Photos() {
                 <div className="gallery-grid">
                   {list.map((a) => (
                     <button key={a.id} type="button" className="photo-tile" onClick={() => setOpen(shown.indexOf(a))}
-                      aria-label={`${a.caption ?? ENTITY_LABELS[a.entity_type] ?? 'Photo'}, ${dateTime(a.created_at)}`}>
+                      aria-label={`${a.caption ?? L(ENTITY_LABELS[a.entity_type]) ?? 'Photo'}, ${dateTime(a.created_at)}`}>
                       <div className="thumb">{a.url && isImage(a) ? <img src={a.url} alt="" loading="lazy" /> : <FileText size={32} aria-hidden />}</div>
-                      {a.tag && <span className={`tagchip ${a.tag}`}>{ATTACHMENT_TAG_LABELS[a.tag]}</span>}
-                      {a.client_visible && <span className="client-published-chip">Client</span>}
+                      {a.tag && <span className={`tagchip ${a.tag}`}>{L(ATTACHMENT_TAG_LABELS[a.tag])}</span>}
+                      {a.client_visible && <span className="client-published-chip">{L("Client")}</span>}
                       <div className="meta">
-                        <span className="small-text strong">{a.caption || ENTITY_LABELS[a.entity_type] || a.entity_type}</span>
-                        <span className="xs-text muted">{[ATTACHMENT_KIND_LABELS[a.kind], place(a)].filter(Boolean).join(' · ')}</span>
+                        <span className="small-text strong">{a.caption || L(ENTITY_LABELS[a.entity_type]) || a.entity_type}</span>
+                        <span className="xs-text muted">{[L(ATTACHMENT_KIND_LABELS[a.kind]), place(a)].filter(Boolean).join(' · ')}</span>
                         <span className="xs-text muted">{dateTime(a.created_at)} · {lk.data?.person(a.created_by)}</span>
                       </div>
                     </button>
@@ -186,7 +187,7 @@ export function Photos() {
                 </div>
               </section>
             ))}
-            {q.data.more && <div className="row mt-3"><button onClick={() => setLimit(limit + PAGE)}>Show more</button></div>}
+            {q.data.more && <div className="row mt-3"><button onClick={() => setLimit(limit + PAGE)}>{L("Show more")}</button></div>}
           </div>
         )}
       </div>

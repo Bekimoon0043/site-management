@@ -1,15 +1,17 @@
+import { L as tx } from '../lib/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { L as tl } from '../lib/i18n';
 import { CheckCheck, Flame } from 'lucide-react';
 import { useAuth, useProjectId } from '../lib/auth';
 import { useAsync, useLookups, type Lookups } from '../lib/hooks';
 import { rpc } from '../lib/supabase';
-import { FLOW_QUEUE_KINDS, PLAN_QUEUE_KINDS, loadQueue, mrStatusesFor, queueTypesFor, QUEUE_LABEL, type FlowQueueRow, type AdjQueueRow, type CountQueueRow, type EmergencyQueueRow, type DiaryQueueRow, type GatePassQueueRow, type MrQueueRow, type PoQueueRow, type ProgressQueueRow, type QueueType, type PlanQueueKind } from '../lib/approvals';
+import { FLOW_QUEUE_KINDS, PLAN_QUEUE_KINDS, loadQueue, mrStatusesFor, queueTypesFor, QUEUE_LABEL, QUEUE_ITEM_LABEL, type FlowQueueRow, type AdjQueueRow, type CountQueueRow, type EmergencyQueueRow, type DiaryQueueRow, type GatePassQueueRow, type MrQueueRow, type PoQueueRow, type ProgressQueueRow, type QueueType, type PlanQueueKind } from '../lib/approvals';
 import { procRpc } from '../lib/procurement';
 import { PoPreview } from '../components/procurement/PoPreview';
 import { GatePassPreview } from '../components/control/GatePassPreview';
 import { DiaryPreview } from '../components/field/DiaryPreview';
 import { rpcx } from '../lib/fieldx';
-import { hoursSince, humanize, num } from '../lib/format';
+import { hoursSince, humanize, num, waited } from '../lib/format';
 import { useUrlFilters } from '../lib/url';
 import { AdjustmentPreview, CountPreview, EmergencyPreview, MrPreview, ProgressPreview, type PreviewActions } from '../components/approval/Previews';
 import { Badge, Empty, ErrorBanner, Loading, Page, PriorityBadge, Tabs, confirm, toast } from '../components/ui';
@@ -23,13 +25,28 @@ import type { PlanQueueRow } from '../lib/approvals';
 import { ConstraintPreview, PeriodClosePreview, WeekClosePreview } from '../components/lookahead/ApprovalPreviews';
 import { RfqAwardPreview } from '../components/procurement/RfqAwardPreview';
 import { PaymentPreview } from '../components/payments/PaymentPreview';
+import { AmendmentPreview } from '../components/subcontracts/Amendments';
 import { PoReceivePreview, PoSendPreview } from '../components/procurement/PoFlowPreviews';
 import { ClientIpcPreview, VariationPreview } from '../components/billing/BillingPreviews';
 import { StockExpiryPreview, ToolOverduePreview } from '../components/store/StorePreviews';
 import { HolidayPreview } from '../components/calendar/HolidayPreview';
 import { SiteOpsPreview } from '../components/site/SiteOpsPreview';
+import { WorkforcePreview } from '../components/workforce/WorkforcePreview';
+import { CustodyPreview } from '../components/custody/CustodyPreview';
+import { labourEntityLabel } from '../components/labour/LabourPreview';
+import { DesignPreview } from '../components/approval/DesignPreview';
+import { PlantPreview } from '../components/plant/PlantPreview';
+import { FinanceControlsPreview } from '../components/finance/FinanceControlsPreview';
+import { QualityPreview } from '../components/quality/QualityPreview';
 import { FinanceDocPreview } from '../components/approval/FinanceDocPreview';
 import { OfficePreview } from '../components/approval/OfficePreview';
+
+/** Site custody inbox: what the person has to do, in plain words. */
+const CUSTODY_STEP: Record<string, string> = {
+  custody_use: 'Check the material used on site', custody_return: 'Count the returned material into the store',
+  custody_transfer: 'Accept a handover to you', custody_loss: 'Approve damage or loss', custody_held: 'Over your balance — resubmit or cancel',
+  custody_line: 'Accept material from the store', custody_case: 'Investigate a difference',
+};
 
 const FLOW_KIND_LABEL: Record<FlowQueueRow['kind'], string> = {
   pr_review: 'Coordinator review', pr_approve: 'Management approval', pr_accept: 'Procurement: accept & buy', sur_issue: 'Store order to issue', delivery_ack: 'Delivery to accept',
@@ -121,7 +138,7 @@ function toItems(type: QueueType, input: Raw[], L: Lookups): Item[] {
         const r = raw as PlanQueueRow;
         const step = r.actions[0] === 'check' ? 'check' : r.actions[0] === 'approve' ? 'approve' : r.actions[0] === 'pay' ? 'pay' : 'correct and resubmit';
         const kind = r.entity_type === 'payroll' ? 'labour payroll' : r.entity_type === 'supplier_invoice' ? 'supplier invoice'
-          : r.entity_type === 'petty_cash' ? 'petty cash replenishment' : 'subcontractor certificate';
+          : r.entity_type === 'petty_cash' ? 'petty cash replenishment' : r.entity_type === 'sc_amendment' ? 'subcontract amendment' : 'subcontractor certificate';
         return { type, id: r.entity_id, title: r.title, at: r.requested_at ?? new Date().toISOString(), critical: r.is_urgent, raw, bulkOk: false,
           sub: `${r.number} · ${kind} · ${step}${r.is_urgent ? ' · payment due' : ''}` };
       }
@@ -135,10 +152,42 @@ function toItems(type: QueueType, input: Raw[], L: Lookups): Item[] {
         return { type, id: r.entity_id, title: r.title, at: r.requested_at ?? new Date().toISOString(), critical: r.is_urgent, raw, bulkOk: false,
           sub: type === 'tool_overdue' ? `Tool ${r.number} · not returned on time` : `${r.number} · ${r.status === 'expired' ? 'past its shelf life' : 'expires within 14 days — issue first'}` };
       }
+      case 'design': {
+        const r = raw as PlanQueueRow;
+        return { type, id: `${r.entity_type}:${r.entity_id}:${r.actions[0] ?? ''}`, title: r.title, at: r.requested_at ?? new Date().toISOString(), critical: r.is_urgent, raw, bulkOk: false,
+          sub: `${r.number} · ${r.entity_type === 'design_review' ? (r.actions[0] === 'resubmit' ? `returned ${r.status} — revise and resubmit` : `review${r.status === 'overdue' ? ' · OVERDUE' : ''}`) : r.entity_type === 'design_transmittal' ? 'transmittal to acknowledge' : 'design change to decide'}` };
+      }
+      case 'custody': {
+        const r = raw as PlanQueueRow;
+        return { type, id: r.entity_id, title: r.title, at: r.requested_at ?? new Date().toISOString(), critical: r.is_urgent, raw, bulkOk: false,
+          sub: `${CUSTODY_STEP[r.entity_type] ?? 'Site custody'}${r.requested_by ? ` · from ${L.person(r.requested_by)}` : ''}` };
+      }
+      case 'workforce': {
+        const r = raw as PlanQueueRow;
+        return { type, id: r.entity_id, title: r.title, at: r.requested_at ?? new Date().toISOString(), critical: r.is_urgent, raw, bulkOk: false,
+          sub: `${r.number} · ${r.entity_type === 'time_card' ? 'time card' : r.entity_type === 'worker_certificate' ? 'worker certificate' : labourEntityLabel(r.entity_type)}` };
+      }
+      case 'quality': {
+        const r = raw as PlanQueueRow;
+        return { type, id: `${r.entity_type}:${r.entity_id}:${r.actions[0] ?? ''}`, title: r.title, at: r.requested_at ?? new Date().toISOString(), critical: r.is_urgent, raw, bulkOk: false,
+          sub: `${r.number} · ${r.entity_type === 'quality_acceptance' ? 'quantity to accept after inspection' : r.actions.includes('approve_disposition') ? 'NCR disposition to decide' : r.actions.includes('verify') ? 'corrective work to verify' : `corrective work${r.status === 'overdue' ? ' · OVERDUE' : ''}`}` };
+      }
+      case 'finance': {
+        const r = raw as PlanQueueRow;
+        const what = r.entity_type === 'payment_batch' ? (r.actions.includes('send') ? 'payment batch to send' : 'payment batch to approve')
+          : r.entity_type === 'payee_bank_change' ? 'bank details to confirm' : r.actions.includes('follow_up') ? 'advance OVERDUE' : 'advance to approve';
+        return { type, id: `${r.entity_type}:${r.entity_id}:${r.actions[0] ?? ''}`, title: r.title, at: r.requested_at ?? new Date().toISOString(), critical: r.is_urgent, raw, bulkOk: false,
+          sub: `${r.number} · ${what}${r.requested_by ? ` · from ${L.person(r.requested_by)}` : ''}` };
+      }
+      case 'plant': {
+        const r = raw as PlanQueueRow;
+        return { type, id: r.entity_id, title: r.title, at: r.requested_at ?? new Date().toISOString(), critical: r.is_urgent, raw, bulkOk: false,
+          sub: `${r.number} · hire invoice differs from the logged hours — accept or dispute` };
+      }
       case 'site_ops': {
         const r = raw as PlanQueueRow;
         return { type, id: r.entity_id, title: r.title, at: r.requested_at ?? new Date().toISOString(), critical: r.is_urgent, raw, bulkOk: false,
-          sub: `${r.number} · ${r.entity_type === 'work_permit' ? 'permit to work' : 'safety incident'} · ${r.actions[0] ?? ''}` };
+          sub: `${r.number} · ${({ work_permit: 'permit to work', stop_work: 'stop-work order', hse_action: 'corrective action', safety_observation: 'safety observation' } as Record<string, string>)[r.entity_type] ?? 'safety incident'} · ${r.actions[0] ?? ''}` };
       }
       case 'holiday': {
         const r = raw as PlanQueueRow;
@@ -263,28 +312,39 @@ export function Approvals() {
   const props = current && L ? { L, onDone, onActions: (a: PreviewActions) => { actions.current = a; } } : null;
 
   return (
-    <Page title="Approvals" subtitle="Everything waiting for your decision, oldest first · J/K to move, A approve, R return/reject">
-      {types.length === 0 ? <Empty title="Nothing to approve">Your role doesn't approve requests, stock or progress.</Empty> : (
+    <Page title={tl('Approvals')} subtitle={tl('Everything waiting for your decision, oldest first · J/K to move, A approve, R return/reject')}>
+      {types.length === 0 ? <Empty title={tl('Nothing to approve')}>Your role doesn't approve requests, stock or progress.</Empty> : (
         <>
-          <Tabs label="Queue type" value={type} onChange={(t) => { setSelected(new Set()); setF('type', t); }}
-            tabs={[...types.map((t) => ({ key: t as QueueType | 'all', label: QUEUE_LABEL[t], count: counts[t], hot: true })), { key: 'all', label: 'All', count: all.length }]} />
+          <div className="row queue-tabs" style={{ alignItems: 'flex-end', gap: 8 }}>
+            <div className="grow" style={{ minWidth: 0 }}>
+              <Tabs label="Queue type" value={type} onChange={(t) => { setSelected(new Set()); setF('type', t); }}
+                tabs={[{ key: 'all' as QueueType | 'all', label: tl('All'), count: all.length },
+                  ...types.filter((t) => counts[t] > 0 || t === type).map((t) => ({ key: t as QueueType | 'all', label: QUEUE_LABEL[t], count: counts[t], hot: true }))]} />
+            </div>
+            {types.some((t) => !counts[t] && t !== type) && (
+              <select className="small" aria-label={tx('Other queues')} value="" onChange={(e) => { if (e.target.value) { setSelected(new Set()); setF('type', e.target.value); } }}>
+                <option value="">{tl('More queues (empty)…')}</option>
+                {types.filter((t) => !counts[t] && t !== type).map((t) => <option key={t} value={t}>{QUEUE_LABEL[t]}</option>)}
+              </select>
+            )}
+          </div>
           <ErrorBanner error={q.error ?? lk.error} onRetry={q.reload} />
           {!q.data || !L ? <div className="inbox"><div className="inbox-list"><Loading lines={8} /></div><div className="inbox-preview"><Loading lines={8} /></div></div>
           : !list.length ? (
-            <Empty icon={<CheckCheck size={32} className="ok-text" aria-hidden />} title="You're all caught up">
+            <Empty icon={<CheckCheck size={32} className="ok-text" aria-hidden />} title={tl("You're all caught up")}>
               Nothing is waiting for your approval{type !== 'all' ? ` in ${QUEUE_LABEL[type as QueueType].toLowerCase()}` : ''}.{lastDone ? ` Last: ${lastDone}.` : ''}
             </Empty>
           ) : (
             <div className="inbox">
               <div className="inbox-list">
                 <div className="inbox-list-head">
-                  <input type="checkbox" aria-label="Select all" checked={selItems.length === list.length}
+                  <input type="checkbox" aria-label={tx('Select all')} checked={selItems.length === list.length}
                     ref={(el) => { if (el) el.indeterminate = selItems.length > 0 && selItems.length < list.length; }}
                     onChange={() => setSelected(selItems.length === list.length ? new Set() : new Set(list.map((i) => i.id)))} />
                   <span className="grow">{list.length} waiting · oldest first</span>
                   {selItems.length > 0 && <button className="small primary" disabled={!homogeneous} title={homogeneous ? undefined : 'Bulk approve needs items of one type that pass the quick checks (no big jump, late report or finish claim; no over-BoQ lines or hold points) — open the others one by one'} onClick={() => void bulkApprove()}>Approve {selItems.length}</button>}
                 </div>
-                <div className="inbox-items" ref={listRef} role="listbox" aria-label="Approval queue">
+                <div className="inbox-items" ref={listRef} role="listbox" aria-label={tx('Approval queue')}>
                   {list.map((it) => {
                     const h = hoursSince(it.at);
                     return (
@@ -293,11 +353,11 @@ export function Approvals() {
                         <input type="checkbox" aria-label={`Select ${it.title}`} checked={selected.has(it.id)} onClick={(e) => e.stopPropagation()} onChange={() => toggle(it.id)} />
                         <div className="grow">
                           <div className="l1">
-                            {it.critical && <Flame size={14} className="danger-text" aria-label="Critical" />}
+                            {it.critical && <Flame size={14} className="danger-text" aria-label={tx('Critical')} />}
                             <span className="no">{it.title}</span>
                             {it.priority && <PriorityBadge value={it.priority} />}
-                            {type === 'all' && <Badge tone="neutral" label={QUEUE_LABEL[it.type].replace(/s$/, '')} icon={null} />}
-                            <span className={`age${h > 48 ? ' late' : ''}`}>{num(h, 0)} h</span>
+                            {type === 'all' && <Badge tone="neutral" label={QUEUE_ITEM_LABEL[it.type]} icon={null} />}
+                            <span className={`age${h > 48 ? ' late' : ''}`} title={`Waiting since ${new Date(it.at).toLocaleString()}`}>{waited(h)}</span>
                           </div>
                           <div className="l2">{it.sub}</div>
                         </div>
@@ -327,12 +387,19 @@ export function Approvals() {
                 {props && current.type === 'po_receive' && <PoReceivePreview key={current.id} row={current.raw as PlanQueueRow} {...props} />}
                 {props && current.type === 'client_ipc' && <ClientIpcPreview key={current.id} row={current.raw as PlanQueueRow} {...props} />}
                 {props && current.type === 'variation' && <VariationPreview key={current.id} row={current.raw as PlanQueueRow} {...props} />}
-                {props && current.type === 'payment' && (['supplier_invoice', 'petty_cash'].includes((current.raw as PlanQueueRow).entity_type)
+                {props && current.type === 'payment' && (current.raw as PlanQueueRow).entity_type === 'sc_amendment' && <AmendmentPreview key={current.id} row={current.raw as PlanQueueRow} {...props} />}
+                {props && current.type === 'payment' && (current.raw as PlanQueueRow).entity_type !== 'sc_amendment' && (['supplier_invoice', 'petty_cash'].includes((current.raw as PlanQueueRow).entity_type)
                   ? <FinanceDocPreview key={current.id} row={current.raw as PlanQueueRow} onDone={props.onDone} onActions={props.onActions} />
                   : <PaymentPreview key={current.id} row={current.raw as PlanQueueRow} {...props} />)}
                 {props && current.type === 'tool_overdue' && <ToolOverduePreview key={current.id} row={current.raw as PlanQueueRow} {...props} />}
                 {props && current.type === 'stock_expiry' && <StockExpiryPreview key={current.id} row={current.raw as PlanQueueRow} {...props} />}
                 {props && current.type === 'site_ops' && <SiteOpsPreview key={current.id} row={current.raw as PlanQueueRow} {...props} />}
+                {props && current.type === 'design' && <DesignPreview key={current.id} row={current.raw as PlanQueueRow} onDone={props.onDone} onActions={props.onActions} />}
+                {props && current.type === 'workforce' && <WorkforcePreview key={current.id} row={current.raw as PlanQueueRow} {...props} />}
+                {props && current.type === 'custody' && <CustodyPreview key={current.id} row={current.raw as PlanQueueRow} {...props} />}
+                {props && current.type === 'plant' && <PlantPreview key={current.id} row={current.raw as PlanQueueRow} {...props} />}
+                {props && current.type === 'finance' && <FinanceControlsPreview key={current.id} row={current.raw as PlanQueueRow} {...props} />}
+                {props && current.type === 'quality' && <QualityPreview key={current.id} row={current.raw as PlanQueueRow} {...props} />}
                 {props && current.type === 'holiday' && <HolidayPreview key={current.id} row={current.raw as PlanQueueRow} {...props} />}
                 {props && current.type === 'office' && <OfficePreview key={current.id} row={current.raw as PlanQueueRow} onDone={props.onDone} onActions={props.onActions} />}
                 {props && current.type === 'emergency' && <EmergencyPreview key={current.id} row={current.raw as EmergencyQueueRow} projectId={projectId} {...props} />}

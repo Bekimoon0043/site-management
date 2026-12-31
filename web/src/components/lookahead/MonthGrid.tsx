@@ -8,6 +8,7 @@ import { addDays, daysBetween, isAm } from '../evm/data';
 import { ReadyChip } from './chips';
 import { mondayOf, roleLabel, type LaItem, type LaWeek } from './la';
 
+import { L } from '../../lib/i18n';
 export interface Holiday { on_date: string; name: string; name_am: string | null; is_tentative: boolean; working?: boolean }
 const MAX_LANES = 6;
 const DOW_EN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -51,19 +52,19 @@ export function MonthGrid({ items, weeks, periodStart, periodEnd, horizonEnd, ho
   const late = items.filter((it) => it.window_role === 'late' || (it.finish && it.finish < (rows[0]?.mon ?? periodStart)));
 
   return (
-    <div className="la-month" role="grid" aria-label={am ? 'የወር የሥራ ዕቅድ' : 'Monthly tasks window'}>
+    <div className="la-month" role="grid" aria-label={am ? 'የወር የሥራ ዕቅድ' : L('Monthly tasks window')}>
       {late.length > 0 && (
-        <div className="la-late" aria-label="Overdue tasks">
-          <span className="la-late-head"><Flame size={13} aria-hidden /> {am ? 'የዘገዩ (ካለፈው የተሸጋገሩ)' : 'Late — carried into this month'}</span>
+        <div className="la-late" aria-label={L('Overdue tasks')}>
+          <span className="la-late-head"><Flame size={13} aria-hidden /> {am ? 'የዘገዩ (ካለፈው የተሸጋገሩ)' : L('Late — carried into this month')}</span>
           {late.map((it) => (
-            <button key={it.id} className="la-bar role-late inline" onClick={() => onOpen(it)} title={`${it.name} · planned finish ${it.finish ?? '—'}`}>
+            <button key={it.id} className="la-bar role-late inline" onClick={() => onOpen(it)} title={`${it.name} · ${L('planned finish')} ${it.finish ?? '—'}`}>
               <span className="la-name">{it.name}</span><ReadyChip item={it} />
             </button>
           ))}
         </div>
       )}
       <div className="la-head" role="row">
-        <div className="la-wk" role="columnheader">{am ? 'ሳምንት' : 'Week'}</div>
+        <div className="la-wk" role="columnheader">{am ? 'ሳምንት' : L('Week')}</div>
         {(am ? DOW_AM : DOW_EN).map((d) => <div key={d} role="columnheader" className="la-dow">{d}</div>)}
         <div className="la-ppc" role="columnheader">PPC</div>
       </div>
@@ -76,8 +77,8 @@ export function MonthGrid({ items, weeks, periodStart, periodEnd, horizonEnd, ho
           <div className={`la-week${r.week?.in_buffer ? ' buffer' : ''}`} role="row" key={r.mon}>
             <div className="la-wk">
               <strong>W{r.week?.week_no ?? '—'}</strong>
-              {r.week?.in_buffer && <span className="xs-text muted">{am ? 'ቀጣይ' : 'next month'}</span>}
-              {r.week && r.week.status !== 'open' && <span className="xs-text muted">{r.week.status === 'closed' ? (am ? 'ተዘግቷል' : 'closed') : (am ? 'ተጀምሯል' : 'locked')}</span>}
+              {r.week?.in_buffer && <span className="xs-text muted">{am ? 'ቀጣይ' : L('next month')}</span>}
+              {r.week && r.week.status !== 'open' && <span className="xs-text muted">{r.week.status === 'closed' ? (am ? 'ተዘግቷል' : L('closed')) : (am ? 'ተጀምሯል' : L('locked'))}</span>}
             </div>
             <div className="la-days" style={{ gridTemplateRows: `auto repeat(${Math.max(lanes, 1)}, 24px) ${hidden ? 'auto' : ''}` }}>
               {Array.from({ length: 6 }, (_, i) => {
@@ -101,18 +102,18 @@ export function MonthGrid({ items, weeks, periodStart, periodEnd, horizonEnd, ho
                 <button key={p.item.id} className={`la-bar role-${p.item.window_role}${p.item.is_critical ? ' crit' : ''}${p.item.status !== 'active' ? ' inactive' : ''}`}
                   style={{ gridColumn: `${p.c0 + 1} / ${p.c1 + 2}`, gridRow: p.lane + 2 }} onClick={() => onOpen(p.item)}
                   title={`${p.item.name} · ${roleLabel(p.item.window_role)} · ${p.item.start} → ${p.item.finish}${p.item.worst_description ? ` · ${p.item.worst_description}` : ''}${p.item.responsible_name ? ` · ${p.item.responsible_name}` : ''}`}>
-                  {p.clipL && <ArrowLeft size={11} aria-label="continues from previous week" />}
+                  {p.clipL && <ArrowLeft size={11} aria-label={L('continues from previous week')} />}
                   {p.item.is_milestone && <Diamond size={11} aria-label="milestone" />}
                   <span className="la-name">{p.item.name}</span>
                   <ReadyChip item={p.item} />
-                  {p.clipR && <ArrowRight size={11} aria-label="continues next week" />}
+                  {p.clipR && <ArrowRight size={11} aria-label={L('continues next week')} />}
                 </button>
               ))}
               {hidden > 0 && (
-                <button className="link-btn la-more" style={{ gridColumn: '1 / -1', gridRow: lanes + 2 }} onClick={() => setExpanded((s) => new Set(s).add(r.mon))}>+{hidden} more ▾</button>
+                <button className="link-btn la-more" style={{ gridColumn: '1 / -1', gridRow: lanes + 2 }} onClick={() => setExpanded((s) => new Set(s).add(r.mon))}>+{hidden} {L('more ▾')}</button>
               )}
               {open && r.lanes > MAX_LANES && (
-                <button className="link-btn la-more" style={{ gridColumn: '1 / -1', gridRow: lanes + 2 }} onClick={() => setExpanded((s) => { const n = new Set(s); n.delete(r.mon); return n; })}>Show less ▴</button>
+                <button className="link-btn la-more" style={{ gridColumn: '1 / -1', gridRow: lanes + 2 }} onClick={() => setExpanded((s) => { const n = new Set(s); n.delete(r.mon); return n; })}>{L('Show less ▴')}</button>
               )}
             </div>
             <div className="la-ppc">
@@ -120,16 +121,16 @@ export function MonthGrid({ items, weeks, periodStart, periodEnd, horizonEnd, ho
                 <>
                   <span className="tnum strong">{r.ppc.completed}/{r.ppc.committed}</span>
                   <span className={`la-ppc-v ${ppcTone(r.ppc.ppc, r.ppc.ppc_target ?? ppcTarget)}`}>{r.ppc.ppc == null ? '—' : `${Math.round(r.ppc.ppc)} %`}</span>
-                  {r.ppc.status !== 'closed' && <span className="xs-text muted">{am ? 'እስካሁን' : 'so far'}</span>}
+                  {r.ppc.status !== 'closed' && <span className="xs-text muted">{am ? 'እስካሁን' : L('so far')}</span>}
                 </>
-              ) : <span className="xs-text muted">{r.placed.length} {am ? 'ሥራ' : 'tasks'}</span>}
+              ) : <span className="xs-text muted">{r.placed.length} {am ? 'ሥራ' : L('tasks')}</span>}
             </div>
           </div>
         );
       })}
-      <div className="la-legend" aria-label="Legend">
+      <div className="la-legend" aria-label={L('Legend')}>
         {(['starting', 'ongoing', 'finishing', 'starting_next', 'late'] as const).map((k) => <span key={k}><i className={`la-sw role-${k}`} />{roleLabel(k)}</span>)}
-        <span><i className="la-sw hol" />{am ? 'በዓል' : 'Holiday'}</span>
+        <span><i className="la-sw hol" />{am ? 'በዓል' : L('Holiday')}</span>
       </div>
     </div>
   );

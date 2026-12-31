@@ -1,3 +1,4 @@
+import { L } from '../../lib/i18n';
 // Users page tools: who can open which page / do which action (role permission matrix), and what is waiting on a
 // user before they are deactivated (user_pending_items, admin only).
 import { Link } from 'react-router-dom';
@@ -30,10 +31,10 @@ export function RoleMatrix({ onClose }: { onClose: () => void }) {
   return (
     <Drawer size="lg" onClose={onClose} title="Role permissions" subtitle="What each role can open and do. The server enforces the same rules; price access follows Settings → Who can see prices.">
       <div className="perm-matrix stack">
-        <h3 className="mb-0">Pages</h3>
+        <h3 className="mb-0">{L('Pages')}</h3>
         <DataTable rows={pages} rowKey={(p) => p.to} exportName="role-pages" stickyFirst
           columns={[{ key: 'label', label: 'Page', id: true, render: (p) => <span>{p.label} <span className="muted small-text">{p.group}</span></span> }, ...cols]} />
-        <h3 className="mb-0">Actions</h3>
+        <h3 className="mb-0">{L('Actions')}</h3>
         <DataTable rows={actions} rowKey={(x) => x.a} exportName="role-actions" stickyFirst
           columns={[{ key: 'a', label: 'Action', id: true, value: (x) => ACTION_LABELS[x.a] }, ...cols]} />
         <p className="small-text muted mb-0">Payments: the office engineer prepares, the coordinator checks, the manager approves and finance pays; a person cannot check or approve what they prepared.</p>
@@ -66,7 +67,7 @@ export function PendingItems({ user, onClose }: { user: Profile; onClose: () => 
             { key: 'requested_at', label: 'Since', render: (r) => dateTime(r.requested_at) },
           ]} />
       )}
-      <p className="small-text muted">Role-based items move to whoever else holds the role on the project. <Link to="/approvals">Open the Approvals inbox</Link>.</p>
+      <p className="small-text muted">{L('Role-based items move to whoever else holds the role on the project.')} <Link to="/approvals">{L('Open the Approvals inbox')}</Link>.</p>
     </Drawer>
   );
 }

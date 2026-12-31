@@ -2,7 +2,7 @@
 // store keepers and engineers reach it from Home / More. Tap → pass detail (verify, return, approve).
 import React, { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { FlashList } from '@shopify/flash-list';
 import { useData, useSession } from '../../lib/app';
 import { canControl } from '../../lib/contract-control';
@@ -11,6 +11,10 @@ import { gatePassLines, gatePasses, isOverdue, type GateFilter } from '../../lib
 import { fmtDate } from '../../lib/format';
 import { t, useLocale } from '../../lib/i18n';
 import { space } from '../../theme';
+import { wt } from '../../lib/workforce-i18n';
+import { canWorkforce } from '../../lib/contract-workforce';
+import { gt } from '../../lib/gate-i18n';
+import { GATE_CHECKIN_ROLES, VISITOR_ROLES } from '../../lib/contract-handover';
 import { Button, ChipGroup, EmptyState, Fab, ListRow, Row, Screen } from '../../components/ui';
 
 export default function GatePasses() {
@@ -43,6 +47,16 @@ export default function GatePasses() {
             <Button title={t('gate.scan')} icon="qrcode-scan" variant="tonal" flex onPress={() => router.push('/gate/scan')} />
             <Button title={t('gate.vehicle')} icon="car-outline" variant="outline" flex onPress={() => router.push('/gate/vehicle')} />
           </Row>
+        ) : null}
+        {GATE_CHECKIN_ROLES.includes(profile.role) ? (
+          <Row>
+            <Button title={gt('gt.today')} icon="truck-delivery-outline" variant="outline" flex onPress={() => router.push('/gate/today' as Href)} />
+            {VISITOR_ROLES.includes(profile.role)
+              ? <Button title={gt('gt.visitors')} icon="account-group-outline" variant="outline" flex onPress={() => router.push('/gate/visitors' as Href)} /> : null}
+          </Row>
+        ) : null}
+        {canWorkforce(profile.role, 'gate.check') ? (
+          <Button title={wt('gatew.title')} icon="card-account-details-outline" variant="ghost" onPress={() => router.push('/gate/worker' as Href)} />
         ) : null}
         <ChipGroup<GateFilter> scroll value={filter} onChange={setFilter} options={[
           { value: 'pending_exit', label: t('gate.pendingExit') }, { value: 'on_loan', label: t('gate.onLoan') },

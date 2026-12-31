@@ -1,0 +1,25 @@
+# Railway config for the "api" service.
+# Service settings: Root Directory = (empty, repo root)   Config file path = /local-server/railway.toml
+# The Docker build context has to be the repo root because the image also needs supabase/migrations and
+# supabase/functions (see local-server/Dockerfile).
+
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "local-server/Dockerfile"
+# Only rebuild the API when something it ships changes (web/ and mobile/ edits do not redeploy it).
+watchPatterns = [
+  "local-server/**",
+  "supabase/migrations/**",
+  "supabase/functions/**",
+  "supabase/seed.sql",
+]
+
+[deploy]
+# The server must answer 200 here once migrations are applied and the database is reachable.
+healthcheckPath = "/health"
+# First boot applies every migration against a Neon compute that may be waking from scale-to-zero.
+healthcheckTimeout = 300
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 10
+# Keep ONE replica: migrations run on boot and the in-process scheduler must not run twice.
+numReplicas = 1

@@ -2,16 +2,21 @@
 import { check, fetchAll, supabase } from '../../lib/supabase';
 import { invalidateAfterWrite } from '../../lib/query';
 import type {
-  ClientContract, ClientIpc, ClientIpcLine, IpcTotals, RpcMapBilling, Variation, VariationLine,
+  BillingAcceptanceRule, BillingQuantity, ClientContract, ClientIpc, ClientIpcLine, IpcTotals, RpcMapBilling, Variation, VariationLine,
 } from '../../lib/contract-billing';
 import type { AppRole } from '../../lib/contract';
 import { BILLING_ROLES } from '../../lib/contract-billing';
+import { withStepUp } from '../Mfa';
 
 type DistOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
 export async function billRpc<N extends keyof RpcMapBilling>(name: N, payload: DistOmit<RpcMapBilling[N], 'op_id'>): Promise<Record<string, unknown>> {
-  const { data, error } = await supabase.rpc(name, { p: { op_id: crypto.randomUUID(), ...payload } });
-  if (error) throw new Error(error.message);
+  // Approving / paying may ask for the authenticator code first (two-factor step-up), then retries.
+  const data = await withStepUp(async () => {
+    const { data: d, error } = await supabase.rpc(name, { p: { op_id: crypto.randomUUID(), ...payload } });
+    if (error) throw new Error(error.message);
+    return d;
+  });
   invalidateAfterWrite();
   return (data ?? {}) as Record<string, unknown>;
 }
@@ -55,3 +60,19 @@ export async function loadBoqRated(projectId: string): Promise<BoqRated[]> {
     .select('id, item_no, description, unit, quantity, boq_rates(rate)' as '*').eq('project_id', projectId).is('deleted_at', null).range(a, b), 20000);
   return rows.map(({ boq_rates: r, ...b }) => ({ ...b, rate: (Array.isArray(r) ? r[0]?.rate : r?.rate) ?? null })).sort(byItemNo);
 }
+
+/** How certificates use quality-accepted quantities on this project (default warn). */
+export async function loadAcceptanceRule(projectId: string): Promise<BillingAcceptanceRule> {
+  const r = check(await supabase.from('project_settings').select('billing_acceptance_rule' as '*').eq('project_id', projectId).maybeSingle()) as
+    { billing_acceptance_rule?: BillingAcceptanceRule } | null;
+  return r?.billing_acceptance_rule ?? 'warn';
+}
+/** Reported vs accepted vs claimed vs certified vs paid per BoQ item. */
+export async function loadBillingQuantities(projectId: string): Promise<BillingQuantity[]> {
+  const { data, error } = await supabase.rpc('billing_quantities', { p_project: projectId });
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as BillingQuantity[]).sort(byItemNo);
+}
+/** A line claims more than quality accepted (only for items under acceptance). */
+export const aboveAccepted = (l: { accepted_qty?: number | null; prev_qty: number }, cum: number) =>
+  l.accepted_qty != null && cum > Math.max(Number(l.accepted_qty), Number(l.prev_qty)) + 0.0005;

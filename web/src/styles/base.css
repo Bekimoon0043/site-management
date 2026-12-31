@@ -27,7 +27,7 @@
   button, select, input, textarea { font: inherit; color: inherit; }
 
   /* Buttons: secondary by default; .primary .danger .ghost; .small/.sm and .lg sizes */
-  button {
+  button, a.button {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     min-height: var(--control-h); padding: 0 12px;
     background: var(--surface); color: var(--text);
@@ -35,7 +35,8 @@
     font-weight: var(--fw-medium); white-space: nowrap; cursor: pointer;
     transition: background var(--dur-fast) ease-out, border-color var(--dur-fast) ease-out, color var(--dur-fast) ease-out;
   }
-  button:hover:not(:disabled) { border-color: var(--border-strong); background: var(--surface-2); }
+  a.button { text-decoration: none; }
+  button:hover:not(:disabled), a.button:hover { border-color: var(--border-strong); background: var(--surface-2); }
   button:disabled { opacity: 0.5; cursor: not-allowed; }
   button.primary { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); }
   button.primary:hover:not(:disabled) { background: var(--primary-hover); border-color: var(--primary-hover); }

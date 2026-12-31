@@ -1,0 +1,103 @@
+// Cost control strings (en + am), spec M23 — read-only budget / forecast / variance summary for price roles.
+// Registered into lib/i18n.ts at load; read with kt(key) (typed, falls back to English).
+import { registerStrings, tx } from './i18n';
+import type { VariancePart } from './contract-budget';
+
+const KT_EN = {
+  'cc.title': 'Cost control',
+  'cc.hint': 'Budget, committed, actual and forecast per cost code',
+  'cc.summary': 'Project summary',
+  'cc.original': 'Original budget',
+  'cc.revised': 'Revised budget',
+  'cc.pending': 'Pending changes',
+  'cc.committed': 'Committed (open orders)',
+  'cc.actual': 'Actual cost',
+  'cc.etc': 'Estimate to complete',
+  'cc.forecast': 'Forecast final cost',
+  'cc.vac': 'Variance at completion',
+  'cc.earned': 'Earned value',
+  'cc.unallocated': 'Not on a budget item',
+  'cc.over': 'Over budget',
+  'cc.under': 'Under budget',
+  'cc.codes': 'By cost code',
+  'cc.items': '{n} item(s)',
+  'cc.variances': 'Why actual differs from earned',
+  'cc.variance': 'Variance (actual − earned)',
+  'cc.varHint': 'Positive = spent more than the work done is worth',
+  'cc.noNorms': 'No estimate norms yet — price, quantity and productivity cannot be split; it shows as Other.',
+  'cc.topItems': 'Items with the biggest variance',
+  'cc.basis.none': 'No budget yet',
+  'cc.basis.none.body': 'Freeze an estimate into a budget on the web console (Cost control) to see the forecast here.',
+  'cc.basis.versions': 'Based on approved budget versions',
+  'cc.basis.budget_lines': 'Based on the material budget lines',
+  'cc.online': 'Needs internet',
+  'cc.online.body': 'Cost figures come from the server. Connect and pull down to refresh.',
+  'cc.offline': 'Offline — figures from {t}',
+  'cc.loaded': 'Figures from {t}',
+  'cc.noAccess': 'Your role cannot see cost figures.',
+  'cc.readOnly': 'Read only — budgets are changed on the web console.',
+  'cc.noCode': 'No cost code',
+  'cc.vat': 'Amounts exclude VAT',
+  'cc.v.price': 'Price', 'cc.v.quantity': 'Quantity used', 'cc.v.productivity': 'Productivity', 'cc.v.waste': 'Waste & damage',
+  'cc.v.rework': 'Rework', 'cc.v.other': 'Other',
+  'cc.vh.price': 'Paid more or less per unit than the estimate (materials, labour and plant rates)',
+  'cc.vh.quantity': 'Used more or less material than the estimate allows for the work done',
+  'cc.vh.productivity': 'More or fewer labour and plant hours than the estimate allows for the work done',
+  'cc.vh.waste': 'Approved damage, waste and losses on site',
+  'cc.vh.rework': 'Cost recorded on nonconformance reports (NCRs)',
+  'cc.vh.other': 'What is left: overheads, subcontract, work not measured yet',
+};
+type KtKey = keyof typeof KT_EN;
+
+const KT_AM: Record<KtKey, string> = {
+  'cc.title': 'የወጪ ቁጥጥር',
+  'cc.hint': 'በወጪ ኮድ በጀት፣ የተያዘ፣ ትክክለኛ እና ትንበያ',
+  'cc.summary': 'የፕሮጀክቱ ማጠቃለያ',
+  'cc.original': 'የመጀመሪያው በጀት',
+  'cc.revised': 'የተሻሻለው በጀት',
+  'cc.pending': 'በመጠባበቅ ላይ ያሉ ለውጦች',
+  'cc.committed': 'የተያዘ (ክፍት ትዕዛዞች)',
+  'cc.actual': 'ትክክለኛ ወጪ',
+  'cc.etc': 'ለማጠናቀቅ የሚገመት',
+  'cc.forecast': 'የሚገመት የመጨረሻ ወጪ',
+  'cc.vac': 'በማጠናቀቂያ ያለው ልዩነት',
+  'cc.earned': 'የተገኘ እሴት',
+  'cc.unallocated': 'በበጀት ንጥል ላይ ያልተመደበ',
+  'cc.over': 'ከበጀት በላይ',
+  'cc.under': 'ከበጀት በታች',
+  'cc.codes': 'በወጪ ኮድ',
+  'cc.items': '{n} ንጥል',
+  'cc.variances': 'ትክክለኛ ወጪ ከተገኘው እሴት ለምን ተለየ',
+  'cc.variance': 'ልዩነት (ትክክለኛ − የተገኘ)',
+  'cc.varHint': 'አዎንታዊ = ከተሠራው ሥራ ዋጋ በላይ ወጪ ተደርጓል',
+  'cc.noNorms': 'የግምት መለኪያዎች ገና የሉም — ዋጋ፣ መጠን እና ምርታማነት ሊለዩ አይችሉም፤ እንደ ሌላ ይታያል።',
+  'cc.topItems': 'ትልቅ ልዩነት ያላቸው ንጥሎች',
+  'cc.basis.none': 'ገና በጀት የለም',
+  'cc.basis.none.body': 'ትንበያውን እዚህ ለማየት በድር ኮንሶሉ (የወጪ ቁጥጥር) ግምቱን ወደ በጀት ያስገቡ።',
+  'cc.basis.versions': 'በጸደቁ የበጀት ስሪቶች ላይ የተመሠረተ',
+  'cc.basis.budget_lines': 'በዕቃ በጀት መስመሮች ላይ የተመሠረተ',
+  'cc.online': 'ኢንተርኔት ያስፈልጋል',
+  'cc.online.body': 'የወጪ አሃዞች ከሰርቨሩ ይመጣሉ። ይገናኙና ለማደስ ወደ ታች ይጎትቱ።',
+  'cc.offline': 'ከመስመር ውጪ — የ{t} አሃዞች',
+  'cc.loaded': 'የ{t} አሃዞች',
+  'cc.noAccess': 'የእርስዎ ሚና የወጪ አሃዞችን ማየት አይችልም።',
+  'cc.readOnly': 'ለንባብ ብቻ — በጀቶች የሚቀየሩት በድር ኮንሶሉ ነው።',
+  'cc.noCode': 'የወጪ ኮድ የለም',
+  'cc.vat': 'መጠኖቹ ተ.እ.ታን አያካትቱም',
+  'cc.v.price': 'ዋጋ', 'cc.v.quantity': 'ጥቅም ላይ የዋለ መጠን', 'cc.v.productivity': 'ምርታማነት', 'cc.v.waste': 'ብክነት እና ጉዳት',
+  'cc.v.rework': 'እንደገና መሥራት', 'cc.v.other': 'ሌላ',
+  'cc.vh.price': 'በአንድ መለኪያ ከግምቱ በላይ ወይም በታች ተከፍሏል (የዕቃ፣ የሰው ኃይል እና የማሽን ዋጋ)',
+  'cc.vh.quantity': 'ለተሠራው ሥራ ግምቱ ከሚፈቅደው በላይ ወይም በታች ዕቃ ጥቅም ላይ ውሏል',
+  'cc.vh.productivity': 'ለተሠራው ሥራ ግምቱ ከሚፈቅደው በላይ ወይም በታች የሰው ኃይል እና የማሽን ሰዓት',
+  'cc.vh.waste': 'በሳይት የጸደቁ ጉዳቶች፣ ብክነቶች እና መጥፋቶች',
+  'cc.vh.rework': 'በጥራት ጉድለት ሪፖርቶች (NCR) ላይ የተመዘገበ ወጪ',
+  'cc.vh.other': 'ቀሪው፦ ተደራራቢ ወጪዎች፣ ንዑስ ተቋራጭ፣ ገና ያልተለካ ሥራ',
+};
+
+registerStrings('en', KT_EN as unknown as Record<string, string>);
+registerStrings('am', KT_AM as Record<string, string>);
+
+/** Typed translator for cost-control strings (falls back to English). */
+export const kt = (key: KtKey, vars?: Record<string, string | number>): string => tx(key, KT_EN[key], vars);
+export const ktPart = (p: VariancePart) => kt(`cc.v.${p}` as KtKey);
+export const ktPartHint = (p: VariancePart) => kt(`cc.vh.${p}` as KtKey);

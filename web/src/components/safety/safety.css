@@ -1,0 +1,24 @@
+/* Safety register (components/safety): stop-work band, filters, walk checklist. */
+.safety-stop-band {
+  display: flex; gap: var(--sp-3); align-items: flex-start;
+  background: var(--danger-soft); color: var(--danger-on); border: 1px solid var(--danger);
+  border-radius: var(--radius-lg); padding: var(--sp-3) var(--sp-4); margin-bottom: var(--sp-4);
+}
+.safety-stop-band svg { color: var(--danger); flex: none; margin-top: 2px; }
+.safety-stop-band ul { margin: var(--sp-1) 0 var(--sp-2); padding-left: var(--sp-4); }
+.safety-stop-band li { margin: 2px 0; }
+.safety-stop-band .link-btn { color: inherit; text-decoration: underline; font-weight: 600; }
+.safety-filter { padding: var(--sp-2) var(--sp-3) 0; }
+.safety-overdue { color: var(--danger); font-weight: 600; }
+
+.safety-walk-list { display: flex; flex-direction: column; gap: var(--sp-2); }
+.safety-walk-item { display: grid; grid-template-columns: 1fr auto; gap: var(--sp-2) var(--sp-3); align-items: center;
+  padding: var(--sp-2) 0; border-bottom: 1px solid var(--border, rgba(0,0,0,.08)); }
+.safety-walk-item:last-child { border-bottom: 0; }
+.safety-walk-item .note { grid-column: 1 / -1; }
+.safety-walk-choice { display: inline-flex; gap: 4px; }
+.safety-walk-choice button { min-width: 56px; }
+.safety-walk-choice button.on-ok { background: var(--success-soft, #DDF3E4); border-color: var(--success, #1A7F37); }
+.safety-walk-choice button.on-issue { background: var(--danger-soft); border-color: var(--danger); color: var(--danger-on); }
+.safety-walk-choice button.on-na { background: var(--surface-2, #eee); }
+.safety-officers { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }

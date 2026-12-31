@@ -22,6 +22,8 @@ import {
   ActionTile, Banner, Card, Grid, HeroAction, KpiTile, LastSynced, ListRow, Screen, Section, Sheet, Text, type IconName,
 } from '../../components/ui';
 import { kindFor, type RoleKind } from '../../components/AppChrome';
+import { DesignHome } from '../../components/DesignHome';
+import { HoldBanner } from '../../components/HoldBanner';
 
 interface Task { id: string; icon: IconName; tone: Tone; title: string; sub: string; href: Href; stripe: Tone }
 interface Kpi { label: string; value: number | string; sub?: string; tone?: Tone; href: Href }
@@ -118,7 +120,13 @@ function buildTasks(kind: RoleKind, projectId: string, userId: string, c: Dashbo
   return { tasks, total, all: '/approvals' };
 }
 
+/** External design accounts get the Design register as their home; everyone else the role dashboard. */
 export default function Home() {
+  const { profile } = useSession();
+  return kindFor(profile.role) === 'design' ? <DesignHome /> : <RoleHome />;
+}
+
+function RoleHome() {
   const { profile, project } = useSession();
   const kind = kindFor(profile.role);
   const [more, setMore] = useState(false);
@@ -267,6 +275,7 @@ export default function Home() {
   return (
     <Screen insetBottom={false} gap={space[4]}>
       <Text variant="bodySm" tone="muted">{greeting()}, {first} · {locale === 'am' ? ROLE_LABELS_AM[profile.role] : ROLE_LABELS[profile.role]}</Text>
+      <HoldBanner />
       {hero ? <HeroAction icon={hero.icon} label={hero.label} hint={hero.hint} onPress={() => go(hero.href)} /> : null}
 
       <Section title={t('home.needsYou')} action={total > tasks.length ? t('home.seeAll', { n: total }) : undefined} onAction={() => go(all)}>

@@ -45,5 +45,5 @@ export function Segmented<V extends string>({ options, value, onChange, label, s
 const styles = StyleSheet.create({
   wrap: { gap: 4 },
   frame: { flexDirection: 'row', borderRadius: radius.md, padding: 3, gap: 3, minHeight: 48 },
-  seg: { flex: 1, minHeight: 42, borderRadius: radius.sm + 2, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, paddingHorizontal: 6, overflow: 'hidden' },
+  seg: { flex: 1, minHeight: 48, borderRadius: radius.sm + 2, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, paddingHorizontal: 6, overflow: 'hidden' },
 });

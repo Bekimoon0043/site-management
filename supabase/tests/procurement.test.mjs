@@ -207,7 +207,7 @@ async function main() {
   // ---- approval ------------------------------------------------------------------
   console.log('\nPO approval');
   await as(U.procurement, () => rpc('po_action', { op_id: uuid(), po_id: PO, action: 'submit' }));
-  await as(U.manager, () => db.query(`insert into approval_limits (project_id, role, max_value) values ($1, 'coordinator', 100000)`, [P]));
+  await as(U.admin, () => db.query(`insert into approval_limits (project_id, role, max_value) values ($1, 'coordinator', 100000)`, [P]));
   await expectError(as(U.procurement, () => rpc('po_action', { po_id: PO, action: 'approve' })), /not allowed/, 'procurement cannot approve POs');
   await expectError(as(U.coordinator, () => rpc('po_action', { po_id: PO, action: 'approve' })),
     /exceeds your approval limit of 100000/, 'coordinator blocked by approval limit (542,800 > 100,000)');

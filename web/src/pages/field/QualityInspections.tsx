@@ -11,6 +11,7 @@ import { useUrlFilters } from '../../lib/url';
 import { SBadge } from '../../components/field/StatusBadge';
 import { DataTable, Drawer, ErrorBanner, Field, FilterBar, FilterDate, FilterSelect, SearchInput, toast, useBusy } from '../../components/ui';
 
+import { L as tx } from '../../lib/i18n';
 export type InspRow = Inspection & { checklist_templates: { code: string; name: string } | null };
 
 /** Active templates visible to the project (project-specific + company-wide). */
@@ -45,32 +46,32 @@ export function InspectionsTab() {
     <>
       <ErrorBanner error={q.error ?? lk.error} onRetry={q.reload} />
       <FilterBar active={active} onClear={clear}
-        right={canField(auth.profile?.role, 'inspection.request') && <button className="primary" onClick={() => setCreating(true)}><Plus size={14} aria-hidden />Request inspection</button>}>
-        <SearchInput value={f.q} onChange={(v) => setF('q', v)} placeholder="Inspection no., element, consultant" />
-        <FilterSelect label="Status" value={f.status} onChange={(v) => setF('status', v)} options={[{ value: 'requested', label: 'Requested' }, { value: 'completed', label: 'Completed' }, { value: 'cancelled', label: 'Cancelled' }]} />
-        <FilterSelect label="Result" value={f.result} onChange={(v) => setF('result', v)} options={[{ value: 'pass', label: 'Pass' }, { value: 'conditional', label: 'Conditional' }, { value: 'fail', label: 'Fail' }]} />
-        <FilterSelect label="Checklist" value={f.template} onChange={(v) => setF('template', v)} options={(tpl.data ?? []).map((t) => ({ value: t.id, label: `${t.code} — ${t.name}` }))} />
-        <FilterSelect label="Block" value={f.block} onChange={(v) => setF('block', v)} options={(L?.blocks ?? []).map((b) => ({ value: b.id, label: b.code }))} />
-        <FilterSelect label="Element" value={f.element} onChange={(v) => setF('element', v)} options={(L?.elements ?? []).map((e) => ({ value: e.id, label: L!.element(e.id) }))} />
-        <FilterDate label="From" value={f.from} onChange={(v) => setF('from', v)} />
+        right={canField(auth.profile?.role, 'inspection.request') && <button className="primary" onClick={() => setCreating(true)}><Plus size={14} aria-hidden />{tx("Request inspection")}</button>}>
+        <SearchInput value={f.q} onChange={(v) => setF('q', v)} placeholder={tx("Inspection no., element, consultant")} />
+        <FilterSelect label={tx("Status")} value={f.status} onChange={(v) => setF('status', v)} options={[{ value: 'requested', label: tx("Requested") }, { value: 'completed', label: tx("Completed") }, { value: 'cancelled', label: tx("Cancelled") }]} />
+        <FilterSelect label={tx("Result")} value={f.result} onChange={(v) => setF('result', v)} options={[{ value: 'pass', label: tx("Pass") }, { value: 'conditional', label: tx("Conditional") }, { value: 'fail', label: tx("Fail") }]} />
+        <FilterSelect label={tx("Checklist")} value={f.template} onChange={(v) => setF('template', v)} options={(tpl.data ?? []).map((t) => ({ value: t.id, label: `${t.code} — ${t.name}` }))} />
+        <FilterSelect label={tx("Block")} value={f.block} onChange={(v) => setF('block', v)} options={(L?.blocks ?? []).map((b) => ({ value: b.id, label: b.code }))} />
+        <FilterSelect label={tx("Element")} value={f.element} onChange={(v) => setF('element', v)} options={(L?.elements ?? []).map((e) => ({ value: e.id, label: L!.element(e.id) }))} />
+        <FilterDate label={tx("From")} value={f.from} onChange={(v) => setF('from', v)} />
         <FilterDate label="to" value={f.to} onChange={(v) => setF('to', v)} />
       </FilterBar>
       <DataTable rows={rows} loading={!q.data || !L} error={q.error} onRetry={q.reload} urlKey="i_" stickyFirst exportName="inspections" viewKey="inspections"
         filtered={active > 0} onClearFilters={clear} onRowClick={(r) => nav(`/quality/inspections/${r.id}`)}
-        empty={{ title: 'No inspections yet', body: 'Inspections requested and performed on site appear here with their results.' }}
+        empty={{ title: tx("No inspections yet"), body: tx("Inspections requested and performed on site appear here with their results.") }}
         columns={[
-          { key: 'number', label: 'Inspection', id: true },
-          { key: 'template', label: 'Checklist', value: (r) => r.checklist_templates ? `${r.checklist_templates.code} — ${r.checklist_templates.name}` : '' },
-          { key: 'element', label: 'Element', value: (r) => L?.element(r.element_id) },
-          { key: 'status', label: 'Status', render: (r) => <SBadge value={r.status} /> },
-          { key: 'result', label: 'Result', value: (r) => r.result ?? '', render: (r) => <SBadge value={r.result} /> },
-          { key: 'requested_for', label: 'Requested for', value: (r) => r.requested_for, render: (r) => dateTime(r.requested_for) },
-          { key: 'inspected_at', label: 'Inspected', value: (r) => r.inspected_at, render: (r) => dateTime(r.inspected_at) },
-          { key: 'inspector', label: 'Inspector', value: (r) => L?.person(r.inspector_id) },
-          { key: 'consultant_name', label: 'Consultant' },
-          { key: 'requested_by', label: 'Requested by', hidden: true, value: (r) => L?.person(r.requested_by) },
-          { key: 'reinspection', label: 'Re-inspection', hidden: true, value: (r) => (r.reinspection_of ? 'Yes' : '') },
-          { key: 'created_at', label: 'Created', hidden: true, value: (r) => r.created_at, render: (r) => date(r.created_at) },
+          { key: 'number', label: tx("Inspection"), id: true },
+          { key: 'template', label: tx("Checklist"), value: (r) => r.checklist_templates ? `${r.checklist_templates.code} — ${r.checklist_templates.name}` : '' },
+          { key: 'element', label: tx("Element"), value: (r) => L?.element(r.element_id) },
+          { key: 'status', label: tx("Status"), render: (r) => <SBadge value={r.status} /> },
+          { key: 'result', label: tx("Result"), value: (r) => r.result ?? '', render: (r) => <SBadge value={r.result} /> },
+          { key: 'requested_for', label: tx("Requested for"), value: (r) => r.requested_for, render: (r) => dateTime(r.requested_for) },
+          { key: 'inspected_at', label: tx("Inspected"), value: (r) => r.inspected_at, render: (r) => dateTime(r.inspected_at) },
+          { key: 'inspector', label: tx("Inspector"), value: (r) => L?.person(r.inspector_id) },
+          { key: 'consultant_name', label: tx("Consultant") },
+          { key: 'requested_by', label: tx("Requested by"), hidden: true, value: (r) => L?.person(r.requested_by) },
+          { key: 'reinspection', label: tx("Re-inspection"), hidden: true, value: (r) => (r.reinspection_of ? 'Yes' : '') },
+          { key: 'created_at', label: tx("Created"), hidden: true, value: (r) => r.created_at, render: (r) => date(r.created_at) },
         ]} />
       {creating && <RequestInspectionDrawer onClose={() => setCreating(false)} onDone={(id) => nav(`/quality/inspections/${id}`)} />}
     </>
@@ -93,30 +94,30 @@ function RequestInspectionDrawer({ onClose, onDone }: { onClose: () => void; onD
     const number = await nextNumber(auth.project?.code ?? 'PRJ', 'INS', 'inspections');
     await rpcx('request_inspection', { id, project_id: projectId, number, template_id: form.template_id, element_id: form.element_id,
       requested_for: form.requested_for ? new Date(form.requested_for).toISOString() : undefined, remarks: optStr(form.remarks) });
-    toast.success(`${number} requested`);
+    toast.success(`${number} ${tx("requested")}`);
     onDone(id);
   });
   return (
-    <Drawer title="Request inspection" onClose={onClose} footer={<>
-      <button onClick={onClose}>Cancel</button>
-      <button className="primary" disabled={busy} onClick={() => void save()}>{busy && <span className="spinner" />}Request</button>
+    <Drawer title={tx("Request inspection")} onClose={onClose} footer={<>
+      <button onClick={onClose}>{tx("Cancel")}</button>
+      <button className="primary" disabled={busy} onClick={() => void save()}>{busy && <span className="spinner" />}{tx("Request")}</button>
     </>}>
       <ErrorBanner error={error ?? tpl.error} />
       <div className="form-grid one">
-        <Field label="Element" required>
+        <Field label={tx("Element")} required>
           <select data-autofocus value={form.element_id} onChange={(e) => setForm({ ...form, element_id: e.target.value })}>
-            <option value="">Choose…</option>
+            <option value="">{tx("Choose…")}</option>
             {(L?.elements ?? []).map((e) => <option key={e.id} value={e.id}>{L!.element(e.id)} · {e.element_type}</option>)}
           </select>
         </Field>
-        <Field label="Checklist" required hint={el ? `Checklists for ${el.element_type} elements` : undefined}>
+        <Field label={tx("Checklist")} required hint={el ? `${tx("Checklists for")} ${el.element_type} elements` : undefined}>
           <select value={form.template_id} onChange={(e) => setForm({ ...form, template_id: e.target.value })}>
-            <option value="">Choose…</option>
+            <option value="">{tx("Choose…")}</option>
             {templates.map((t) => <option key={t.id} value={t.id}>{t.code} — {t.name}</option>)}
           </select>
         </Field>
-        <Field label="Requested for"><input type="datetime-local" value={form.requested_for} onChange={(e) => setForm({ ...form, requested_for: e.target.value })} /></Field>
-        <Field label="Remarks"><textarea rows={3} value={form.remarks} onChange={(e) => setForm({ ...form, remarks: e.target.value })} /></Field>
+        <Field label={tx("Requested for")}><input type="datetime-local" value={form.requested_for} onChange={(e) => setForm({ ...form, requested_for: e.target.value })} /></Field>
+        <Field label={tx("Remarks")}><textarea rows={3} value={form.remarks} onChange={(e) => setForm({ ...form, remarks: e.target.value })} /></Field>
       </div>
     </Drawer>
   );

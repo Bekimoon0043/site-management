@@ -1,3 +1,4 @@
+import { L } from '../lib/i18n';
 import { useState } from 'react';
 import { useProjectId } from '../lib/auth';
 import { useAsync, useLookups } from '../lib/hooks';
@@ -64,7 +65,7 @@ export function Audit() {
         <FilterSelect label="User" value={f.user} onChange={(v) => setF('user', v)} options={(lk.data?.profiles ?? []).map((p) => ({ value: p.id, label: p.full_name || p.email || '' }))} />
         <FilterDate label="From" value={f.from} onChange={(v) => setF('from', v)} />
         <FilterDate label="To" value={f.to} onChange={(v) => setF('to', v)} />
-        <FilterText label="Record id" value={f.record} onChange={(v) => setF('record', v)} placeholder="uuid" />
+        <FilterText label="Record id" value={f.record} onChange={(v) => setF('record', v)} placeholder={L('uuid')} />
       </FilterBar>
       <ErrorBanner error={q.error} onRetry={q.reload} />
       <DataTable rows={q.data?.rows ?? []} loading={!q.data || q.loading} exportName="audit-log" rowKey={(r) => String(r.id)} activeKey={openId}
@@ -86,7 +87,7 @@ export function Audit() {
           <p className="muted small-text">Record {open.record_id}</p>
           <div className="table-wrap">
             <table className="diff">
-              <thead><tr><th>Field</th>{open.action !== 'insert' && <th>Before</th>}{open.action !== 'delete' && <th>After</th>}</tr></thead>
+              <thead><tr><th>{L('Field')}</th>{open.action !== 'insert' && <th>{L('Before')}</th>}{open.action !== 'delete' && <th>{L('After')}</th>}</tr></thead>
               <tbody>
                 {keys.map((k) => (
                   <tr key={k}>

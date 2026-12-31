@@ -11,6 +11,7 @@ import { flowRpc } from '../../lib/flows';
 import { nextDocNumber } from '../../lib/device-numbers';
 import { dueIn, qty as fmtQty, shortDate } from '../../lib/format';
 import { Badge, Banner, DataTable, Drawer, ErrorBanner, Field, FilterBar, Loading, QtyInput, SearchInput, Tabs, toast, useBusy, type Tone } from '../ui';
+import { L as tx } from '../../lib/i18n';
 
 type PoLineLite = { id: string; line_no: number; material_spec_id: string; qty: number; qty_accepted: number; mr_line_id: string | null; closed: boolean; deleted_at: string | null };
 type NoticeLite = { id: string; po_id: string; status: string; expected_date: string; store_id: string; lines: { po_line_id: string; qty: number }[]; vehicle_plate: string | null; driver_name: string | null };
@@ -24,13 +25,13 @@ const OPEN_NOTICE = ['notified', 'acknowledged', 'reschedule_requested', 'arrive
 const RECEIVABLE = ['approved', 'sent', 'partially_received'];
 
 export function poStage(po: IncomingPo, notice?: NoticeLite): { label: string; tone: Tone; step: number } {
-  if (po.status === 'draft') return { label: 'Being prepared by procurement', tone: 'neutral', step: 0 };
-  if (po.status === 'submitted') return { label: 'Awaiting approval', tone: 'warning', step: 1 };
-  if (po.status === 'approved') return { label: 'Approved — not yet sent to supplier', tone: 'info', step: 2 };
-  if (notice?.status === 'arrived') return { label: 'At the gate', tone: 'violet', step: 4 };
-  if (notice) return { label: 'Delivery announced', tone: 'info', step: 4 };
-  if (po.status === 'partially_received') return { label: 'Partially received', tone: 'violet', step: 4 };
-  return { label: 'Ordered — on the way', tone: 'success', step: 3 };
+  if (po.status === 'draft') return { label: tx('Being prepared by procurement'), tone: 'neutral', step: 0 };
+  if (po.status === 'submitted') return { label: tx('Awaiting approval'), tone: 'warning', step: 1 };
+  if (po.status === 'approved') return { label: tx('Approved — not yet sent to supplier'), tone: 'info', step: 2 };
+  if (notice?.status === 'arrived') return { label: tx('At the gate'), tone: 'violet', step: 4 };
+  if (notice) return { label: tx('Delivery announced'), tone: 'info', step: 4 };
+  if (po.status === 'partially_received') return { label: tx('Partially received'), tone: 'violet', step: 4 };
+  return { label: tx('Ordered — on the way'), tone: 'success', step: 3 };
 }
 
 const outstanding = (l: PoLineLite) => (l.closed || l.deleted_at ? 0 : Math.max(Number(l.qty) - Number(l.qty_accepted), 0));
@@ -75,32 +76,32 @@ export function IncomingOrders({ L, projectId }: { L: Lookups; projectId: string
 
   return (
     <div className="stack">
-      <FilterBar right={<SearchInput value={term} onChange={setTerm} placeholder="PO or supplier" />}>
-        <Tabs variant="segmented" label="Incoming view" value={view} onChange={setView}
-          tabs={[{ key: 'all', label: 'All open orders', count: q.data?.pos.length }, { key: 'due', label: 'Due in 3 days', count: due, hot: due > 0 }]} />
+      <FilterBar right={<SearchInput value={term} onChange={setTerm} placeholder={tx('PO or supplier')} />}>
+        <Tabs variant="segmented" label={tx('Incoming view')} value={view} onChange={setView}
+          tabs={[{ key: 'all', label: tx('All open orders'), count: q.data?.pos.length }, { key: 'due', label: tx('Due in 3 days'), count: due, hot: due > 0 }]} />
       </FilterBar>
       <ErrorBanner error={q.error} onRetry={q.reload} />
       <DataTable rows={rows} rowKey={(p) => p.id} loading={!q.data} maxHeight="none"
-        empty={{ title: 'Nothing on order', body: 'Awarded and approved purchase orders appear here until they are fully received.' }}
+        empty={{ title: tx('Nothing on order'), body: tx('Awarded and approved purchase orders appear here until they are fully received.') }}
         columns={[
-          { key: 'number', label: 'PO', id: true, render: (p) => <Link to={`/procurement/po/${p.id}`}>{p.number}</Link> },
-          { key: 'supplier', label: 'Supplier', value: (p) => p.suppliers?.name ?? '' },
-          { key: 'stage', label: 'Stage', value: (p) => poStage(p, noticeOf.get(p.id)).label,
+          { key: 'number', label: tx('PO'), id: true, render: (p) => <Link to={`/procurement/po/${p.id}`}>{p.number}</Link> },
+          { key: 'supplier', label: tx('Supplier'), value: (p) => p.suppliers?.name ?? '' },
+          { key: 'stage', label: tx('Stage'), value: (p) => poStage(p, noticeOf.get(p.id)).label,
             render: (p) => { const s = poStage(p, noticeOf.get(p.id)); return <Badge tone={s.tone} label={s.label} icon={null} />; } },
-          { key: 'expected', label: 'Expected', value: (p) => noticeOf.get(p.id)?.expected_date ?? p.eta ?? p.expected_date ?? '',
+          { key: 'expected', label: tx('Expected'), value: (p) => noticeOf.get(p.id)?.expected_date ?? p.eta ?? p.expected_date ?? '',
             render: (p) => {
               const d = noticeOf.get(p.id)?.expected_date ?? p.eta ?? p.expected_date;
               const x = d && RECEIVABLE.includes(p.status) ? dueIn(d) : null;
               return d ? <span className="nowrap">{shortDate(d)}{x?.text && <span className={`small-text ${x.late ? 'danger-text' : 'muted'}`}> {x.text}</span>}</span> : '—';
             } },
-          { key: 'store', label: 'Deliver to', value: (p) => L.store(p.delivery_store_id) },
-          { key: 'items', label: 'Still to come', value: (p) => p.po_lines.filter((l) => !l.deleted_at && (outstanding(l) > 0 || !RECEIVABLE.includes(p.status)))
+          { key: 'store', label: tx('Deliver to'), value: (p) => L.store(p.delivery_store_id) },
+          { key: 'items', label: tx('Still to come'), value: (p) => p.po_lines.filter((l) => !l.deleted_at && (outstanding(l) > 0 || !RECEIVABLE.includes(p.status)))
             .map((l) => `${L.spec(l.material_spec_id)} ${fmtQty(RECEIVABLE.includes(p.status) ? outstanding(l) : l.qty, L.specUom(l.material_spec_id))}`).join(' · ') },
           { key: 'act', label: '', sortable: false, noExport: true, render: (p) => (canGrn && RECEIVABLE.includes(p.status)
-            ? <button className="small primary" onClick={(e) => { e.stopPropagation(); setReceive({ po: p, notice: noticeOf.get(p.id) }); }}><PackageCheck size={14} aria-hidden />Receive (GRN)</button>
+            ? <button className="small primary" onClick={(e) => { e.stopPropagation(); setReceive({ po: p, notice: noticeOf.get(p.id) }); }}><PackageCheck size={14} aria-hidden />{tx('Receive (GRN)')}</button>
             : null) },
         ]} />
-      {!canGrn && <p className="muted small-text mb-0">Store keepers receive these orders with a GRN when the truck arrives.</p>}
+      {!canGrn && <p className="muted small-text mb-0">{tx('Store keepers receive these orders with a GRN when the truck arrives.')}</p>}
       {receive && <GrnFromPoDrawer po={receive.po} notice={receive.notice} L={L} onClose={() => setReceive(null)} onDone={() => q.reload()} />}
     </div>
   );
@@ -141,33 +142,33 @@ export function GrnFromPoDrawer({ po, notice, L, onClose, onDone }: { po: Incomi
 
   return (
     <Drawer size="lg" title={`Receive ${po.number} (GRN)`} subtitle={`${po.suppliers?.name ?? ''}${notice ? ` · delivery announced for ${shortDate(notice.expected_date)}` : ''}`} onClose={onClose}
-      footer={<><button onClick={onClose} disabled={busy}>Cancel</button><button className="primary" disabled={busy || !lines.length} onClick={go}>{busy && <span className="spinner" />}Post GRN</button></>}>
+      footer={<><button onClick={onClose} disabled={busy}>{tx('Cancel')}</button><button className="primary" disabled={busy || !lines.length} onClick={go}>{busy && <span className="spinner" />}{tx('Post GRN')}</button></>}>
       <div className="stack">
         <ErrorBanner error={error ?? lq.error} />
-        {!notice && <Banner tone="info">No delivery notice for this order — you can still receive it against the purchase order.</Banner>}
+        {!notice && <Banner tone="info">{tx('No delivery notice for this order — you can still receive it against the purchase order.')}</Banner>}
         <div className="form-grid">
-          <Field label="Receiving store" required>
+          <Field label={tx('Receiving store')} required>
             <select value={store} onChange={(e) => setStore(e.target.value)}>
-              <option value="">Choose…</option>
+              <option value="">{tx('Choose…')}</option>
               {stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           </Field>
-          <Field label="Supplier delivery note no."><input value={h.delivery_note_no} onChange={(e) => setH({ ...h, delivery_note_no: e.target.value })} data-autofocus /></Field>
-          <Field label="Vehicle plate"><input value={h.vehicle_plate} onChange={(e) => setH({ ...h, vehicle_plate: e.target.value.toUpperCase() })} /></Field>
-          <Field label="Driver"><input value={h.driver_name} onChange={(e) => setH({ ...h, driver_name: e.target.value })} /></Field>
-          <Field label="Remarks" wide><input value={h.remarks} onChange={(e) => setH({ ...h, remarks: e.target.value })} /></Field>
+          <Field label={tx('Supplier delivery note no.')}><input value={h.delivery_note_no} onChange={(e) => setH({ ...h, delivery_note_no: e.target.value })} data-autofocus /></Field>
+          <Field label={tx('Vehicle plate')}><input value={h.vehicle_plate} onChange={(e) => setH({ ...h, vehicle_plate: e.target.value.toUpperCase() })} /></Field>
+          <Field label={tx('Driver')}><input value={h.driver_name} onChange={(e) => setH({ ...h, driver_name: e.target.value })} /></Field>
+          <Field label={tx('Remarks')} wide><input value={h.remarks} onChange={(e) => setH({ ...h, remarks: e.target.value })} /></Field>
         </div>
-        {!lq.data ? <Loading lines={4} /> : !lines.length ? <Banner tone="ok">Everything on this order has been received.</Banner> : (
+        {!lq.data ? <Loading lines={4} /> : !lines.length ? <Banner tone="ok">{tx('Everything on this order has been received.')}</Banner> : (
           <DataTable rows={lines} rowKey={(l) => l.id} maxHeight="none" columns={[
-            { key: 'spec', label: 'Material', value: (l) => L.spec(l.material_spec_id) },
-            { key: 'out', label: notice ? 'Announced' : 'Outstanding', align: 'right', render: (l) => fmtQty(announced(l), L.specUom(l.material_spec_id)) },
-            { key: 'del', label: 'Delivered', align: 'right', render: (l) => <QtyInput width={110} value={r(l).del} unit={L.specUom(l.material_spec_id)} min={0} aria-label="Delivered" onChange={(v) => setR(l, { del: v })} /> },
-            { key: 'rej', label: 'Rejected', align: 'right', render: (l) => <QtyInput width={100} value={r(l).rej} min={0} aria-label="Rejected" onChange={(v) => setR(l, { rej: v })} /> },
-            { key: 'res', label: 'Inspection', render: (l) => (
-              <select aria-label="Inspection result" value={r(l).result} onChange={(e) => setR(l, { result: e.target.value as 'pass' })}>
-                <option value="pass">Pass</option><option value="conditional">Conditional</option><option value="reject">Reject</option>
+            { key: 'spec', label: tx('Material'), value: (l) => L.spec(l.material_spec_id) },
+            { key: 'out', label: notice ? tx('Announced') : tx('Outstanding'), align: 'right', render: (l) => fmtQty(announced(l), L.specUom(l.material_spec_id)) },
+            { key: 'del', label: tx('Delivered'), align: 'right', render: (l) => <QtyInput width={110} value={r(l).del} unit={L.specUom(l.material_spec_id)} min={0} aria-label={tx('Delivered')} onChange={(v) => setR(l, { del: v })} /> },
+            { key: 'rej', label: tx('Rejected'), align: 'right', render: (l) => <QtyInput width={100} value={r(l).rej} min={0} aria-label={tx('Rejected')} onChange={(v) => setR(l, { rej: v })} /> },
+            { key: 'res', label: tx('Inspection'), render: (l) => (
+              <select aria-label={tx('Inspection result')} value={r(l).result} onChange={(e) => setR(l, { result: e.target.value as 'pass' })}>
+                <option value="pass">{tx('Pass')}</option><option value="conditional">{tx('Conditional')}</option><option value="reject">{tx('Reject')}</option>
               </select>) },
-            { key: 'notes', label: 'Notes', render: (l) => <input aria-label="Inspection notes" value={r(l).notes} onChange={(e) => setR(l, { notes: e.target.value })} /> },
+            { key: 'notes', label: tx('Notes'), render: (l) => <input aria-label={tx('Inspection notes')} value={r(l).notes} onChange={(e) => setR(l, { notes: e.target.value })} /> },
           ]} />
         )}
         <p className="muted small-text mb-0">Accepted = delivered − rejected. The stock balance and bin card update as soon as the GRN is posted.</p>

@@ -729,7 +729,12 @@ export async function seedRichDemo({ db, asUser, createAuthUser }) {
         if (action === 'approve') {
           // POs traced to management-approved PRs at the lowest quotation are approved automatically on submit.
           const cur = await one('select status, auto_approved from purchase_orders where id = $1', [po.id]);
-          if (cur?.status === 'approved' && cur.auto_approved) return cur;
+          if (cur?.status === 'approved') return cur;
+        }
+        if (action === 'submit') {
+          // An award can now produce an already-approved PO; there is nothing to submit then.
+          const cur = await one('select status from purchase_orders where id = $1', [po.id]);
+          if (cur && cur.status !== 'draft') return cur;
         }
         const who = arg.by ?? { submit: 'proc', approve: 'manager', reject: 'manager', send: 'proc', cancel: 'proc', close: 'proc' }[action];
         return rpc(U[who], t, 'po_action', { po_id: po.id, action, comment: arg.comment });

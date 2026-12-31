@@ -8,6 +8,7 @@ import { ReadyChip } from './chips';
 import { roleLabel, type LaItem, type LaWeek } from './la';
 import type { Holiday } from './MonthGrid';
 
+import { L } from '../../lib/i18n';
 const DAY_MS = 86_400_000;
 const dayNo = (s: string) => Math.floor(Date.parse(`${s}T00:00:00Z`) / DAY_MS);
 const isoOf = (n: number) => new Date(n * DAY_MS).toISOString().slice(0, 10);
@@ -65,7 +66,7 @@ export function LookaheadGantt({ items, weeks, periodStart, periodEnd, horizonEn
             return (
               <div key={it.id} style={{ display: 'contents' }}>
                 <button className={`lag-name${act}`} style={{ gridRow: row }} onClick={() => onOpen(it)} title={it.name}>
-                  <span className="lag-name-main">{it.is_critical && <Flame size={12} className="danger-text" aria-label="Critical" />}{it.name}</span>
+                  <span className="lag-name-main">{it.is_critical && <Flame size={12} className="danger-text" aria-label={L('Critical')} />}{it.name}</span>
                   <span className="lag-name-sub">
                     <span className={`la-chip role-${it.window_role}`}>{roleLabel(it.window_role)}</span>
                     <span className="xs-text muted">{num(pct, 0)}%{it.target_pct != null ? ` → ${num(it.target_pct, 0)}` : ''}</span>

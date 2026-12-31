@@ -17,6 +17,7 @@ export const ROLE_LABELS_AM: Record<AppRoleControl, string> = {
   store_keeper: 'የመጋዘን ኃላፊ', site_engineer: 'የሳይት መሐንዲስ', office_engineer: 'የቢሮ መሐንዲስ',
   coordinator: 'የፕሮጀክት አስተባባሪ', manager: 'ሥራ አስኪያጅ', procurement: 'የግዥ ኃላፊ', admin: 'የሲስተም አስተዳዳሪ',
   security: 'ጥበቃ (በር)', finance: 'የፋይናንስ ኃላፊ', client: 'ደንበኛ (ለማየት ብቻ)',
+  architect: 'አርክቴክት / ዲዛይነር', consultant: 'አማካሪ', supervisor: 'የአማካሪ ሱፐርቫይዘር',
 };
 export type DashboardKindControl = 'store' | 'site' | 'office' | 'management' | 'gate';
 export const dashboardForControl = (role: AppRoleControl): DashboardKindControl =>
@@ -88,6 +89,8 @@ export interface GatePass {
   expected_return: string | null; linked_doc_type: string | null; linked_doc_id: string | null; status: GatePassStatus;
   requested_by: string; submitted_at: string | null; approved_by: string | null; approved_at: string | null;
   decision_comment: string | null; qr_code: string | null; exited_at: string | null; returned_at: string | null;
+  /** One exit only, inside this window (20261231000070); set on approval. */
+  valid_from?: string | null; valid_until?: string | null;
   created_at: string; updated_at: string;
 }
 export interface GatePassLine {
@@ -95,7 +98,7 @@ export interface GatePassLine {
   description: string | null; qty: number; uom: string | null; qty_returned: number; deleted_at: string | null;
 }
 export interface GateEvent {
-  id: string; project_id: string; gate_pass_id: string | null; event: 'exit_verified' | 'exit_mismatch' | 'return_in';
+  id: string; project_id: string; gate_pass_id: string | null; event: 'exit_verified' | 'exit_mismatch' | 'return_in' | 'exit_refused';
   plate_seen: string | null; matches: boolean | null; note: string | null; actor: string | null; at: string;
 }
 export interface VehicleMovement {
@@ -198,7 +201,7 @@ export interface SaveProjectChannelPayload extends Op {
 export interface RpcMapControl {
   save_gate_pass: SaveGatePassPayload;
   gate_pass_action: GatePassActionPayload;
-  verify_gate_pass: VerifyGatePassPayload;          // → { ok, id, event_id, matched, status }
+  verify_gate_pass: VerifyGatePassPayload;          // → { ok, id, event_id, matched, status, refused?, reason? } — refused: used already / outside its window
   return_gate_pass: ReturnGatePassPayload;          // → { ok, id, status }
   log_vehicle: LogVehiclePayload;                   // → { ok, id, flagged }
   evaluate_alerts: { project_id: string };          // → { ok, created }

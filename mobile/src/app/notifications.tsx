@@ -13,16 +13,21 @@ import { Button, ChipGroup, EmptyState, ListRow, Screen, type IconName } from '.
 
 const ROUTE: Record<string, (id: string) => Href> = {
   material_request: (id) => `/requests/${id}`,
+  conversation: (id) => `/messages/${id}` as Href,
   grn: (id) => `/store/doc?type=grn&id=${id}`,
   miv: (id) => `/store/doc?type=miv&id=${id}`,
   adjustment: () => '/approvals?tab=adjustments',
   stock_count: () => '/approvals?tab=counts',
   transfer: () => '/store/transfer',
   progress_update: () => '/progress/verify',
+  stop_work: (id) => `/site/stop?id=${id}` as Href,
+  hse_action: (id) => `/site/action?id=${id}` as Href,
+  safety_observation: () => '/site' as Href,
 };
 const ICON: Record<string, IconName> = {
-  material_request: 'clipboard-list-outline', grn: 'truck-delivery-outline', miv: 'package-variant-closed-remove',
+  conversation: 'forum-outline', material_request: 'clipboard-list-outline', grn: 'truck-delivery-outline', miv: 'package-variant-closed-remove',
   adjustment: 'delete-variant', stock_count: 'counter', transfer: 'swap-horizontal', progress_update: 'progress-check',
+  stop_work: 'close-octagon-outline', hse_action: 'shield-check-outline', safety_observation: 'eye-outline',
 };
 
 export default function Notifications() {

@@ -190,7 +190,7 @@ export interface ParsedScheduleTask {
   notes?: string; raw_start?: string; raw_finish?: string;
 }
 export interface ParsedSchedule {
-  source: 'mspdi' | 'excel' | 'manual'; file_name: string; file_sha256: string;
+  source: 'mspdi' | 'excel' | 'manual' | 'p6'; file_name: string; file_sha256: string;
   header: { name?: string; start_date: string; finish_date?: string; status_date?: string; minutes_per_day: number;
             minutes_per_week: number; days_per_month: number; currency_code?: string; baseline_for_ev: number; save_version?: string };
   calendars: { uid: number; name: string; is_base: boolean; base_uid?: number;

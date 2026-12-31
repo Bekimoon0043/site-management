@@ -1,0 +1,5 @@
+
+/* Notices & deadlines */
+.nt-bad { color: var(--danger); font-weight: var(--fw-semibold); }
+.nt-warn { color: var(--warning-on); }
+.nt-days { width: 6em; text-align: right; }

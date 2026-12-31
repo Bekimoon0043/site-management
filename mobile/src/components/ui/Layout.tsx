@@ -155,12 +155,12 @@ export function Banner({ tone: tn = 'info', title, text, icon, actions, onPress 
 
 const styles = StyleSheet.create({
   flex1: { flex: 1 },
-  sectionHead: { flexDirection: 'row', alignItems: 'center', minHeight: 32, marginTop: space[2] },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', minHeight: 48, marginTop: space[2] },
   kv: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 28 },
   kvVal: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 },
   banner: { flexDirection: 'row', gap: space[3], padding: space[3], borderRadius: radius.md, alignItems: 'flex-start' },
   bannerBody: { flex: 1, gap: 2 },
   bannerActions: { flexDirection: 'row', gap: space[4], marginTop: space[1] },
-  bannerAction: { minHeight: 40, justifyContent: 'center' },
+  bannerAction: { minHeight: 48, justifyContent: 'center' },
   underline: { textDecorationLine: 'underline' },
 });

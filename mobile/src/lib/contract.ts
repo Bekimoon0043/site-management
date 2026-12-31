@@ -8,7 +8,15 @@
 
 export type AppRole =
   | 'store_keeper' | 'site_engineer' | 'office_engineer'
-  | 'coordinator' | 'manager' | 'procurement' | 'admin' | 'security' | 'finance' | 'client';
+  | 'coordinator' | 'manager' | 'procurement' | 'admin' | 'security' | 'finance' | 'client'
+  | 'architect' | 'consultant' | 'supervisor';
+
+/**
+ * Design-team accounts from outside the contractor (20261228000010_external_access.sql): they see only what the
+ * administrator grants — the Design section per folder, messages, and read-only modules (user_module_access).
+ */
+export const EXTERNAL_ROLES = ['architect', 'consultant', 'supervisor'] as const satisfies readonly AppRole[];
+export const isExternalRole = (role: AppRole | null | undefined): boolean => !!role && (EXTERNAL_ROLES as readonly string[]).includes(role);
 
 export const ROLE_LABELS: Record<AppRole, string> = {
   store_keeper: 'Store Keeper',
@@ -21,6 +29,9 @@ export const ROLE_LABELS: Record<AppRole, string> = {
   security: 'Gate / Security',
   finance: 'Finance Officer',
   client: 'Client (Read Only)',
+  architect: 'Architect / Designer',
+  consultant: 'Consultant',
+  supervisor: 'Consultant Supervisor',
 };
 
 export type MrStatus =
@@ -155,7 +166,9 @@ export const SYNC_TABLES: SyncTable[] = [
 // ---------------------------------------------------------------------------
 
 export interface Profile { id: string; full_name: string; email: string | null; phone: string | null; role: AppRole; is_active: boolean }
-export interface Project { id: string; code: string; name: string; location: string | null; client: string | null; start_date: string | null; end_date: string | null; currency: string; is_active: boolean }
+export interface Project { id: string; code: string; name: string; location: string | null; client: string | null; start_date: string | null; end_date: string | null; currency: string; is_active: boolean;
+  /** Project stage (M03); see contract-stages.ts. Older servers may not send these. */
+  stage?: string; stage_since?: string | null; stage_reason?: string | null; resume_stage?: string | null; defects_ends_on?: string | null }
 export interface ProjectSettings { project_id: string; require_review: boolean; enforce_hold_points: boolean; escalation_hours: number; variance_thresholds: Record<string, number> }
 export interface Block { id: string; project_id: string; code: string; name: string; deleted_at: string | null }
 export interface Level { id: string; project_id: string; block_id: string; code: string; name: string; sort_order: number; deleted_at: string | null }

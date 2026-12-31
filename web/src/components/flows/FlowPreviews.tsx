@@ -8,7 +8,7 @@ import { loadMrDetail } from '../../lib/mr';
 import type { FlowQueueRow } from '../../lib/approvals';
 import type { DeliveryNotice, FlowMrStatus } from '../../lib/contract-flows';
 import { buildTimeline, flowRpc, loadAti, loadFlowExtras, type FlowMr, type FlowSettings } from '../../lib/flows';
-import { date, dateTime, money, num, qty as fmtQty } from '../../lib/format';
+import { date, dateTime, money, num, qty as fmtQty, waited } from '../../lib/format';
 import { Badge, PriorityBadge } from '../Badge';
 import { DataTable } from '../DataTable';
 import { Banner, ErrorBanner, Loading } from '../Page';
@@ -16,6 +16,7 @@ import { Field, QtyInput, useBusy } from '../Form';
 import { FlowStatusBadge, FlowTimeline } from './FlowTimeline';
 import { GrnFromNoticeDrawer } from './FlowDialogs';
 import './flows.css';
+import { L as tx } from '../../lib/i18n';
 
 interface PreviewActions { approve?: () => void; reject?: () => void }
 interface Common { row: FlowQueueRow; L: Lookups; onDone: (msg: string) => void; onActions: (a: PreviewActions) => void }
@@ -72,33 +73,33 @@ export function PrPreview({ row, L, onDone, onActions }: Common) {
       <div className="inbox-preview-body">
         <Head title={<Link to={`/requests/${row.entity_id}?from=approvals`}>{row.number} <ExternalLink size={14} aria-hidden /></Link>}
           badges={<><FlowStatusBadge status={row.status} type="purchase" />{d && <PriorityBadge value={d.mr.priority} />}</>}
-          meta={<>{L.person(row.requested_by)} · {d ? <>deliver to {L.store(d.mr.store_id) || '—'} · need by {date(d.mr.required_date)}</> : '…'} · waiting {num(row.age_hours, 0)} h</>} />
+          meta={<>{L.person(row.requested_by)} · {d ? <>{tx('deliver to')} {L.store(d.mr.store_id) || '—'} {tx('· need by')} {date(d.mr.required_date)}</> : '…'} {tx('· waiting')} {waited(row.age_hours)}</>} />
         <ErrorBanner error={q.error ?? error} />
         {!d ? <Loading lines={5} /> : (
           <>
-            {d.mr.purpose && <div><span className="muted">Purpose:</span> {d.mr.purpose}</div>}
+            {d.mr.purpose && <div><span className="muted">{tx('Purpose:')}</span> {d.mr.purpose}</div>}
             <FlowTimeline steps={steps} />
-            {auth.canSeePrices && d.x.estimate && <div className="small-text"><span className="muted">Estimate:</span> <strong>{money(d.x.estimate.est_value, auth.project?.currency)}</strong>{d.x.estimate.unpriced_lines ? <span className="muted"> · {d.x.estimate.unpriced_lines} unpriced line(s)</span> : null}</div>}
-            {d.x.approvals.some((a) => a.step === 'endorse' && !a.superseded) && <Banner tone="info">Endorsed by {d.x.approvals.filter((a) => a.step === 'endorse' && !a.superseded).map((a) => L.person(a.actor)).join(', ')} — above their approval limit.</Banner>}
+            {auth.canSeePrices && d.x.estimate && <div className="small-text"><span className="muted">{tx('Estimate:')}</span> <strong>{money(d.x.estimate.est_value, auth.project?.currency)}</strong>{d.x.estimate.unpriced_lines ? <span className="muted"> · {d.x.estimate.unpriced_lines} {tx('unpriced line(s)')}</span> : null}</div>}
+            {d.x.approvals.some((a) => a.step === 'endorse' && !a.superseded) && <Banner tone="info">{tx('Endorsed by')} {d.x.approvals.filter((a) => a.step === 'endorse' && !a.superseded).map((a) => L.person(a.actor)).join(', ')} {tx('— above their approval limit.')}</Banner>}
             <DataTable rows={d.lines} rowKey={(r) => r.mr_line_id} maxHeight="none" columns={[
               { key: 'line_no', label: '#', align: 'right', width: 32 },
-              { key: 'label', label: 'Material' },
-              { key: 'qty', label: 'Requested', align: 'right', render: (r) => <>{fmtQty(r.qty, r.uom)}<span className="unit">{r.uom}</span></> },
-              ...(kind !== 'pr_review' ? [{ key: 'rev', label: 'Reviewed', align: 'right' as const, render: (r: (typeof d.lines)[number]) => (rev(r.mr_line_id) === null ? <span className="muted-dash">—</span> : fmtQty(rev(r.mr_line_id), r.uom)) }] : []),
-              ...(kind === 'pr_accept' ? [{ key: 'ap', label: 'Approved', align: 'right' as const, render: (r: (typeof d.lines)[number]) => fmtQty(r.approved_qty, r.uom) }]
-                : [{ key: 'in', label: kind === 'pr_review' ? 'Recommend' : 'Approve', align: 'right' as const, render: (r: (typeof d.lines)[number]) => (
+              { key: 'label', label: tx('Material') },
+              { key: 'qty', label: tx('Requested'), align: 'right', render: (r) => <>{fmtQty(r.qty, r.uom)}<span className="unit">{r.uom}</span></> },
+              ...(kind !== 'pr_review' ? [{ key: 'rev', label: tx('Reviewed'), align: 'right' as const, render: (r: (typeof d.lines)[number]) => (rev(r.mr_line_id) === null ? <span className="muted-dash">—</span> : fmtQty(rev(r.mr_line_id), r.uom)) }] : []),
+              ...(kind === 'pr_accept' ? [{ key: 'ap', label: tx('Approved'), align: 'right' as const, render: (r: (typeof d.lines)[number]) => fmtQty(r.approved_qty, r.uom) }]
+                : [{ key: 'in', label: kind === 'pr_review' ? tx('Recommend') : tx('Approve'), align: 'right' as const, render: (r: (typeof d.lines)[number]) => (
                   <QtyInput width={130} value={qty[r.mr_line_id] ?? ''} unit={r.uom} min={0} max={cap(r)} aria-label={`Line ${r.line_no}`} onChange={(v) => setQty({ ...qty, [r.mr_line_id]: v })} />) }]),
             ]} />
-            {d.events[0]?.comment && <div className="muted small-text">Last comment: “{d.events[0].comment}” — {L.person(d.events[0].actor)}</div>}
+            {d.events[0]?.comment && <div className="muted small-text">{tx('Last comment: “')}{d.events[0].comment}” — {L.person(d.events[0].actor)}</div>}
           </>
         )}
       </div>
       <div className="action-bar">
-        <textarea ref={commentRef} rows={1} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Comment (required to return or reject)" aria-label="Comment" />
-        <button disabled={busy} onClick={() => void act('return')}>Return<Kbd k="R" /></button>
-        {kind !== 'pr_accept' && <button disabled={busy} onClick={() => void act('reject')}>Reject</button>}
+        <textarea ref={commentRef} rows={1} value={comment} onChange={(e) => setComment(e.target.value)} placeholder={tx('Comment (required to return or reject)')} aria-label={tx('Comment')} />
+        <button disabled={busy} onClick={() => void act('return')}>{tx('Return')}<Kbd k="R" /></button>
+        {kind !== 'pr_accept' && <button disabled={busy} onClick={() => void act('reject')}>{tx('Reject')}</button>}
         <button className="primary" disabled={busy || !d} onClick={() => void act(main)}>{busy && <span className="spinner" />}
-          {main === 'review' ? `Review${reduced.length ? ` (${reduced.length} trimmed)` : ''}` : main === 'approve' ? (reduced.length ? `Approve (${reduced.length} partial)` : 'Approve') : 'Accept'}<Kbd k="A" /></button>
+          {main === 'review' ? `Review${reduced.length ? ` (${reduced.length} trimmed)` : ''}` : main === 'approve' ? (reduced.length ? `Approve (${reduced.length} partial)` : 'Approve') : tx('Accept')}<Kbd k="A" /></button>
       </div>
     </>
   );
@@ -120,22 +121,22 @@ export function IssuePreview({ row, L, onActions }: Common) {
     <div className="inbox-preview-body">
       <Head title={<Link to={`/requests/${row.entity_id}?from=approvals`}>{row.number} <ExternalLink size={14} aria-hidden /></Link>}
         badges={<FlowStatusBadge status={row.status} type="site_use" />}
-        meta={<>Issue to {L.person(row.requested_by)} · from {L.store(store) || '—'}{mr?.issue_by ? <> · issue by <strong>{date(mr.issue_by)}</strong></> : ''} · approved {num(row.age_hours, 0)} h ago</>} />
+        meta={<>{tx('Issue to')} {L.person(row.requested_by)} {tx('· from')} {L.store(store) || '—'}{mr?.issue_by ? <> {tx('· issue by')} <strong>{date(mr.issue_by)}</strong></> : ''} {tx('· approved')} {waited(row.age_hours)} {tx('ago')}</>} />
       <ErrorBanner error={q.error ?? ati.error} />
       {!d ? <Loading lines={4} /> : (
         <DataTable rows={d.lines} rowKey={(r) => r.mr_line_id} maxHeight="none" columns={[
           { key: 'line_no', label: '#', align: 'right', width: 32 },
-          { key: 'label', label: 'Material' },
-          { key: 'approved', label: 'Approved', align: 'right', render: (r) => fmtQty(r.approved_qty, r.uom) },
-          { key: 'issued', label: 'Issued', align: 'right', render: (r) => fmtQty(r.issued_qty, r.uom) },
-          { key: 'bal', label: 'To issue', align: 'right', render: (r) => <strong>{fmtQty(r.remaining_qty, r.uom)}<span className="unit">{r.uom}</span></strong> },
-          { key: 'ati', label: 'In store', align: 'right', render: (r) => {
+          { key: 'label', label: tx('Material') },
+          { key: 'approved', label: tx('Approved'), align: 'right', render: (r) => fmtQty(r.approved_qty, r.uom) },
+          { key: 'issued', label: tx('Issued'), align: 'right', render: (r) => fmtQty(r.issued_qty, r.uom) },
+          { key: 'bal', label: tx('To issue'), align: 'right', render: (r) => <strong>{fmtQty(r.remaining_qty, r.uom)}<span className="unit">{r.uom}</span></strong> },
+          { key: 'ati', label: tx('In store'), align: 'right', render: (r) => {
             const a = Number((ati.data ?? []).find((x) => x.material_spec_id === r.material_spec_id && x.store_id === store)?.available ?? 0);
             return <span className={a >= Number(r.remaining_qty) ? 'ok-text' : 'danger-text'}>{fmtQty(a, r.uom)}</span>;
           } },
         ]} />
       )}
-      <Banner tone="info">Issue against this store order from the store app (Issue queue → MIV). The site engineer then acknowledges receipt.</Banner>
+      <Banner tone="info">{tx('Issue against this store order from the store app (Issue queue → MIV). The site engineer then acknowledges receipt.')}</Banner>
     </div>
   );
 }
@@ -161,31 +162,31 @@ export function DeliveryPreview({ row, L, onDone, onActions }: Common) {
   return (
     <>
       <div className="inbox-preview-body">
-        <Head title={<>PO {row.number}</>} badges={<Badge tone={row.is_urgent ? 'warning' : 'info'} label={row.is_urgent ? 'Due within a day' : 'Delivery notice'} icon={null} />}
-          meta={n ? <>{L.suppliers.find((s) => s.id === n.purchase_orders?.supplier_id)?.name ?? 'Supplier'} → {L.store(n.store_id)} · expected <strong>{date(n.expected_date)}</strong>{n.expected_window && <> · {n.expected_window}</>} · notified by {L.person(n.created_by)} {dateTime(n.created_at)}</> : '…'} />
+        <Head title={<>{tx('PO')} {row.number}</>} badges={<Badge tone={row.is_urgent ? 'warning' : 'info'} label={row.is_urgent ? tx('Due within a day') : tx('Delivery notice')} icon={null} />}
+          meta={n ? <>{L.suppliers.find((s) => s.id === n.purchase_orders?.supplier_id)?.name ?? tx('Supplier')} → {L.store(n.store_id)} {tx('· expected')} <strong>{date(n.expected_date)}</strong>{n.expected_window && <> · {n.expected_window}</>} {tx('· notified by')} {L.person(n.created_by)} {dateTime(n.created_at)}</> : '…'} />
         <ErrorBanner error={q.error ?? error} />
         {!n ? <Loading lines={4} /> : (
           <>
             <dl className="kv">
-              <dt>Vehicle</dt><dd>{n.vehicle_plate ?? '—'}{n.driver_name && <> · {n.driver_name}</>}{n.driver_phone && <> · <a href={`tel:${n.driver_phone}`}>{n.driver_phone}</a></>}</dd>
-              {n.note && <><dt>Note</dt><dd>{n.note}</dd></>}
+              <dt>{tx('Vehicle')}</dt><dd>{n.vehicle_plate ?? '—'}{n.driver_name && <> · {n.driver_name}</>}{n.driver_phone && <> · <a href={`tel:${n.driver_phone}`}>{n.driver_phone}</a></>}</dd>
+              {n.note && <><dt>{tx('Note')}</dt><dd>{n.note}</dd></>}
             </dl>
             <DataTable rows={n.lines} rowKey={(l) => l.po_line_id} maxHeight="none" columns={[
-              { key: 'spec', label: 'Material', value: (l) => L.spec(l.material_spec_id) },
-              { key: 'qty', label: 'Expected', align: 'right', render: (l) => <>{fmtQty(l.qty, L.specUom(l.material_spec_id))}<span className="unit">{L.specUom(l.material_spec_id)}</span></> },
+              { key: 'spec', label: tx('Material'), value: (l) => L.spec(l.material_spec_id) },
+              { key: 'qty', label: tx('Expected'), align: 'right', render: (l) => <>{fmtQty(l.qty, L.specUom(l.material_spec_id))}<span className="unit">{L.specUom(l.material_spec_id)}</span></> },
             ]} />
             <div className="form-grid">
-              <Field label="Note to procurement"><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Space / labour ready…" /></Field>
-              <Field label="Or propose another date"><input type="date" value={date_} onChange={(e) => setDate(e.target.value)} /></Field>
+              <Field label={tx('Note to procurement')}><input value={note} onChange={(e) => setNote(e.target.value)} placeholder={tx('Space / labour ready…')} /></Field>
+              <Field label={tx('Or propose another date')}><input type="date" value={date_} onChange={(e) => setDate(e.target.value)} /></Field>
             </div>
           </>
         )}
       </div>
       <div className="action-bar">
         <span className="grow" />
-        <button disabled={busy || !n} onClick={() => setGrn(true)}><PackageCheck size={14} aria-hidden />Receive (GRN)…</button>
-        <button disabled={busy || !date_} onClick={() => void decide('reschedule')}>Request new date</button>
-        <button className="primary" disabled={busy} onClick={() => void decide('accept')}>{busy && <span className="spinner" />}Accept delivery<Kbd k="A" /></button>
+        <button disabled={busy || !n} onClick={() => setGrn(true)}><PackageCheck size={14} aria-hidden />{tx('Receive (GRN)…')}</button>
+        <button disabled={busy || !date_} onClick={() => void decide('reschedule')}>{tx('Request new date')}</button>
+        <button className="primary" disabled={busy} onClick={() => void decide('accept')}>{busy && <span className="spinner" />}{tx('Accept delivery')}<Kbd k="A" /></button>
       </div>
       {grn && n && <GrnFromNoticeDrawer notice={n} L={L} onClose={() => setGrn(false)} onDone={() => onDone(`PO ${row.number} received`)} />}
     </>

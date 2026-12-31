@@ -25,7 +25,30 @@ import { SL_RPCS, applyOptimisticSchedule, type RpcMapSL } from './optimistic-sc
 import { pullScheduleTables, refreshScheduleViews } from './sync-schedule';
 import { SYNC_TABLES_SITE, type RpcMapSite } from './contract-site';
 import { SITE_RPCS, applyOptimisticSite } from './optimistic-site';
+import { SYNC_TABLES_FORMS } from './contract-forms';
+import { FORM_RPCS, applyOptimisticForms, type RpcMapFormsApp } from './optimistic-forms';
+import { SYNC_TABLES_DRAWINGS, type RpcMapDrawings } from './contract-drawings';
+import { DRAWING_RPCS, applyOptimisticDrawings } from './optimistic-drawings';
+import { WORKFORCE_RPCS, applyOptimisticWorkforce, type RpcMapWorkforceApp } from './optimistic-workforce';
+import { pullWorkforceTables } from './sync-workforce';
+import { LABOUR_RPCS, applyOptimisticLabour, type RpcMapLabourApp } from './optimistic-labour';
+import { pullLabourTables } from './sync-labour';
+import { MESSAGE_RPCS, applyOptimisticMessages, type RpcMapMessagesApp } from './optimistic-messages';
+import { pullMessageTables } from './sync-messages';
+import { DESIGN_RPCS, applyOptimisticDesign, type RpcMapDesignApp } from './optimistic-design';
+import { pullDesignTables } from './sync-design';
+import { QUALITY_RPCS, applyOptimisticQuality, type RpcMapQualityApp } from './optimistic-quality';
+import { pullQualityTables } from './sync-quality';
+import { CUSTODY_RPCS, applyOptimisticCustody, type RpcMapCustodyApp } from './optimistic-custody';
+import { pullCustodyTables } from './sync-custody';
 import { currentProjectId } from './me';
+import { SYNC_TABLES_PLANT } from './contract-plant';
+import { PLANT_RPCS, applyOptimisticPlant, type RpcMapPlantApp } from './optimistic-plant';
+import { SYNC_TABLES_SAFETY, type RpcMapSafety } from './contract-safety';
+import { SAFETY_RPCS, applyOptimisticSafety } from './optimistic-safety';
+import { GATE_RPCS, SYNC_TABLES_GATE, applyOptimisticGate, type RpcMapGateApp } from './optimistic-gate';
+import { HANDOVER_RPCS, applyOptimisticHandover, type RpcMapHandoverApp } from './optimistic-handover';
+import { pullHandoverTables } from './sync-handover';
 
 export type OutboxStatus = 'pending' | 'synced' | 'failed';
 export interface OutboxEntry {
@@ -56,7 +79,7 @@ const nowIso = () => new Date().toISOString();
 
 /** Core + feature RPC maps (field & quality: contract-field.ts). */
 /** Flow RPCs (contract-flows.ts) replace the older save_mr / mr_action / post_grn / acknowledge_miv shapes. */
-type AllRpcMap = Omit<RpcMap & RpcMapField & RpcMapPC & RpcMapSL & RpcMapSite, keyof RpcMapFlowsApp> & RpcMapFlowsApp;
+type AllRpcMap = Omit<RpcMap & RpcMapField & RpcMapPC & RpcMapSL & RpcMapSite, keyof RpcMapFlowsApp> & RpcMapFlowsApp & RpcMapFormsApp & RpcMapDrawings & RpcMapWorkforceApp & RpcMapLabourApp & RpcMapMessagesApp & RpcMapDesignApp & RpcMapQualityApp & RpcMapPlantApp & RpcMapSafety & RpcMapCustodyApp & RpcMapGateApp & RpcMapHandoverApp;
 type AllRpcName = keyof AllRpcMap;
 type Payload<N extends AllRpcName> = Omit<AllRpcMap[N], 'op_id'>;
 
@@ -80,6 +103,18 @@ export function enqueue<N extends AllRpcName>(
     else if (PC_RPCS.has(rpc as string)) applyOptimisticPC(rpc as keyof RpcMapPC, full as never, opId);
     else if (SL_RPCS.has(rpc as string)) applyOptimisticSchedule(rpc as keyof RpcMapSL, full as never, opId);
     else if (SITE_RPCS.has(rpc as string)) applyOptimisticSite(rpc as keyof RpcMapSite, full as never, opId);
+    else if (FORM_RPCS.has(rpc as string)) applyOptimisticForms(rpc as keyof RpcMapFormsApp, full as never, opId);
+    else if (WORKFORCE_RPCS.has(rpc as string)) applyOptimisticWorkforce(rpc as keyof RpcMapWorkforceApp, full as never, opId);
+    else if (LABOUR_RPCS.has(rpc as string)) applyOptimisticLabour(rpc as keyof RpcMapLabourApp, full as never, opId);
+    else if (DRAWING_RPCS.has(rpc as string)) applyOptimisticDrawings(rpc as keyof RpcMapDrawings, full as never, opId);
+    else if (MESSAGE_RPCS.has(rpc as string)) applyOptimisticMessages(rpc as keyof RpcMapMessagesApp, full as never, opId);
+    else if (DESIGN_RPCS.has(rpc as string)) applyOptimisticDesign(rpc as keyof RpcMapDesignApp, full as never, opId);
+    else if (QUALITY_RPCS.has(rpc as string)) applyOptimisticQuality(rpc as keyof RpcMapQualityApp, full as never, opId);
+    else if (CUSTODY_RPCS.has(rpc as string)) applyOptimisticCustody(rpc as keyof RpcMapCustodyApp, full as never, opId);
+    else if (PLANT_RPCS.has(rpc as string)) applyOptimisticPlant(rpc as keyof RpcMapPlantApp, full as never, opId);
+    else if (SAFETY_RPCS.has(rpc as string)) applyOptimisticSafety(rpc as keyof RpcMapSafety, full as never, opId);
+    else if (GATE_RPCS.has(rpc as string)) applyOptimisticGate(rpc as keyof RpcMapGateApp, full as never, opId);
+    else if (HANDOVER_RPCS.has(rpc as string)) applyOptimisticHandover(rpc as keyof RpcMapHandoverApp, full as never, opId);
     else applyOptimistic(rpc as RpcName, full as never, opId);
   });
   bump();
@@ -184,6 +219,7 @@ async function pullTable(name: string): Promise<void> {
 /** One-time full re-pull of tables that gained columns (kv flag per migration). */
 const REPULL: { flag: string; tables: string[] }[] = [
   { flag: 'migr:mr-flows-v1', tables: ['material_requests', 'mr_lines'] },   // 20261030000002_mr_flows.sql
+  { flag: 'migr:gate-window-v1', tables: ['gate_passes'] },                  // 20261231000070_gate_control.sql (valid_from / valid_until)
 ];
 function applyRepullFlags() {
   for (const m of REPULL) {
@@ -205,6 +241,29 @@ async function pull(): Promise<void> {
   await pullScheduleTables();
   // site operations: HSE + plant (absent before 20261105000030 → skipped)
   for (const t of SYNC_TABLES_SITE) await pullTable(t.name).catch(skipMissingTable);
+  // plant fuel issues (absent before 20261230000050 → skipped)
+  for (const t of SYNC_TABLES_PLANT) await pullTable(t.name).catch(skipMissingTable);
+  // safety: stop-work, corrective actions, observations, walks, safety officers (absent before 20261230000040 → skipped; no injury details)
+  for (const t of SYNC_TABLES_SAFETY) await pullTable(t.name).catch(skipMissingTable);
+  // gate: arrivals and visitor log (absent before 20261231000070 → skipped)
+  for (const t of SYNC_TABLES_GATE) await pullTable(t.name).catch(skipMissingTable);
+  // site forms: templates, published versions, filled entries (absent before 20261223000051 → skipped)
+  for (const t of SYNC_TABLES_FORMS) await pullTable(t.name).catch(skipMissingTable);
+  for (const t of SYNC_TABLES_DRAWINGS) await pullTable(t.name).catch(skipMissingTable);
+  // workforce: roster (no pay / personal data), crews, last 40 days of crew time cards (absent before 20261223000040 → skipped)
+  await pullWorkforceTables();
+  // labour admin: leave, crew rosters, site requests (absent before 20261230000080 → skipped)
+  await pullLabourTables();
+  // messages: my conversations, last 30 days of messages, read markers, project people (absent before 20261228000030 → skipped)
+  await pullMessageTables(currentProjectId());
+  // design: folders / documents opened to me on the current project, revisions, reviews, comments (absent before 20261228000011 → skipped)
+  await pullDesignTables(currentProjectId());
+  // quality: measured / accepted quantities, inspection decisions, NCRs on the current project (absent before 20261230000030 → skipped)
+  await pullQualityTables(currentProjectId());
+  // site custody: store issues to accept, field ledger, counts, discrepancies (absent before 20261230000010 → skipped)
+  await pullCustodyTables();
+  // commissioning / handover / warranty claims on the current project, internal staff (absent before 20261231000071 → skipped)
+  await pullHandoverTables(currentProjectId());
 }
 
 // ---------------------------------------------------------------------------

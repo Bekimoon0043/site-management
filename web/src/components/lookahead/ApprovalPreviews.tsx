@@ -18,6 +18,7 @@ import { CloseWeekModal } from './WeeklyPlan';
 import { ctypeLabel } from './la';
 import '../evm/evm.css';
 
+import { L as tx } from '../../lib/i18n';
 interface Common { row: PlanQueueRow; L: Lookups; onDone: (msg: string) => void; onActions: (a: { approve?: () => void; reject?: () => void }) => void }
 type PlanRef = { period_year: number; period_month: number; calendar_mode: string } | null;
 const laLink = (p: PlanRef, peek?: string, hash = '') => (p ? `/lookahead?m=${p.period_year}-${p.period_month}&mode=${p.calendar_mode}${peek ? `&peek=${peek}` : ''}${hash}` : '/lookahead');
@@ -45,7 +46,7 @@ export function ConstraintPreview({ row, L, onDone, onActions }: Common) {
         meta={<>{it?.lookahead_plans?.period_label} · {tr('due', 'ቀን')} {date(c.due_date) || '—'} · {tr('owner', 'ኃላፊ')} {L.person(c.owner_id) || c.owner_role || '—'}</>} />
       <div className="inbox-preview-body stack">
         <ErrorBanner error={error} />
-        <p className="mb-0">{c.description}{c.qty_short ? <span className="muted"> · short {num(c.qty_short)}</span> : null}</p>
+        <p className="mb-0">{c.description}{c.qty_short ? <span className="muted"> {tx('· short')}{' '}{num(c.qty_short)}</span> : null}</p>
         <dl className="kv">
           <dt>{tr('Task dates', 'የሥራ ቀናት')}</dt><dd>{date(it?.planned_start)} → {date(it?.planned_finish)}</dd>
           <dt>{tr('Source', 'ምንጭ')}</dt><dd>{c.auto ? `${tr('Automatic', 'ራስ-ሰር')} (${(c.source_type ?? '').replace('_', ' ')})` : `${tr('Added by', 'የጨመረው')} ${L.person(c.created_by)}`}</dd>
@@ -53,7 +54,7 @@ export function ConstraintPreview({ row, L, onDone, onActions }: Common) {
         </dl>
         <div className="row">
           <label className="row small-text">{tr('New due date', 'አዲስ ቀን')} <input type="date" value={due} onChange={(e) => setDue(e.target.value)} /></label>
-          <button className="small" disabled={!due || busy} onClick={() => void run(async () => { await planRpc('update_constraint', { id: c.id, due_date: due }); onDone(`Due date moved to ${date(due)}`); })}>{tr('Move due date', 'ቀኑን ቀይር')}</button>
+          <button className="small" disabled={!due || busy} onClick={() => void run(async () => { await planRpc('update_constraint', { id: c.id, due_date: due }); onDone(`${tx('Due date moved to')} ${date(due)}`); })}>{tr('Move due date', 'ቀኑን ቀይር')}</button>
           <Link to={laLink(it?.lookahead_plans ?? null, it?.id)} className="small-text"><ExternalLink size={12} aria-hidden /> {tr('Open in look-ahead', 'በዕቅዱ ክፈት')}</Link>
         </div>
       </div>
@@ -63,9 +64,9 @@ export function ConstraintPreview({ row, L, onDone, onActions }: Common) {
         <button className="primary" onClick={() => setAct('cleared')}>{tr('Clear constraint', 'እንቅፋቱን ፍታ')} <kbd>A</kbd></button>
       </div>
       {act && (
-        <ReasonModal title={act === 'cleared' ? 'Clear constraint' : 'Waive constraint'} required={needComment} label={tr('Comment', 'አስተያየት')} danger={act === 'waived'}
-          confirm={act === 'cleared' ? 'Clear' : 'Waive'} onClose={() => setAct(null)}
-          onSubmit={async (comment) => { await planRpc('update_constraint', { id: c.id, status: act, comment: comment || undefined }); onDone(`Constraint ${act === 'cleared' ? 'cleared' : 'waived'} · ${it?.name ?? ''}`); }} />
+        <ReasonModal title={act === 'cleared' ? tx('Clear constraint') : tx('Waive constraint')} required={needComment} label={tr('Comment', 'አስተያየት')} danger={act === 'waived'}
+          confirm={act === 'cleared' ? tx('Clear') : tx('Waive')} onClose={() => setAct(null)}
+          onSubmit={async (comment) => { await planRpc('update_constraint', { id: c.id, status: act, comment: comment || undefined }); onDone(`${tx('Constraint')} ${act === 'cleared' ? tx('cleared') : tx('waived')} · ${it?.name ?? ''}`); }} />
       )}
     </>
   );
@@ -87,7 +88,7 @@ export function WeekClosePreview({ row, onDone, onActions }: Common) {
     <>
       <Head title={row.title} meta={<>{d.w.lookahead_plans?.period_label} · {date(d.w.week_start)} – {date(d.w.week_end)}</>} />
       <div className="inbox-preview-body stack">
-        <p className="mb-0">{d.cs.length} commitment{d.cs.length === 1 ? '' : 's'}: <strong>{done}</strong> done · <strong>{miss}</strong> not done · <strong className={pend ? 'warn-text' : ''}>{pend}</strong> without a result.</p>
+        <p className="mb-0">{d.cs.length} {d.cs.length === 1 ? tx('commitment') : tx('commitments')}: <strong>{done}</strong> {tx('done ·')}{' '}<strong>{miss}</strong> {tx('not done ·')}{' '}<strong className={pend ? 'warn-text' : ''}>{pend}</strong> {tx('without a result.')}</p>
         <ul className="summary-list">{d.cs.slice(0, 12).map((c) => <li key={c.id}><Badge value={c.outcome === 'completed' ? 'completed' : c.outcome === 'not_completed' ? 'rejected' : 'pending'} label={c.outcome.replace('_', ' ')} /> <span>{c.description}</span></li>)}</ul>
         <Link to={laLink(d.w.lookahead_plans, undefined, '#weekly')} className="small-text"><ExternalLink size={12} aria-hidden /> {tr('Open weekly plan', 'ሳምንታዊ ዕቅድ ክፈት')}</Link>
       </div>

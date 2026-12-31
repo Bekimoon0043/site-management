@@ -19,6 +19,7 @@ import { DailyOutputForm } from '../schedule/DailyOutputForm';
 import { Attachments } from '../Attachments';
 import { can, ctypeLabel, roleLabel, type LaItem, type LaWeek } from './la';
 
+import { L as tx } from '../../lib/i18n';
 const MANUAL_TYPES: ConstraintType[] = ['information', 'labour', 'equipment', 'space', 'external', 'approval', 'inspection', 'material', 'predecessor'];
 const OPEN: ConstraintStatus[] = ['open', 'in_progress', 'blocked'];
 
@@ -44,15 +45,15 @@ export function ItemDrawer({ item, plan, weeks, L, onClose }: { item: LaItem; pl
 
   const assign = (responsible_id: string) => run(async () => {
     await planRpc('assign_lookahead_item', { item_id: item.id, responsible_id: responsible_id || null });
-    toast.success(responsible_id ? `Assigned to ${L.person(responsible_id)}` : 'Unassigned');
+    toast.success(responsible_id ? `${tx('Assigned to')} ${L.person(responsible_id)}` : tx('Unassigned'));
   });
   const patch = (c: LookaheadConstraint, p: { due_date?: string; owner_id?: string | null }) => run(async () => {
     await planRpc('update_constraint', { id: c.id, ...p });
-    toast.success('Constraint updated');
+    toast.success(tx('Constraint updated'));
   });
   const requestStore = () => run(async () => {
     const r = await planRpc('create_sur_from_lookahead', { item_id: item.id, submit: true });
-    toast.success(`Site-use request ${String(r.number ?? '')} created from stock`);
+    toast.success(`${tx('Site-use request')} ${String(r.number ?? '')} ${tx('created from stock')}`);
   });
 
   const cons = q.data?.cons ?? [];
@@ -69,7 +70,7 @@ export function ItemDrawer({ item, plan, weeks, L, onClose }: { item: LaItem; pl
         {item.is_milestone && <Badge tone="violet" label={tr('Milestone', 'ምዕራፍ')} icon={null} />}
       </span>}>
       <ErrorBanner error={error ?? q.error} onRetry={q.reload} />
-      {item.preview && <Banner tone="info">Preview only. Generate the look-ahead to check constraints, materials and take commitments.</Banner>}
+      {item.preview && <Banner tone="info">{tx('Preview only. Generate the look-ahead to check constraints, materials and take commitments.')}</Banner>}
       <dl className="kv">
         <dt>{tr('Dates', 'ቀናት')}</dt><dd>{date(item.start)} → {date(item.finish)}{item.total_float_days != null ? ` · ${tr('float', 'ተጨማሪ ጊዜ')} ${num(item.total_float_days, 1)} d` : ''}</dd>
         <dt>{tr('Progress', 'ሂደት')}</dt><dd>{num(item.pct, 0)} %{item.target_pct != null ? ` · ${tr('target at month end', 'በወሩ መጨረሻ ዒላማ')} ${num(item.target_pct, 0)} %` : ''}</dd>
@@ -77,7 +78,7 @@ export function ItemDrawer({ item, plan, weeks, L, onClose }: { item: LaItem; pl
         {item.element_code && <><dt>{tr('Element', 'መዋቅር')}</dt><dd>{item.element_code}</dd></>}
         <dt>{tr('Responsible', 'ኃላፊ')}</dt>
         <dd>{editable && can(role, 'lookahead.assign') ? (
-          <select value={item.responsible_id ?? ''} disabled={busy} onChange={(e) => void assign(e.target.value)} aria-label="Responsible">
+          <select value={item.responsible_id ?? ''} disabled={busy} onChange={(e) => void assign(e.target.value)} aria-label={tx('Responsible')}>
             <option value="">— {tr('nobody', 'ማንም')} —</option>
             {members.filter((p) => ['site_engineer', 'office_engineer', 'coordinator'].includes(p.role)).map((p) => <option key={p.id} value={p.id}>{p.full_name || p.email}</option>)}
           </select>
@@ -85,26 +86,26 @@ export function ItemDrawer({ item, plan, weeks, L, onClose }: { item: LaItem; pl
       </dl>
 
       {item.schedule_task_id && (
-        <section className="mt-4" aria-label="Daily output">
+        <section className="mt-4" aria-label={tx('Daily output')}>
           <DailyOutputForm taskId={item.schedule_task_id} title={tr('Record today’s output', 'የዛሬን ሥራ መዝግብ')} />
         </section>
       )}
 
       {!item.preview && (
-        <section className="stack tight mt-4" aria-label="Readiness">
+        <section className="stack tight mt-4" aria-label={tx('Readiness')}>
           <div className="row"><h3 className="mb-0 grow">{tr('Readiness', 'ዝግጁነት')} · {openCons.length} {tr('open', 'ክፍት')}</h3>
             {canCons && <button className="small" onClick={() => setAdding(true)}><Plus size={12} aria-hidden />{tr('Add constraint', 'እንቅፋት ጨምር')}</button>}</div>
           {!q.data ? <Loading lines={3} /> : !cons.length ? <p className="muted mb-0">{tr('No constraints — the task is ready.', 'እንቅፋት የለም — ሥራው ዝግጁ ነው።')}</p> : (
             <DataTable rows={[...openCons, ...doneCons]} rowKey={(c) => c.id} maxHeight="none" columns={[
-              { key: 'ctype', label: tr('Type', 'ዓይነት'), render: (c) => <>{ctypeLabel(c.ctype)}{c.auto && <div className="xs-text muted">{c.advisory ? 'advisory' : 'automatic'}</div>}</> },
-              { key: 'description', label: tr('What is needed', 'የሚያስፈልገው'), render: (c) => <>{c.description}{c.qty_short ? <span className="muted"> · short {num(c.qty_short)}</span> : null}</> },
+              { key: 'ctype', label: tr('Type', 'ዓይነት'), render: (c) => <>{ctypeLabel(c.ctype)}{c.auto && <div className="xs-text muted">{c.advisory ? tx('advisory') : tx('automatic')}</div>}</> },
+              { key: 'description', label: tr('What is needed', 'የሚያስፈልገው'), render: (c) => <>{c.description}{c.qty_short ? <span className="muted"> {tx('· short')}{' '}{num(c.qty_short)}</span> : null}</> },
               { key: 'owner_id', label: tr('Owner', 'ኃላፊ'), render: (c) => (canCons && OPEN.includes(c.status) ? (
-                <select value={c.owner_id ?? ''} disabled={busy} onChange={(e) => void patch(c, { owner_id: e.target.value || null })} aria-label="Owner">
+                <select value={c.owner_id ?? ''} disabled={busy} onChange={(e) => void patch(c, { owner_id: e.target.value || null })} aria-label={tx('Owner')}>
                   <option value="">{c.owner_role ? `(${c.owner_role.replace('_', ' ')})` : '—'}</option>
                   {members.map((p) => <option key={p.id} value={p.id}>{p.full_name || p.email}</option>)}
                 </select>) : L.person(c.owner_id) || (c.owner_role ?? '')) },
               { key: 'due_date', label: tr('Due', 'ቀን'), render: (c) => (canCons && OPEN.includes(c.status)
-                ? <input type="date" value={c.due_date ?? ''} disabled={busy} onChange={(e) => e.target.value && void patch(c, { due_date: e.target.value })} aria-label="Due date" className={c.due_date && c.due_date < today ? 'danger-text' : ''} />
+                ? <input type="date" value={c.due_date ?? ''} disabled={busy} onChange={(e) => e.target.value && void patch(c, { due_date: e.target.value })} aria-label={tx('Due date')} className={c.due_date && c.due_date < today ? 'danger-text' : ''} />
                 : date(c.due_date)) },
               { key: 'status', label: tr('Status', 'ሁኔታ'), render: (c) => <ConstraintStatusBadge status={c.status} /> },
               { key: 'act', label: '', sortable: false, noExport: true, render: (c) => canCons && (
@@ -122,7 +123,7 @@ export function ItemDrawer({ item, plan, weeks, L, onClose }: { item: LaItem; pl
       )}
 
       {!item.preview && (
-        <section className="stack tight mt-4" aria-label="Commitments">
+        <section className="stack tight mt-4" aria-label={tx('Commitments')}>
           <h3 className="mb-0">{tr('Weekly commitments', 'ሳምንታዊ ቃል')}</h3>
           {!itemWeeks.length && !item.commitments.length ? <p className="muted mb-0">{tr('The task has no working days in this window.', 'በዚህ ጊዜ የሥራ ቀን የለውም።')}</p> : (
             <ul className="summary-list">
@@ -147,12 +148,12 @@ export function ItemDrawer({ item, plan, weeks, L, onClose }: { item: LaItem; pl
               })}
             </ul>
           )}
-          {plan?.status === 'draft' && <p className="muted small-text mb-0">Commitments open once the look-ahead is published.</p>}
+          {plan?.status === 'draft' && <p className="muted small-text mb-0">{tx('Commitments open once the look-ahead is published.')}</p>}
         </section>
       )}
 
       {!item.preview && (
-        <section className="stack tight mt-4" aria-label="Material needs">
+        <section className="stack tight mt-4" aria-label={tx('Material needs')}>
           <div className="row"><h3 className="mb-0 grow">{tr('Materials for this task', 'ለዚህ ሥራ የሚያስፈልግ ግብዓት')}</h3>
             {editable && can(role, 'lookahead.raise_sur') && (q.data?.needs ?? []).some((n) => n.suggest_sur || Number(n.from_stock) > 0) &&
               <button className="small" disabled={busy} onClick={() => void requestStore()}>{tr('Request from store', 'ከመጋዘን ጠይቅ')}</button>}</div>
@@ -172,20 +173,20 @@ export function ItemDrawer({ item, plan, weeks, L, onClose }: { item: LaItem; pl
 
       {adding && <AddConstraintModal item={item} members={members} onClose={() => setAdding(false)} />}
       {act && (
-        <ReasonModal title={`${act.status === 'cleared' ? 'Clear' : act.status === 'waived' ? 'Waive' : act.status === 'blocked' ? 'Mark blocked' : 'Reopen'}: ${ctypeLabel(act.c.ctype)}`}
+        <ReasonModal title={`${act.status === 'cleared' ? tx('Clear') : act.status === 'waived' ? tx('Waive') : act.status === 'blocked' ? tx('Mark blocked') : tx('Reopen')}: ${ctypeLabel(act.c.ctype)}`}
           label={tr('Comment', 'አስተያየት')} required={act.status === 'waived' || (act.status === 'cleared' && act.c.auto && act.c.ctype === 'material')}
           confirm={act.status === 'cleared' ? tr('Clear', 'ፍታ') : act.status === 'waived' ? tr('Waive', 'እለፍ') : tr('Save', 'አስቀምጥ')} danger={act.status === 'waived'}
           onClose={() => setAct(null)}
           onSubmit={async (comment) => {
             const r = await planRpc('update_constraint', { id: act.c.id, status: act.status, comment: comment || undefined });
-            toast.success(`Constraint ${act.status === 'cleared' ? 'cleared' : act.status} · task is ${String(r.readiness ?? '').replace('_', ' ')}`);
+            toast.success(`${tx('Constraint')} ${act.status === 'cleared' ? tx('cleared') : act.status} · ${tx('task is')} ${String(r.readiness ?? '').replace('_', ' ')}`);
           }}>
-          <p className="muted small-text mb-0">{act.c.description}{act.status === 'waived' ? ' — waiving accepts the risk and needs a reason.' : act.c.auto && act.c.ctype === 'material' && act.status === 'cleared' ? ' — say how it was confirmed (e.g. delivery confirmed by phone).' : ''}</p>
+          <p className="muted small-text mb-0">{act.c.description}{act.status === 'waived' ? tx(' — waiving accepts the risk and needs a reason.') : act.c.auto && act.c.ctype === 'material' && act.status === 'cleared' ? tx(' — say how it was confirmed (e.g. delivery confirmed by phone).') : ''}</p>
         </ReasonModal>
       )}
-      <h3 className="mt-3">Photos &amp; documents</h3>
+      <h3 className="mt-3">{tx('Photos & documents')}</h3>
       <Attachments entityType="lookahead_item" entityId={item.id} canAdd={!!role && role !== 'store_keeper' && role !== 'security'}
-        kinds={['photo', 'drawing', 'document']} tags={['progress', 'issue', 'other']} emptyText="No photos yet — e.g. a blocked access, missing drawing or readiness check." />
+        kinds={['photo', 'drawing', 'document']} tags={['progress', 'issue', 'other']} emptyText={tx('No photos yet — e.g. a blocked access, missing drawing or readiness check.')} />
       {commitFor && <CommitModal item={item} week={commitFor} candidateId={item.commitments.find((c) => c.week_id === commitFor.id && c.kind === 'candidate')?.id} onClose={() => setCommitFor(null)} />}
     </Drawer>
   );
@@ -196,24 +197,24 @@ function AddConstraintModal({ item, members, onClose }: { item: LaItem; members:
   const { busy, error, run } = useBusy();
   const save = () => run(async () => {
     await planRpc('update_constraint', { id: crypto.randomUUID(), item_id: item.id, ctype: f.ctype, description: f.description.trim(), owner_id: f.owner_id || undefined, due_date: f.due_date || undefined });
-    toast.success('Constraint added');
+    toast.success(tx('Constraint added'));
     onClose();
   });
   return (
     <Modal title={tr('Add constraint', 'እንቅፋት ጨምር')} subtitle={item.name} onClose={onClose} size="md" footer={<>
-      <button onClick={onClose}>Cancel</button>
-      <button className="primary" disabled={busy || !f.description.trim()} onClick={() => void save()}>{busy && <span className="spinner" />}Add</button>
+      <button onClick={onClose}>{tx('Cancel')}</button>
+      <button className="primary" disabled={busy || !f.description.trim()} onClick={() => void save()}>{busy && <span className="spinner" />}{tx('Add')}</button>
     </>}>
       <ErrorBanner error={error} />
       <div className="form-grid">
-        <Field label="Type" required><select value={f.ctype} onChange={(e) => setF({ ...f, ctype: e.target.value as ConstraintType })}>
+        <Field label={tx('Type')} required><select value={f.ctype} onChange={(e) => setF({ ...f, ctype: e.target.value as ConstraintType })}>
           {MANUAL_TYPES.map((t) => <option key={t} value={t}>{isAm() ? CONSTRAINT_LABELS[t].am : CONSTRAINT_LABELS[t].en}</option>)}
         </select></Field>
-        <Field label="Owner"><select value={f.owner_id} onChange={(e) => setF({ ...f, owner_id: e.target.value })}>
+        <Field label={tx('Owner')}><select value={f.owner_id} onChange={(e) => setF({ ...f, owner_id: e.target.value })}>
           <option value="">—</option>{members.map((p) => <option key={p.id} value={p.id}>{p.full_name || p.email}</option>)}
         </select></Field>
-        <Field label="Due date" hint="Default: 2 working days before the task starts"><input type="date" value={f.due_date} onChange={(e) => setF({ ...f, due_date: e.target.value })} /></Field>
-        <Field label="What is needed" required wide><input value={f.description} data-autofocus onChange={(e) => setF({ ...f, description: e.target.value })} placeholder="e.g. Revised slab drawing rev C from consultant" /></Field>
+        <Field label={tx('Due date')} hint={tx('Default: 2 working days before the task starts')}><input type="date" value={f.due_date} onChange={(e) => setF({ ...f, due_date: e.target.value })} /></Field>
+        <Field label={tx('What is needed')} required wide><input value={f.description} data-autofocus onChange={(e) => setF({ ...f, description: e.target.value })} placeholder={tx('e.g. Revised slab drawing rev C from consultant')} /></Field>
       </div>
     </Modal>
   );
@@ -231,15 +232,15 @@ export function CommitModal({ item, week, candidateId, onClose }: { item: Pick<L
   });
   return (
     <Modal title={`${tr('Commit for week', 'ለሳምንት ቃል ግባ')} ${week.week_no}`} subtitle={`${item.name} · ${date(week.week_start)} – ${date(week.week_end)}`} onClose={onClose} size="md" footer={<>
-      <button onClick={onClose}>Cancel</button>
+      <button onClick={onClose}>{tx('Cancel')}</button>
       <button className="primary" disabled={busy || (notReady && !f.reason.trim())} onClick={() => void save()}>{busy && <span className="spinner" />}{tr('We commit to finish this', 'ይህን ለመጨረስ ቃል እንገባለን')}</button>
     </>}>
       <ErrorBanner error={error} />
-      {notReady && <Banner tone="warn">This task is not ready{item.worst_description ? `: ${item.worst_description}` : ''}. Only commit work you are sure you can finish — give a reason to commit anyway.</Banner>}
+      {notReady && <Banner tone="warn">{tx('This task is not ready')}{item.worst_description ? `: ${item.worst_description}` : ''}. Only commit work you are sure you can finish — give a reason to commit anyway.</Banner>}
       <div className="form-grid">
-        <Field label="What exactly will be finished" wide hint="Blank = the whole task step"><input value={f.description} data-autofocus onChange={(e) => setF({ ...f, description: e.target.value })} placeholder={item.name} /></Field>
-        <Field label="Target % at week end"><input type="number" min={0} max={100} value={f.target} onChange={(e) => setF({ ...f, target: e.target.value })} /></Field>
-        {notReady && <Field label="Reason to commit anyway" required wide><input value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} placeholder="e.g. plywood arrives Monday, confirmed by supplier" /></Field>}
+        <Field label={tx('What exactly will be finished')} wide hint={tx('Blank = the whole task step')}><input value={f.description} data-autofocus onChange={(e) => setF({ ...f, description: e.target.value })} placeholder={item.name} /></Field>
+        <Field label={tx('Target % at week end')}><input type="number" min={0} max={100} value={f.target} onChange={(e) => setF({ ...f, target: e.target.value })} /></Field>
+        {notReady && <Field label={tx('Reason to commit anyway')} required wide><input value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} placeholder={tx('e.g. plywood arrives Monday, confirmed by supplier')} /></Field>}
       </div>
     </Modal>
   );

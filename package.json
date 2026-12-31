@@ -2,12 +2,22 @@
   "name": "site-management",
   "private": true,
   "scripts": {
-    "test:db": "node supabase/tests/run.mjs && node supabase/tests/procurement.test.mjs && node supabase/tests/field.test.mjs && node supabase/tests/control.test.mjs && node supabase/tests/flows.test.mjs && node supabase/tests/schedule.test.mjs && node supabase/tests/schedule-boq.test.mjs && node supabase/tests/schedule-editing.test.mjs && node supabase/tests/lookahead.test.mjs && node supabase/tests/daily-output.test.mjs && node supabase/tests/siteuse.test.mjs && node supabase/tests/purchase-e2e.test.mjs && node supabase/tests/client-billing.test.mjs && node supabase/tests/material-costing.test.mjs && node supabase/tests/payments.test.mjs && node supabase/tests/elements-from-schedule.test.mjs && node supabase/tests/contract-admin.test.mjs &&node supabase/tests/photos.test.mjs && node supabase/tests/site-ops.test.mjs && node supabase/tests/materials-roles.test.mjs && node supabase/tests/finance.test.mjs && node supabase/tests/calendar.test.mjs && node supabase/tests/client-portal.test.mjs && node supabase/tests/migrations-rerun.test.mjs",
+    "test:db": "node supabase/tests/run.mjs && node supabase/tests/custody.test.mjs && node supabase/tests/procurement.test.mjs && node supabase/tests/field.test.mjs && node supabase/tests/quality-ncr.test.mjs &&node supabase/tests/control.test.mjs && node supabase/tests/gate-handover.test.mjs && node supabase/tests/flows.test.mjs && node supabase/tests/schedule.test.mjs && node supabase/tests/schedule-boq.test.mjs && node supabase/tests/schedule-editing.test.mjs && node supabase/tests/lookahead.test.mjs && node supabase/tests/daily-output.test.mjs && node supabase/tests/siteuse.test.mjs && node supabase/tests/purchase-e2e.test.mjs && node supabase/tests/client-billing.test.mjs && node supabase/tests/billing-notices.test.mjs && node supabase/tests/material-costing.test.mjs && node supabase/tests/payments.test.mjs && node supabase/tests/subcontracts.test.mjs && node supabase/tests/elements-from-schedule.test.mjs && node supabase/tests/contract-admin.test.mjs &&node supabase/tests/photos.test.mjs && node supabase/tests/site-ops.test.mjs && node supabase/tests/safety.test.mjs &&node supabase/tests/materials-roles.test.mjs && node supabase/tests/finance.test.mjs && node supabase/tests/calendar.test.mjs && node supabase/tests/client-portal.test.mjs && node supabase/tests/drawings.test.mjs && node supabase/tests/drawing-release.test.mjs &&node supabase/tests/registers-forms.test.mjs && node supabase/tests/workforce.test.mjs && node supabase/tests/labour-admin.test.mjs && node supabase/tests/reports-pa.test.mjs && node supabase/tests/setup-help.test.mjs && node supabase/tests/security.test.mjs && node supabase/tests/design.test.mjs && node supabase/tests/messages.test.mjs && node supabase/tests/estimating.test.mjs && node supabase/tests/budget.test.mjs && node supabase/tests/setup-data.test.mjs && node supabase/tests/project-rates.test.mjs &&node supabase/tests/plant.test.mjs && node supabase/tests/finance-controls.test.mjs && node supabase/tests/advance-recovery.test.mjs && node supabase/tests/access-scoped.test.mjs && node supabase/tests/project-stages.test.mjs && node supabase/tests/block-stages.test.mjs && node supabase/tests/server-auth.test.mjs && node supabase/tests/migrations-rerun.test.mjs && node supabase/tests/nonsuperuser-migrate.test.mjs && node supabase/tests/server-storage.test.mjs && node supabase/tests/server-scheduler.test.mjs",
     "sync:contract": "node -e \"const fs=require('fs');for (const a of ['mobile','web']) for (const f of fs.readdirSync('shared')) if (f.endsWith('.ts')) fs.copyFileSync('shared/'+f, a+'/src/lib/'+f)\"",
+    "check:mobile-i18n": "node tools/check-mobile-i18n.mjs",
     "local": "node local-server/server.mjs",
-    "local:reset": "node -e \"const fs=require('fs');for (const d of ['local-server/data/pg','local-server/data/storage']) fs.rmSync(d,{recursive:true,force:true});console.log('Local database and storage deleted (jwt-secret kept). Run: npm run local')\""
+    "local:reset": "node -e \"const fs=require('fs');for (const d of ['local-server/data/pg','local-server/data/storage']) fs.rmSync(d,{recursive:true,force:true});console.log('Local database and storage deleted (jwt-secret kept). Run: npm run local')\"",
+    "check:web-i18n": "node tools/check-web-i18n.mjs",
+    "build": "npm --prefix web run build",
+    "start": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.api.local local-server/server.mjs",
+    "create-admin": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.api.local tools/create-admin.mjs",
+    "anon-key": "node --env-file-if-exists=.env.api.local tools/make-anon-key.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.13"
+  },
+  "dependencies": {
+    "@neon/config": "^1.20.2",
+    "@neon/env": "^2.2.3"
   }
 }

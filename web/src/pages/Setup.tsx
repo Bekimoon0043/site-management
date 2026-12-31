@@ -1,3 +1,4 @@
+import { L as tx } from '../lib/i18n';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CircleCheck, Circle, Plus, Trash2 } from 'lucide-react';
@@ -53,7 +54,7 @@ export function Setup() {
           {projectId && <DelegationsCard projectId={projectId} />}
         </div>
       )}
-      {!projectId && tab !== 'projects' && <Empty>Select or create a project first.</Empty>}
+      {!projectId && tab !== 'projects' && <Empty>{tx('Select or create a project first.')}</Empty>}
       {projectId && tab === 'members' && <Members projectId={projectId} canEdit={isMgmt} />}
       {projectId && tab === 'structure' && <Structure projectId={projectId} canEdit={auth.can('master.edit')} />}
       {projectId && tab === 'stores' && (
@@ -97,11 +98,11 @@ function SetupChecklist({ projectId, onGo }: { projectId: string; onGo: (t: Tab)
   ];
   const done = steps.filter((x) => x.done).length;
   return (
-    <Card title="Get this project ready" sub={`${done} of ${steps.length} done`}>
+    <Card title="Get this project ready" sub={tx('{n} of {total} done').replace('{n}', String(done)).replace('{total}', String(steps.length))}>
       <div className="row" style={{ gap: '8px 20px' }}>
         {steps.map((x, i) => (
           <button key={x.label} className="link-btn" style={{ color: x.done ? 'var(--text-muted)' : 'var(--primary)' }} onClick={x.go}>
-            {x.done ? <CircleCheck size={16} className="ok-text" aria-hidden /> : <Circle size={16} aria-hidden />} {i + 1}. {x.label}
+            {x.done ? <CircleCheck size={16} className="ok-text" aria-hidden /> : <Circle size={16} aria-hidden />} {i + 1}. {tx(x.label)}
           </button>
         ))}
       </div>
@@ -135,7 +136,7 @@ function ProjectSettingsCard({ projectId, canEdit }: { projectId: string; canEdi
       escalation_hours: Number(form.escalation_hours), variance_thresholds: thresholds,
     }).eq('project_id', projectId));
     setDirty(false);
-    toast.success('Workflow settings saved');
+    toast.success(tx('Workflow settings saved'));
     void auth.reload();
     invalidateAfterWrite();
   });
@@ -159,14 +160,14 @@ function ProjectSettingsCard({ projectId, canEdit }: { projectId: string; canEdi
       <p className="muted">Alert when issued quantity exceeds the earned (take-off × progress) quantity by more than this % for the material category.</p>
       {form.thresholds.map((t, i) => (
         <div className="row" key={i} style={{ marginBottom: 6 }}>
-          <input placeholder="Category (e.g. Reinforcement)" disabled={!canEdit} value={t.cat}
+          <input placeholder={tx('Category (e.g. Reinforcement)')} disabled={!canEdit} value={t.cat}
             onChange={(e) => upd({ thresholds: form.thresholds.map((x, j) => (j === i ? { ...x, cat: e.target.value } : x)) })} />
           <input type="number" step="any" style={{ width: 90 }} disabled={!canEdit} value={t.pct}
             onChange={(e) => upd({ thresholds: form.thresholds.map((x, j) => (j === i ? { ...x, pct: e.target.value } : x)) })} /> %
-          {canEdit && <button className="icon-btn sm" aria-label="Remove threshold" onClick={() => upd({ thresholds: form.thresholds.filter((_, j) => j !== i) })}><Trash2 size={14} /></button>}
+          {canEdit && <button className="icon-btn sm" aria-label={tx('Remove threshold')} onClick={() => upd({ thresholds: form.thresholds.filter((_, j) => j !== i) })}><Trash2 size={14} /></button>}
         </div>
       ))}
-      {canEdit && <button className="small" onClick={() => upd({ thresholds: [...form.thresholds, { cat: '', pct: '' }] })}><Plus size={14} aria-hidden />Add threshold</button>}
+      {canEdit && <button className="small" onClick={() => upd({ thresholds: [...form.thresholds, { cat: '', pct: '' }] })}><Plus size={14} aria-hidden />{tx('Add threshold')}</button>}
       {canEdit && (
         <div className="save-bar mt-4">
           <span className="grow">{dirty ? 'Unsaved changes' : ''}</span>
@@ -198,13 +199,13 @@ function Members({ projectId, canEdit }: { projectId: string; canEdit: boolean }
       {canEdit && (
         <div className="row" style={{ marginBottom: 12 }}>
           <select value={add} onChange={(e) => setAdd(e.target.value)}>
-            <option value="">Select a user to add…</option>
+            <option value="">{tx('Select a user to add…')}</option>
             {candidates.map((p) => <option key={p.id} value={p.id}>{p.full_name || p.email} — {ROLE_LABELS[p.role]}</option>)}
           </select>
           <button className="primary" disabled={!add || busy} onClick={() => void run(async () => {
             check(await supabase.from('project_members').insert({ project_id: projectId, user_id: add }));
-            setAdd(''); invalidateLookups(); toast.success('Member added');
-          })}><Plus size={14} aria-hidden />Add member</button>
+            setAdd(''); invalidateLookups(); toast.success(tx('Member added'));
+          })}><Plus size={14} aria-hidden />{tx('Add member')}</button>
         </div>
       )}
       <DataTable rows={rows} exportName="project-members" empty={{ title: 'No members yet', body: 'Add the people who work on this project.' }} columns={[
@@ -219,7 +220,7 @@ function Members({ projectId, canEdit }: { projectId: string; canEdit: boolean }
             void run(async () => {
               check(await supabase.from('project_members').delete().match({ project_id: projectId, user_id: r.id }));
               invalidateAfterWrite({ lookups: true });
-              toast.success('Member removed');
+              toast.success(tx('Member removed'));
             });
           }}><Trash2 size={14} /></button>
         ) }] : []),
@@ -277,41 +278,41 @@ function OpeningBalances({ projectId, canPost }: { projectId: string; canPost: b
     if (!valid.length) throw new Error('Add at least one line with a quantity');
     await rpc('post_opening_balance', { project_id: projectId, store_id: store, lines: valid.map((l) => ({ material_spec_id: l.spec, qty: Number(l.qty) })) });
     setDone(`Posted ${valid.length} opening balance line(s) to ${L.store(store)}.`);
-    toast.success('Opening balances posted');
+    toast.success(tx('Opening balances posted'));
     setLines([{ spec: '', qty: '' }]);
   });
 
   return (
-    <Card title="Opening stock balances" actions={<button className="primary" disabled={busy} onClick={() => void post()}>Post opening balances</button>}>
-      <p className="muted">Use once at go-live to load the physical stock already on site. Entries go to the stock ledger and cannot be edited — correct mistakes with a stock count.</p>
+    <Card title="Opening stock balances" actions={<button className="primary" disabled={busy} onClick={() => void post()}>{tx('Post opening balances')}</button>}>
+      <p className="muted">{tx('Use once at go-live to load the physical stock already on site. Entries go to the stock ledger and cannot be edited — correct mistakes with a stock count.')}</p>
       <ErrorBanner error={error} />
       {done && <div className="banner ok" role="status">{done}</div>}
       <Field label="Store">
         <select value={store} onChange={(e) => setStore(e.target.value)}>
-          <option value="">Choose…</option>
+          <option value="">{tx('Choose…')}</option>
           {L.stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
       </Field>
       <div className="table-wrap mt-3"><table>
-        <thead><tr><th>Material / grade</th><th className="right">Quantity</th><th>Unit</th><th /></tr></thead>
+        <thead><tr><th>{tx('Material / grade')}</th><th className="right">{tx('Quantity')}</th><th>{tx('Unit')}</th><th /></tr></thead>
         <tbody>
           {lines.map((l, i) => (
             <tr key={i}>
               <td>
                 <select value={l.spec} onChange={(e) => setLines(lines.map((x, j) => (j === i ? { ...x, spec: e.target.value } : x)))}>
-                  <option value="">Choose…</option>
+                  <option value="">{tx('Choose…')}</option>
                   {L.specs.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
                 </select>
               </td>
               <td className="right"><input type="number" inputMode="decimal" className="num-input" step="any" min={0} value={l.qty} onChange={(e) => setLines(lines.map((x, j) => (j === i ? { ...x, qty: e.target.value } : x)))} /></td>
               <td>{L.specUom(l.spec)}</td>
-              <td><button className="icon-btn sm" aria-label="Remove line" onClick={() => setLines(lines.filter((_, j) => j !== i))}><Trash2 size={14} /></button></td>
+              <td><button className="icon-btn sm" aria-label={tx('Remove line')} onClick={() => setLines(lines.filter((_, j) => j !== i))}><Trash2 size={14} /></button></td>
             </tr>
           ))}
         </tbody>
       </table></div>
       <div className="row" style={{ marginTop: 8 }}>
-        <button onClick={() => setLines([...lines, { spec: '', qty: '' }])}><Plus size={14} aria-hidden />Add line</button>
+        <button onClick={() => setLines([...lines, { spec: '', qty: '' }])}><Plus size={14} aria-hidden />{tx('Add line')}</button>
         <span className="muted">{lines.filter((l) => l.spec && Number(l.qty) > 0).length} line(s), total {num(lines.reduce((s, l) => s + (Number(l.qty) || 0), 0))}</span>
       </div>
     </Card>

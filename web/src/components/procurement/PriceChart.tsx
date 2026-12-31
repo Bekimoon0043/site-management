@@ -3,6 +3,7 @@ import { CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContai
 import type { PriceTrendRow } from '../../lib/contract-procurement';
 import { num, shortDate } from '../../lib/format';
 import { ChartTooltip, chartTheme } from '../charts/SCurve';
+import { L } from '../../lib/i18n';
 
 /** Weekly min / average / max price for one spec, 90-day average reference, spike weeks marked. */
 export function PriceChart({ rows, currency }: { rows: PriceTrendRow[]; currency: string }) {
@@ -11,7 +12,7 @@ export function PriceChart({ rows, currency }: { rows: PriceTrendRow[]; currency
   }));
   const avg90 = rows[0]?.avg_90d ?? null;
   return (
-    <div className="chart-box" role="img" aria-label="Weekly price trend">
+    <div className="chart-box" role="img" aria-label={L('Weekly price trend')}>
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
           <CartesianGrid {...chartTheme.grid} />
