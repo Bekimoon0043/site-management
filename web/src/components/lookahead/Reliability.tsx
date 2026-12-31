@@ -10,6 +10,7 @@ import { Tabs } from '../Tabs';
 import { isAm, tr } from '../evm/data';
 import { ctypeLabel } from './la';
 
+import { L } from '../../lib/i18n';
 const PpcChart = lazy(() => import('./PpcChart').then((m) => ({ default: m.PpcChart })));
 
 interface Pareto { rnc_code: RncCode; label: string; label_am: string | null; total: number; last_8_weeks: number; pct: number; cumulative_pct: number; rank: number }
@@ -46,11 +47,11 @@ export function Reliability({ projectId, plan, mode, target }: { projectId: stri
     <div className="stack">
       <ErrorBanner error={q.error} onRetry={q.reload} />
       <div className="dash-grid">
-        <Card title={tr('Plan reliability (PPC)', 'የዕቅድ አፈጻጸም (PPC)')} sub={last ? (am ? `ባለፈው ሳምንት ${last.completed}/${last.committed} · ${Math.round(Number(last.ppc ?? 0))}%` : `Last closed week ${last.completed}/${last.committed} · ${Math.round(Number(last.ppc ?? 0))} %`) : undefined}>
+        <Card title={tr('Plan reliability (PPC)', 'የዕቅድ አፈጻጸም (PPC)')} sub={last ? (am ? `ባለፈው ሳምንት ${last.completed}/${last.committed} · ${Math.round(Number(last.ppc ?? 0))}%` : `${L('Last closed week')} ${last.completed}/${last.committed} · ${Math.round(Number(last.ppc ?? 0))} %`) : undefined}>
           {!d ? <Loading lines={5} /> : <Suspense fallback={<Loading lines={5} />}><PpcChart weeks={d.ppc} target={target} /></Suspense>}
-          <p className="muted small-text mb-0">PPC = tasks completed ÷ tasks committed. Above {target} % means the weekly plan is reliable.</p>
+          <p className="muted small-text mb-0">PPC = tasks completed ÷ tasks committed. Above {target} {L('% means the weekly plan is reliable.')}</p>
         </Card>
-        <Card title={tr('Why work was not finished', 'ሥራ ያልተጠናቀቀበት ምክንያት')} actions={<Tabs variant="segmented" label="Window" value={win} onChange={setWin} tabs={[{ key: '8w', label: tr('8 weeks', '8 ሳምንት') }, { key: 'all', label: tr('All', 'ሁሉም') }]} />}>
+        <Card title={tr('Why work was not finished', 'ሥራ ያልተጠናቀቀበት ምክንያት')} actions={<Tabs variant="segmented" label={L('Window')} value={win} onChange={setWin} tabs={[{ key: '8w', label: tr('8 weeks', '8 ሳምንት') }, { key: 'all', label: tr('All', 'ሁሉም') }]} />}>
           {!d ? <Loading lines={5} /> : !pareto.length ? <p className="muted mb-0">{tr('No missed commitments recorded.', 'ያልተጠናቀቀ ቃል የለም።')}</p> : pareto.map((p) => {
             cum += p.n;
             return (

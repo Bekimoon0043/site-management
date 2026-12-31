@@ -17,6 +17,8 @@ import { canProcure } from '../../lib/contract-procurement';
 import { canControl } from '../../lib/contract-control';
 import { canSchedule } from '../../lib/contract-schedule';
 import { TaskVerifyList } from '../../components/schedule';
+import { DecideList, decideCount } from '../../components/DecideList';
+import { dct } from '../../lib/decide-i18n';
 import { scheduleCounts } from '../../lib/counts';
 import { canSeePrices, gatePassLines, gatePasses, poLines, poTotals, purchaseOrders, supplierName } from '../../lib/pc';
 import { t, useLocale } from '../../lib/i18n';
@@ -28,7 +30,7 @@ import {
   haptic, toast, type IconName,
 } from '../../components/ui';
 
-type Tab = 'requests' | 'adjustments' | 'counts' | 'emergency' | 'pos' | 'gate' | 'tasks';
+type Tab = 'requests' | 'adjustments' | 'counts' | 'emergency' | 'pos' | 'gate' | 'tasks' | 'site';
 type Kind = 'adjustment' | 'count' | 'po' | 'gate';
 
 function ageChip(iso: string | null): { label: string; tone: Tone } {
@@ -123,6 +125,8 @@ export default function Approvals() {
     ...(poMgr ? [{ value: 'pos' as const, label: `${t('act.purchaseOrders')} · ${d.pos.length}` }] : []),
     ...(gateMgr ? [{ value: 'gate' as const, label: `${t('gate.passes')} · ${d.gates.length}` }] : []),
     ...(canSchedule(profile.role, 'progress.verify') ? [{ value: 'tasks' as const, label: `${t('sch.verifyTasks')} · ${scheduleCounts(project.id, profile.id).tasksToVerify}` }] : []),
+    // Site custody, quality, safety, leave, plant hire, subcontract amendments, estimates — decided online.
+    { value: 'site' as const, label: `${dct('dc.tab')} · ${decideCount(project.id)}` },
   ];
 
   const decide = (kind: Kind, id: string, number: string, approve: boolean, comment: string) => {
@@ -149,7 +153,7 @@ export default function Approvals() {
   return (
     <Screen scroll={false} padded={false} insetBottom={false}>
       {header}
-      {tab === 'requests' ? (
+      {tab === 'site' ? <DecideList embedded /> : tab === 'requests' ? (
         <FlashList
           data={d.reqs}
           keyExtractor={(r) => r.id}

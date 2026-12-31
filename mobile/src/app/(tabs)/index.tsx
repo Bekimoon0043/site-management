@@ -23,6 +23,7 @@ import {
 } from '../../components/ui';
 import { kindFor, type RoleKind } from '../../components/AppChrome';
 import { DesignHome } from '../../components/DesignHome';
+import { HoldBanner } from '../../components/HoldBanner';
 
 interface Task { id: string; icon: IconName; tone: Tone; title: string; sub: string; href: Href; stripe: Tone }
 interface Kpi { label: string; value: number | string; sub?: string; tone?: Tone; href: Href }
@@ -274,6 +275,7 @@ function RoleHome() {
   return (
     <Screen insetBottom={false} gap={space[4]}>
       <Text variant="bodySm" tone="muted">{greeting()}, {first} · {locale === 'am' ? ROLE_LABELS_AM[profile.role] : ROLE_LABELS[profile.role]}</Text>
+      <HoldBanner />
       {hero ? <HeroAction icon={hero.icon} label={hero.label} hint={hero.hint} onPress={() => go(hero.href)} /> : null}
 
       <Section title={t('home.needsYou')} action={total > tasks.length ? t('home.seeAll', { n: total }) : undefined} onAction={() => go(all)}>

@@ -16,6 +16,7 @@ import type { MessageLink } from '../../lib/contract-messages';
 import { toast } from '../toast';
 import { msgRpc } from './data';
 
+import { L } from '../../lib/i18n';
 /** Opens or creates the record's discussion; resolves to the conversation id. */
 export async function openDiscussion(projectId: string, entityType: string, entityId: string): Promise<string> {
   const r = await msgRpc<'msg_open_record', { id: string }>('msg_open_record', { project_id: projectId, entity_type: entityType, entity_id: entityId });
@@ -46,7 +47,7 @@ export function DiscussButton({ entityType, entityId, label = 'Discuss', small =
   const discuss = useDiscuss();
   const [busy, setBusy] = useState(false);
   return (
-    <button className={small ? 'small' : undefined} disabled={busy} title="Open the discussion for this record"
+    <button className={small ? 'small' : undefined} disabled={busy} title={L("Open the discussion for this record")}
       onClick={async () => { setBusy(true); try { await discuss(entityType, entityId); } finally { setBusy(false); } }}>
       <MessagesSquare size={14} aria-hidden />{label}
     </button>

@@ -2,7 +2,8 @@
 // Needs the service role, so it runs as an Edge Function rather than an RPC.
 //
 //   { action: 'create', email?, phone?, password, full_name, role, project_ids? } -> { user_id }
-//   { action: 'update', user_id, full_name?, role?, phone? }                       -> { ok }
+//   { action: 'update', user_id, full_name?, role?, phone?, access_expires_on?, reason? } -> { ok, pending_request? }
+//     (role 'admin' is not applied: it becomes a role-change request a second administrator approves)
 //   { action: 'set_active', user_id, is_active }                                   -> { ok }
 //   { action: 'reset_password', user_id, password }                                -> { ok }
 //
@@ -11,7 +12,7 @@
 // second factor (aal2).
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { PolicyError, auditRow, authorize } from '../_shared/user-admin-policy.js';
+import { PolicyError, auditRow, authorize, needsSecondPerson } from '../_shared/user-admin-policy.js';
 import { jwtClaims } from '../_shared/security.ts';
 
 const cors = {
@@ -84,17 +85,29 @@ Deno.serve(async (req) => {
       }
 
       case 'update': {
+        const pending = needsSecondPerson(body, target);
         const patch: Record<string, unknown> = {};
         if (body.full_name !== undefined) patch.full_name = body.full_name;
         if (body.phone !== undefined) patch.phone = body.phone;
-        if (body.role !== undefined) patch.role = body.role;
-        const { error } = await admin.from('profiles').update(patch).eq('id', body.user_id);
-        if (error) throw new HttpError(400, error.message);
-        if (body.role !== undefined) {
+        if (body.role !== undefined && !pending) patch.role = body.role;
+        if (body.access_expires_on !== undefined) patch.access_expires_on = body.access_expires_on || null;
+        if (Object.keys(patch).length) {
+          const { error } = await admin.from('profiles').update(patch).eq('id', body.user_id);
+          if (error) throw new HttpError(400, error.message);
+        }
+        if (body.role !== undefined && !pending) {
           await admin.auth.admin.updateUserById(body.user_id, { app_metadata: { role: body.role } });
         }
+        let pendingId: string | null = null;
+        if (pending) {
+          const { data: r, error: rErr } = await admin.from('role_change_requests')
+            .insert({ user_id: body.user_id, from_role: target!.role, to_role: 'admin', reason: String(body.reason).trim(), requested_by: caller.id })
+            .select('id').single();
+          if (rErr) throw new HttpError(400, rErr.message.includes('role_change_one_pending') ? 'A request for this person is already waiting' : rErr.message);
+          pendingId = r.id as string;
+        }
         await audit(body.user_id);
-        return json({ ok: true });
+        return json({ ok: true, pending_request: pendingId });
       }
 
       case 'set_active': {

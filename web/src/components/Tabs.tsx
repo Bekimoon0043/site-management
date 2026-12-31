@@ -1,4 +1,5 @@
 import { useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { tr } from '../lib/tr';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 export interface TabDef<K extends string> { key: K; label: ReactNode; count?: number; hot?: boolean }
@@ -31,7 +32,7 @@ export function Tabs<K extends string>({ tabs, value, onChange, variant = 'under
       {tabs.map((t) => (
         <button key={t.key} role="tab" type="button" aria-selected={t.key === value} tabIndex={t.key === value ? 0 : -1}
           className={variant === 'segmented' ? (t.key === value ? 'active' : '') : t.key === value ? 'tab active' : 'tab'} onClick={() => onChange(t.key)}>
-          {t.label}
+          {tr(t.label)}
           {t.count !== undefined && <span className={`tab-count${t.hot && t.count ? ' hot' : ''}`}>{t.count}</span>}
         </button>
       ))}

@@ -1,3 +1,4 @@
+import { L } from '../lib/i18n';
 import { lazy, Suspense, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Flame, RefreshCw, TriangleAlert, Info } from 'lucide-react';
@@ -9,6 +10,7 @@ import type { RollupRow } from '../lib/domain';
 import { useUrlFilters } from '../lib/url';
 import { loadPlanningAttention } from '../components/lookahead/attention';
 import { Bar, Card, DataTable, ErrorBanner, Kpi, Loading, Page, Tabs } from '../components/ui';
+import { StageBadge } from '../components/project/StageBadge';
 import { navFor } from '../nav';
 import { canPay } from '../lib/contract-payments';
 import { PaymentsCard } from '../components/payments/PaymentsCard';
@@ -112,11 +114,11 @@ export function Dashboard() {
   if (d) {
     if (crit.data) attention.push({ sev: 'danger', text: `${crit.data} open critical alert${crit.data === 1 ? '' : 's'} (gate, theft or variance)`, to: '/alerts?severity=critical&status=open', cta: 'Review' });
     if (d.emergency) attention.push({ sev: 'danger', text: `${d.emergency} emergency issue${d.emergency === 1 ? '' : 's'} > 24 h not regularised (BR-01)`, to: '/approvals?type=emergency', cta: 'Review' });
-    if (pending) attention.push({ sev: critical ? 'danger' : 'warning', text: `${pending} request${pending === 1 ? '' : 's'} waiting for approval · oldest ${waited(oldest)}${critical ? ` · ${critical} critical` : urgent ? ` · ${urgent} urgent` : ''}`, to: '/approvals?type=mr', cta: 'Open inbox' });
+    if (pending) attention.push({ sev: critical ? 'danger' : 'warning', text: `${pending} request${pending === 1 ? '' : 's'} waiting for approval · oldest ${waited(oldest)}${critical ? ` · ${critical} critical` : urgent ? ` · ${urgent} urgent` : ''}`, to: '/approvals?type=mr', cta: L('Open inbox') });
     if (d.varCount) attention.push({ sev: 'warning', text: `${d.varCount} consumption variance alert${d.varCount === 1 ? '' : 's'} above threshold`, to: '/reports?r=consumption&over=1', cta: 'View' });
     if (d.lowStock) attention.push({ sev: 'warning', text: `${d.lowStock} item${d.lowStock === 1 ? '' : 's'} at or below reorder level`, to: '/store#low', cta: 'View' });
     if (d.pendVerify) attention.push({ sev: 'info', text: `${d.pendVerify} progress report${d.pendVerify === 1 ? '' : 's'} to verify`, to: '/approvals?type=progress', cta: 'Verify' });
-    if (d.pendAdj + d.pendCnt) attention.push({ sev: 'info', text: `${d.pendAdj} adjustment${d.pendAdj === 1 ? '' : 's'} and ${d.pendCnt} stock count${d.pendCnt === 1 ? '' : 's'} to approve`, to: d.pendAdj ? '/approvals?type=adjustment' : '/approvals?type=count', cta: 'Open inbox' });
+    if (d.pendAdj + d.pendCnt) attention.push({ sev: 'info', text: `${d.pendAdj} adjustment${d.pendAdj === 1 ? '' : 's'} and ${d.pendCnt} stock count${d.pendCnt === 1 ? '' : 's'} to approve`, to: d.pendAdj ? '/approvals?type=adjustment' : '/approvals?type=count', cta: L('Open inbox') });
     const recv = nc.data?.byType.po_receive ?? 0, toSend = nc.data?.byType.po_send ?? 0;
     if (recv) attention.push({ sev: 'warning', text: `${recv} purchase order${recv === 1 ? '' : 's'} due to arrive — receive with a GRN`, to: '/store#incoming', cta: 'Receive' });
     if (toSend) attention.push({ sev: 'info', text: `${toSend} approved purchase order${toSend === 1 ? '' : 's'} to send to the supplier`, to: '/approvals?type=po_send', cta: 'Send' });
@@ -141,21 +143,21 @@ export function Dashboard() {
   const maxBucket = Math.max(1, ...buckets.map((b) => b.n));
 
   return (
-    <Page title="Dashboard" width="dash" subtitle={project ? `${project.code} · ${project.name}` : undefined}
+    <Page title="Dashboard" width="dash" subtitle={project ? `${project.code} · ${project.name}` : undefined} titleExtra={<StageBadge />}
       actions={<>
         <Tabs variant="segmented" label="Period" value={period} onChange={(p) => setF('period', p)} tabs={[{ key: 'today', label: 'Today' }, { key: '7d', label: '7 days' }, { key: '30d', label: '30 days' }]} />
-        <span className="dash-meta">{d ? `Updated ${since(d.at)}` : ''}</span>
-        <button className="icon-btn" onClick={q.reload} aria-label="Refresh" title="Refresh"><RefreshCw size={16} className={q.loading ? 'spin' : ''} /></button>
+        <span className="dash-meta">{d ? L('Updated {t}').replace('{t}', since(d.at)) : ''}</span>
+        <button className="icon-btn" onClick={q.reload} aria-label={L('Refresh')} title="Refresh"><RefreshCw size={16} className={q.loading ? 'spin' : ''} /></button>
       </>}>
       <ErrorBanner error={q.error} onRetry={q.reload} />
 
       {['coordinator', 'office_engineer', 'manager', 'admin'].includes(auth.profile?.role ?? '') && (
-        <section aria-label="My day" className="mb-3"><MyDayBody compact /></section>
+        <section aria-label={L('My day')} className="mb-3"><MyDayBody compact /></section>
       )}
 
       {attention.length > 0 && (
-        <section className="attention" aria-label="Needs attention">
-          <div className="attention-head">Needs attention</div>
+        <section className="attention" aria-label={L('Needs attention')}>
+          <div className="attention-head">{L('Needs attention')}</div>
           {attention.map((a) => (
             <Link key={a.text} to={a.to} className="attention-item">
               {a.sev === 'danger' ? <Flame size={16} className="sev-danger" aria-hidden /> : a.sev === 'warning' ? <TriangleAlert size={16} className="sev-warning" aria-hidden /> : <Info size={16} className="sev-info" aria-hidden />}
@@ -182,15 +184,15 @@ export function Dashboard() {
       </div>
 
       {d && (
-        <div className="counters" aria-label="Other counters">
-          <OptLink to="/approvals?type=adjustment" ok={!!open('/approvals?type=adjustment')}>Adjustments <strong className={d.pendAdj ? 'hot' : ''}>{d.pendAdj}</strong></OptLink>
-          <OptLink to="/approvals?type=count" ok={!!open('/approvals?type=count')}>Counts <strong className={d.pendCnt ? 'hot' : ''}>{d.pendCnt}</strong></OptLink>
-          <OptLink to="/approvals?type=progress" ok={!!open('/approvals?type=progress')}>To verify <strong className={d.pendVerify ? 'hot' : ''}>{d.pendVerify}</strong></OptLink>
-          <OptLink to="/store?status=pending_ack#miv" ok={!!open('/store?status=pending_ack#miv')}>Awaiting receipt <strong>{d.pendAck}</strong></OptLink>
-          <OptLink to="/reports?r=wastage" ok={!!open('/reports?r=wastage')}>Wastage write-offs <strong>{d.wasteNow}</strong> <span className="small-text">({d.wasteNow - d.wastePrev >= 0 ? '+' : ''}{d.wasteNow - d.wastePrev} {PERIOD_LABEL[period]})</span></OptLink>
-          <OptLink to="/approvals?type=emergency" ok={!!open('/approvals?type=emergency')}>Emergency &gt; 24 h <strong className={d.emergency ? 'hot' : ''}>{d.emergency}</strong></OptLink>
+        <div className="counters" aria-label={L('Other counters')}>
+          <OptLink to="/approvals?type=adjustment" ok={!!open('/approvals?type=adjustment')}>{L('Adjustments')} <strong className={d.pendAdj ? 'hot' : ''}>{d.pendAdj}</strong></OptLink>
+          <OptLink to="/approvals?type=count" ok={!!open('/approvals?type=count')}>{L('Counts')} <strong className={d.pendCnt ? 'hot' : ''}>{d.pendCnt}</strong></OptLink>
+          <OptLink to="/approvals?type=progress" ok={!!open('/approvals?type=progress')}>{L('To verify')} <strong className={d.pendVerify ? 'hot' : ''}>{d.pendVerify}</strong></OptLink>
+          <OptLink to="/store?status=pending_ack#miv" ok={!!open('/store?status=pending_ack#miv')}>{L('Awaiting receipt')} <strong>{d.pendAck}</strong></OptLink>
+          <OptLink to="/reports?r=wastage" ok={!!open('/reports?r=wastage')}>{L('Wastage write-offs')} <strong>{d.wasteNow}</strong> <span className="small-text">({d.wasteNow - d.wastePrev >= 0 ? '+' : ''}{d.wasteNow - d.wastePrev} {PERIOD_LABEL[period]})</span></OptLink>
+          <OptLink to="/approvals?type=emergency" ok={!!open('/approvals?type=emergency')}>{L('Emergency > 24 h')} <strong className={d.emergency ? 'hot' : ''}>{d.emergency}</strong></OptLink>
           {canSeePrices && (
-            <OptLink to="/reports?r=cost" ok={!!open('/reports?r=cost')}>Issued cost <strong>{money(issuedCost, project?.currency)}</strong>{plannedCost ? ` (${num((issuedCost / plannedCost) * 100, 0)} % of take-off)` : ''}</OptLink>
+            <OptLink to="/reports?r=cost" ok={!!open('/reports?r=cost')}>{L('Issued cost')} <strong>{money(issuedCost, project?.currency)}</strong>{plannedCost ? ` (${num((issuedCost / plannedCost) * 100, 0)} % of take-off)` : ''}</OptLink>
           )}
         </div>
       )}
@@ -201,17 +203,17 @@ export function Dashboard() {
             <SCurve L={lk.data} projectId={projectId} compact />
           </Suspense>
         ) : <Card title="Progress: planned vs actual"><Loading lines={5} /></Card>}
-        <Card title="Progress by block" actions={open('/progress#rollup') && <Link to="/progress#rollup">Details <ArrowRight size={12} aria-hidden /></Link>}>
+        <Card title="Progress by block" actions={open('/progress#rollup') && <Link to="/progress#rollup">{L('Details')} <ArrowRight size={12} aria-hidden /></Link>}>
           <DataTable rows={[...byBlock.values()]} rowKey={(r) => r.block} loading={loading} maxHeight="none" columns={[
             { key: 'block', label: 'Block', id: true },
             { key: 'elements', label: 'Elements', align: 'right' },
             { key: 'completed', label: 'Done', align: 'right' },
             { key: 'delayed', label: 'Delayed', align: 'right', render: (r) => (r.delayed ? <span className="danger-text">{r.delayed}</span> : '0') },
             { key: 'pct', label: 'Progress', value: (r) => (r.elements ? r.weighted / r.elements : 0), render: (r) => <Bar pct={r.elements ? r.weighted / r.elements : 0} /> },
-          ]} empty={{ title: 'No elements yet', body: 'Import them under Elements & BoQ.', action: open('/elements#import') && <Link to="/elements#import">Import elements</Link> }} />
+          ]} empty={{ title: 'No elements yet', body: 'Import them under Elements & BoQ.', action: open('/elements#import') && <Link to="/elements#import">{L('Import elements')}</Link> }} />
         </Card>
         {canPay(auth.profile?.role, 'payment.view') && <PaymentsCard projectId={projectId} />}
-        <Card title="Approvals ageing" sub={`${pending} waiting`} actions={open('/reports?r=ageing') && <Link to="/reports?r=ageing">Report <ArrowRight size={12} aria-hidden /></Link>}>
+        <Card title="Approvals ageing" sub={`${pending} waiting`} actions={open('/reports?r=ageing') && <Link to="/reports?r=ageing">{L('Report')} <ArrowRight size={12} aria-hidden /></Link>}>
           {loading ? <Loading lines={3} /> : buckets.map((b) => (
             <div className="hbar-row" key={b.label}>
               <span className="muted">{b.label}</span>
@@ -220,7 +222,7 @@ export function Dashboard() {
             </div>
           ))}
         </Card>
-        <Card title="Consumption variance (top 10)" actions={open('/reports?r=consumption&over=1') && <Link to="/reports?r=consumption&over=1">All <ArrowRight size={12} aria-hidden /></Link>}>
+        <Card title="Consumption variance (top 10)" actions={open('/reports?r=consumption&over=1') && <Link to="/reports?r=consumption&over=1">{L('All')} <ArrowRight size={12} aria-hidden /></Link>}>
           <DataTable rows={d?.varTop ?? []} loading={loading} maxHeight="none" rowKey={(r) => r.element_id + r.label} columns={[
             { key: 'element_code', label: 'Element', id: true },
             { key: 'label', label: 'Material' },

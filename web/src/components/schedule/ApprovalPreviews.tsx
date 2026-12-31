@@ -12,6 +12,7 @@ import { Badge, Banner, ErrorBanner, Field, QtyInput, useBusy } from '../ui';
 import { d2, schedRpc } from './data';
 import { VerifyQtyFields, initQtyDraft, qtyAdjusted, qtyInvalid, verifiedQty } from './VerifyQty';
 
+import { L as tx } from '../../lib/i18n';
 interface Common { L: Lookups; onDone: (msg: string) => void; onActions: (a: PreviewActions) => void }
 
 /** Daily reports are cumulative: measure the jump from the previous pending report of the task, else from the verified %. */
@@ -58,38 +59,38 @@ export function TaskProgressPreview({ row, L, onDone, onActions }: Common & { ro
     <>
       <div className="inbox-preview-body">
         <div className="inbox-preview-head">
-          <h2><Link to={`/schedule?peek=${row.task_id}`}>{t?.wbs ? `${t.wbs} ` : ''}{t?.name ?? 'Task'} <ExternalLink size={14} aria-hidden /></Link>
-            <Badge value={row.status} />{t?.is_critical && <Badge tone="danger" icon={Flame} label="Critical" />}</h2>
-          <div className="meta">Reported by {L.person(row.reported_by)} · {dateTime(row.created_at)} · progress as of {date(row.status_date)}</div>
+          <h2><Link to={`/schedule?peek=${row.task_id}`}>{t?.wbs ? `${t.wbs} ` : ''}{t?.name ?? tx('Task')} <ExternalLink size={14} aria-hidden /></Link>
+            <Badge value={row.status} />{t?.is_critical && <Badge tone="danger" icon={Flame} label={tx('Critical')} />}</h2>
+          <div className="meta">{tx('Reported by')}{' '}{L.person(row.reported_by)} · {dateTime(row.created_at)} {tx('· progress as of')}{' '}{date(row.status_date)}</div>
         </div>
         <ErrorBanner error={error} />
         <dl className="kv">
-          <dt>Reported</dt><dd className="strong">{num(row.pct_complete, 1)} %</dd>
-          <dt>Was → now</dt><dd>{num(was, 1)} % → {num(row.pct_complete, 1)} % <span className={jump > 25 ? 'warn-text strong' : 'muted'}>({jump >= 0 ? '+' : ''}{num(jump, 1)} pts)</span></dd>
-          <dt>Measured by</dt><dd>{EV_METHOD_LABELS[row.method]?.en ?? row.method}</dd>
-          {row.qty_done != null && <><dt>Quantity to date</dt><dd>{num(row.qty_done, 3)}</dd></>}
-          {t?.planned_finish && <><dt>Planned finish</dt><dd>{d2(t.planned_finish)}</dd></>}
-          {(row.actual_start || row.actual_finish) && <><dt>Actual</dt><dd>{row.actual_start ? `started ${d2(row.actual_start)}` : ''}{row.actual_finish ? ` · finished ${d2(row.actual_finish)}` : ''}</dd></>}
-          {row.remaining_days != null && <><dt>Remaining</dt><dd>{num(row.remaining_days, 1)} working days</dd></>}
-          {row.delay_cause && <><dt>Delay cause</dt><dd>{row.delay_cause}</dd></>}
-          <dt>Remarks</dt><dd>{row.remarks ?? '—'}</dd>
+          <dt>{tx('Reported')}</dt><dd className="strong">{num(row.pct_complete, 1)} %</dd>
+          <dt>{tx('Was → now')}</dt><dd>{num(was, 1)} % → {num(row.pct_complete, 1)} % <span className={jump > 25 ? 'warn-text strong' : 'muted'}>({jump >= 0 ? '+' : ''}{num(jump, 1)} {tx('pts)')}</span></dd>
+          <dt>{tx('Measured by')}</dt><dd>{EV_METHOD_LABELS[row.method]?.en ?? row.method}</dd>
+          {row.qty_done != null && <><dt>{tx('Quantity to date')}</dt><dd>{num(row.qty_done, 3)}</dd></>}
+          {t?.planned_finish && <><dt>{tx('Planned finish')}</dt><dd>{d2(t.planned_finish)}</dd></>}
+          {(row.actual_start || row.actual_finish) && <><dt>{tx('Actual')}</dt><dd>{row.actual_start ? `${tx('started')} ${d2(row.actual_start)}` : ''}{row.actual_finish ? ` · ${tx('finished')} ${d2(row.actual_finish)}` : ''}</dd></>}
+          {row.remaining_days != null && <><dt>{tx('Remaining')}</dt><dd>{num(row.remaining_days, 1)} {tx('working days')}</dd></>}
+          {row.delay_cause && <><dt>{tx('Delay cause')}</dt><dd>{row.delay_cause}</dd></>}
+          <dt>{tx('Remarks')}</dt><dd>{row.remarks ?? '—'}</dd>
         </dl>
-        {jump > 25 && <Banner tone="warn">Big jump (+{num(jump, 0)} points) — check on site or ask for photos before verifying.</Banner>}
-        {row.original_status_date && <Banner tone="info">Late report for {d2(row.original_status_date)} — it counts in the next open period.</Banner>}
+        {jump > 25 && <Banner tone="warn">{tx('Big jump (+')}{num(jump, 0)} {tx('points) — check on site or ask for photos before verifying.')}</Banner>}
+        {row.original_status_date && <Banner tone="info">{tx('Late report for')}{' '}{d2(row.original_status_date)} {tx('— it counts in the next open period.')}</Banner>}
         {editable && (
-          <Field label="Verified %" hint={adjusted ? 'Different from reported — a comment is required.' : 'Change to verify with an adjustment.'}>
-            <QtyInput value={pct} onChange={setPct} unit="%" min={0} max={100} width={140} aria-label="Verified percent" />
+          <Field label={tx('Verified %')} hint={adjusted ? tx('Different from reported — a comment is required.') : tx('Change to verify with an adjustment.')}>
+            <QtyInput value={pct} onChange={setPct} unit="%" min={0} max={100} width={140} aria-label={tx('Verified percent')} />
           </Field>
         )}
         {units && <VerifyQtyFields taskId={row.task_id} qty={row.qty} draft={qd} setDraft={setQd} />}
-        {units && adjusted && <p className="small-text muted mb-0">Different from the reported quantity — a comment is required.</p>}
-        <div><h3>Photos</h3><Attachments entityType="task_progress" entityId={row.id} /></div>
+        {units && adjusted && <p className="small-text muted mb-0">{tx('Different from the reported quantity — a comment is required.')}</p>}
+        <div><h3>{tx('Photos')}</h3><Attachments entityType="task_progress" entityId={row.id} /></div>
       </div>
       <div className="action-bar">
-        <textarea ref={ref} rows={1} value={comment} onChange={(e) => setComment(e.target.value)} aria-label="Comment"
-          placeholder={adjusted ? 'Comment (required when adjusting)' : 'Comment (required to reject)'} />
-        <button disabled={busy} onClick={() => decide(false)}>Reject<kbd style={{ marginLeft: 4 }}>R</kbd></button>
-        <button className="primary" disabled={busy} onClick={() => decide(true)}>{busy && <span className="spinner" />}{adjusted ? 'Verify with adjustment' : 'Verify'}<kbd style={{ marginLeft: 4 }}>A</kbd></button>
+        <textarea ref={ref} rows={1} value={comment} onChange={(e) => setComment(e.target.value)} aria-label={tx('Comment')}
+          placeholder={adjusted ? tx('Comment (required when adjusting)') : tx('Comment (required to reject)')} />
+        <button disabled={busy} onClick={() => decide(false)}>{tx('Reject')}<kbd style={{ marginLeft: 4 }}>R</kbd></button>
+        <button className="primary" disabled={busy} onClick={() => decide(true)}>{busy && <span className="spinner" />}{adjusted ? tx('Verify with adjustment') : tx('Verify')}<kbd style={{ marginLeft: 4 }}>A</kbd></button>
       </div>
     </>
   );
@@ -111,22 +112,22 @@ export function BaselinePreview({ row, L, onDone, onActions }: Common & { row: B
     <>
       <div className="inbox-preview-body">
         <div className="inbox-preview-head">
-          <h2><Link to="/schedule#baselines">BL-{row.baseline_no} · {row.name} <ExternalLink size={14} aria-hidden /></Link><Badge value="pending" label="Proposed" /></h2>
-          <div className="meta">Proposed by {L.person(row.proposed_by)} · {dateTime(row.proposed_at)}{row.schedules ? ` · ${row.schedules.code} ${row.schedules.name}` : ''}</div>
+          <h2><Link to="/schedule#baselines">BL-{row.baseline_no} · {row.name} <ExternalLink size={14} aria-hidden /></Link><Badge value="pending" label={tx('Proposed')} /></h2>
+          <div className="meta">{tx('Proposed by')}{' '}{L.person(row.proposed_by)} · {dateTime(row.proposed_at)}{row.schedules ? ` · ${row.schedules.code} ${row.schedules.name}` : ''}</div>
         </div>
         <ErrorBanner error={error} />
         <dl className="kv">
-          <dt>Dates from</dt><dd>{row.source === 'msp_baseline' ? `MS Project baseline ${row.msp_baseline_number ?? 0}` : 'The current plan'}</dd>
-          <dt>Effective from</dt><dd>{date(row.effective_from)}</dd>
-          <dt>Tasks</dt><dd>{num(row.task_count, 0)}</dd>
-          <dt>Reason</dt><dd>{row.reason ?? '—'}</dd>
+          <dt>{tx('Dates from')}</dt><dd>{row.source === 'msp_baseline' ? `${tx('MS Project baseline')} ${row.msp_baseline_number ?? 0}` : tx('The current plan')}</dd>
+          <dt>{tx('Effective from')}</dt><dd>{date(row.effective_from)}</dd>
+          <dt>{tx('Tasks')}</dt><dd>{num(row.task_count, 0)}</dd>
+          <dt>{tx('Reason')}</dt><dd>{row.reason ?? '—'}</dd>
         </dl>
-        <Banner tone="info">Approving makes this the plan that progress and earned value are measured against. The baseline in force (if any) is superseded.</Banner>
+        <Banner tone="info">{tx('Approving makes this the plan that progress and earned value are measured against. The baseline in force (if any) is superseded.')}</Banner>
       </div>
       <div className="action-bar">
-        <textarea ref={ref} rows={1} value={comment} onChange={(e) => setComment(e.target.value)} aria-label="Comment" placeholder="Comment (required to reject)" />
-        <button disabled={busy} onClick={() => decide(false)}>Reject<kbd style={{ marginLeft: 4 }}>R</kbd></button>
-        <button className="primary" disabled={busy} onClick={() => decide(true)}>{busy && <span className="spinner" />}Approve baseline<kbd style={{ marginLeft: 4 }}>A</kbd></button>
+        <textarea ref={ref} rows={1} value={comment} onChange={(e) => setComment(e.target.value)} aria-label={tx('Comment')} placeholder={tx('Comment (required to reject)')} />
+        <button disabled={busy} onClick={() => decide(false)}>{tx('Reject')}<kbd style={{ marginLeft: 4 }}>R</kbd></button>
+        <button className="primary" disabled={busy} onClick={() => decide(true)}>{busy && <span className="spinner" />}{tx('Approve baseline')}<kbd style={{ marginLeft: 4 }}>A</kbd></button>
       </div>
     </>
   );

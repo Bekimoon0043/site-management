@@ -1,37 +1,27 @@
 # Deploying the Web Console on Railway
 
-## Recommended setup (Railpack)
+Full production guide (Neon + Railway, API, cron, data migration): [../docs/DEPLOY-NEON-RAILWAY.md](../docs/DEPLOY-NEON-RAILWAY.md).
 
-### 1. Service Settings
+## Service settings
 
 | Setting | Value |
 |---------|-------|
 | **Root Directory** | `web` |
-| **Builder** | Railpack (default) |
+| **Builder** | Dockerfile — set by `web/railway.toml` (builds `web/Dockerfile`) |
 
-### 2. Environment Variables
+## Variables (build time — Vite inlines them; all are public)
 
 ```
-VITE_SUPABASE_URL=https://altaudsxszkszeehlgxl.supabase.co
-VITE_SUPABASE_ANON_KEY=your-anon-key
-VITE_TELEGRAM_BOT=Sitemanagement_bot
+VITE_SUPABASE_URL=<api service URL, e.g. https://api-production-xxxx.up.railway.app>
+VITE_SUPABASE_ANON_KEY=<output of: node tools/make-anon-key.mjs>
+VITE_TELEGRAM_BOT=<bot username without @>
+# optional
+VITE_STORAGE_URL=<object storage endpoint origin, if files are served from presigned S3 URLs>
+VITE_MPP_CONVERTER_URL=<hosted tools/mpp-converter URL>
 ```
 
-These must be present at **build time** (Vite inlines them).
+The build fails if `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` are empty, still the `.env.example`
+placeholders, or if the key is not an `anon` key. Change a variable → redeploy (it is baked into the bundle).
 
-### 3. Deploy
-
-Just redeploy. Railpack will:
-1. Run `npm install`
-2. Run `npm run build`
-3. Start with `npx serve -s dist -l $PORT`
-
-## Telegram bot (Supabase side only)
-
-Do **not** put the bot token in Railway.
-
-```bash
-npx supabase secrets set TELEGRAM_BOT_TOKEN=your-token
-npx supabase secrets set TELEGRAM_WEBHOOK_SECRET=$(openssl rand -hex 32)
-npx supabase functions deploy telegram-webhook --no-verify-jwt
-```
+Never put `SM_JWT_SECRET`, a service-role key, the Telegram bot token or any other secret on this service:
+everything here is readable by anyone who opens the site.

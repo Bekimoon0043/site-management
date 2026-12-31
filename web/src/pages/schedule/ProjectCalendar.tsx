@@ -19,6 +19,7 @@ import { addDays, daysBetween, eatToday, isAm, isoDow } from '../../components/e
 import { ETHIOPIAN_MONTHS, toEthiopian } from '../../lib/contract-control';
 import '../../components/calendar/calendar.css';
 
+import { L as tx } from '../../lib/i18n';
 const DOW_EN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const DOW_AM = ['ሰኞ', 'ማክሰኞ', 'ረቡዕ', 'ሐሙስ', 'ዓርብ', 'ቅዳሜ', 'እሑድ'];
 
@@ -62,33 +63,33 @@ export function ProjectCalendar() {
   const changed = () => q.reload();
 
   return (
-    <Page title="Project calendar" subtitle="Working days, Ethiopian public holidays and site days off — the schedule follows every change"
-      actions={canCalendar(role, 'holidays') ? <button onClick={() => setAddHoliday(true)}>Add public holiday</button> : undefined}>
+    <Page title={tx('Project calendar')} subtitle={tx('Working days, Ethiopian public holidays and site days off — the schedule follows every change')}
+      actions={canCalendar(role, 'holidays') ? <button onClick={() => setAddHoliday(true)}>{tx('Add public holiday')}</button> : undefined}>
       <div className="stack">
         <div className="cal-toolbar">
-          <button className="small" aria-label="Previous month" onClick={() => setOffset(offset - 1)}><ArrowLeft size={14} aria-hidden /></button>
-          <button className="small" disabled={offset === 0} onClick={() => setOffset(0)}><CalendarDays size={14} aria-hidden />This month</button>
-          <button className="small" aria-label="Next month" onClick={() => setOffset(offset + 1)}><ArrowRight size={14} aria-hidden /></button>
-          <Tabs variant="segmented" label="Months" value={mode} onChange={(v) => { setMode(v); setOffset(0); }}
-            tabs={[{ key: 'ethiopian', label: isAm() ? 'የኢትዮጵያ ወራት' : 'Ethiopian months' }, { key: 'gregorian', label: 'Gregorian months' }]} />
+          <button className="small" aria-label={tx('Previous month')} onClick={() => setOffset(offset - 1)}><ArrowLeft size={14} aria-hidden /></button>
+          <button className="small" disabled={offset === 0} onClick={() => setOffset(0)}><CalendarDays size={14} aria-hidden />{tx('This month')}</button>
+          <button className="small" aria-label={tx('Next month')} onClick={() => setOffset(offset + 1)}><ArrowRight size={14} aria-hidden /></button>
+          <Tabs variant="segmented" label={tx('Months')} value={mode} onChange={(v) => { setMode(v); setOffset(0); }}
+            tabs={[{ key: 'ethiopian', label: isAm() ? 'የኢትዮጵያ ወራት' : tx('Ethiopian months') }, { key: 'gregorian', label: tx('Gregorian months') }]} />
           <span className="grow" />
           <div className="cal-legend" aria-hidden>
-            <span><i style={{ background: 'var(--surface)' }} />Working</span>
-            <span><i style={{ background: 'var(--surface-2)' }} />Not working</span>
-            <span><i style={{ background: 'var(--warning-soft)', borderColor: 'var(--warning)' }} />Holiday</span>
-            <span><i style={{ background: 'var(--success-soft)', borderColor: 'var(--success)' }} />Holiday — working</span>
-            <span><i style={{ background: 'var(--info-soft)', borderColor: 'var(--info)' }} />Extra working day</span>
+            <span><i style={{ background: 'var(--surface)' }} />{tx('Working')}</span>
+            <span><i style={{ background: 'var(--surface-2)' }} />{tx('Not working')}</span>
+            <span><i style={{ background: 'var(--warning-soft)', borderColor: 'var(--warning)' }} />{tx('Holiday')}</span>
+            <span><i style={{ background: 'var(--success-soft)', borderColor: 'var(--success)' }} />{tx('Holiday — working')}</span>
+            <span><i style={{ background: 'var(--info-soft)', borderColor: 'var(--info)' }} />{tx('Extra working day')}</span>
           </div>
         </div>
         <ErrorBanner error={q.error} onRetry={q.reload} />
         {needing.length > 0 && (
           <Banner tone="warn">
-            {needing.length === 1 ? '1 public holiday' : `${needing.length} public holidays`} in the next 30 days need a decision:{' '}
+            {needing.length === 1 ? '1 public holiday' : `${needing.length} ${tx('public holidays')}`} {tx('in the next 30 days need a decision:')}{' '}
             {needing.map((d, i) => <span key={d.id}>{i ? ', ' : ''}<a href="#" onClick={(e) => { e.preventDefault(); setOpen(d.on_date); }}>{holidayName(d)} ({date(d.on_date)})</a></span>)}.
-            {canCalendar(role, 'decide') ? ' You decide.' : canCalendar(role, 'propose') ? ' Propose work or no work; the project manager decides.' : ''} Undecided = no work.
+            {canCalendar(role, 'decide') ? tx(' You decide.') : canCalendar(role, 'propose') ? tx(' Propose work or no work; the project manager decides.') : ''} Undecided = no work.
           </Banner>
         )}
-        {!q.data ? <Loading lines={10} /> : !q.data.calendar ? <Empty title="This project has no calendar yet">Import a schedule or ask a coordinator to set the working week.</Empty> : (
+        {!q.data ? <Loading lines={10} /> : !q.data.calendar ? <Empty title={tx('This project has no calendar yet')}>{tx('Import a schedule or ask a coordinator to set the working week.')}</Empty> : (
           <div className="cal-months">
             <MonthView span={m1} mode={mode} days={days} decisions={decisionById} today={q.data.today} onOpen={setOpen} />
             <MonthView span={m2} mode={mode} days={days} decisions={decisionById} today={q.data.today} onOpen={setOpen} />
@@ -96,13 +97,13 @@ export function ProjectCalendar() {
         )}
         {q.data?.calendar && (
           <div className="cal-side">
-            <Card title="Public holidays — next 4 months" sub="Ethiopian national and religious holidays. Lunar (Islamic) dates are confirmed when announced." flush>
-              {upcoming.length === 0 ? <div className="card-body muted small-text">No public holidays on working days in the next 4 months.</div> : (
+            <Card title={tx('Public holidays — next 4 months')} sub={tx('Ethiopian national and religious holidays. Lunar (Islamic) dates are confirmed when announced.')} flush>
+              {upcoming.length === 0 ? <div className="card-body muted small-text">{tx('No public holidays on working days in the next 4 months.')}</div> : (
                 <div className="cal-hol-list">
                   {upcoming.map((d) => (
                     <button key={d.id} className="cal-hol-row" onClick={() => setOpen(d.on_date)}>
                       <span><b>{date(d.on_date)}</b><br /><span className="small-text">{ethLabel(d.on_date)}</span></span>
-                      <span>{holidayName(d)}{d.is_tentative ? <span className="small-text"> · tentative</span> : null}<br /><span className="small-text">in {d.days_to_go} day{d.days_to_go === 1 ? '' : 's'}</span></span>
+                      <span>{holidayName(d)}{d.is_tentative ? <span className="small-text"> {tx('· tentative')}</span> : null}<br /><span className="small-text">{tx('in')} {d.days_to_go} {d.days_to_go === 1 ? tx('day') : tx('days')}</span></span>
                       {decisionBadge(d)}
                     </button>
                   ))}
@@ -151,8 +152,8 @@ function MonthView({ span, mode, days, decisions, today, onOpen }: {
           ].filter(Boolean).join(' ');
           const primary = mode === 'ethiopian' ? String(day?.eth_d ?? toEthiopian(d).day) : String(Number(d.slice(8)));
           const label = day?.holiday ? holidayName(day.holiday) : x?.name ?? '';
-          const chip = dec ? (dec.status === 'decided' ? HOLIDAY_CHOICE_LABELS[dec.decision!] : dec.status === 'proposed' ? 'Proposed' : 'Decide?')
-            : x && !day?.holiday ? (x.category ? DAY_CATEGORY_LABELS[x.category] : x.is_working ? 'Working' : 'Off') : '';
+          const chip = dec ? (dec.status === 'decided' ? tx(HOLIDAY_CHOICE_LABELS[dec.decision!]) : dec.status === 'proposed' ? 'Proposed' : 'Decide?')
+            : x && !day?.holiday ? (x.category ? tx(DAY_CATEGORY_LABELS[x.category]) : x.is_working ? 'Working' : 'Off') : '';
           return (
             <button key={d} className={cls} onClick={() => onOpen(d)}
               aria-label={`${date(d)}, ${ethLabel(d)}${label ? `, ${label}` : ''}, ${day?.working ? 'working day' : 'not a working day'}`}>
@@ -180,15 +181,15 @@ function DayDrawer({ projectId, on, onClose, onChanged, L }: { projectId: string
       {!day ? (q.error ? <ErrorBanner error={q.error} onRetry={q.reload} /> : <Loading lines={4} />) : (
         <div className="stack">
           <p className="mb-0">
-            {day.working ? (day.capacity < 1 ? <b>Working — {Math.round(day.capacity * 100)} % of a day</b> : <b>Working day</b>) : <b>Not a working day</b>}
+            {day.working ? (day.capacity < 1 ? <b>{tx('Working —')}{' '}{Math.round(day.capacity * 100)} {tx('% of a day')}</b> : <b>{tx('Working day')}</b>) : <b>{tx('Not a working day')}</b>}
             {day.exception?.name && !day.holiday ? ` · ${day.exception.name}` : ''}
             {day.exception?.note ? <span className="muted"> — “{day.exception.note}”</span> : null}
           </p>
           {dec ? <HolidayPanel d={dec} L={L} onChanged={done} />
-            : day.holiday ? <Banner tone="info">{holidayName(day.holiday)} falls on a day the site does not normally work, so no decision is needed.{canCalendar(role, 'decide') ? ' You can still make it a working day below.' : ''}</Banner>
+            : day.holiday ? <Banner tone="info">{holidayName(day.holiday)} {tx('falls on a day the site does not normally work, so no decision is needed.')}{canCalendar(role, 'decide') ? tx(' You can still make it a working day below.') : ''}</Banner>
             : null}
           {!dec && (!day.holiday || canCalendar(role, 'decide')) && canCalendar(role, 'editDays') && <DayEditForm projectId={projectId} day={day} onDone={done} />}
-          {!dec && !canCalendar(role, 'editDays') && <p className="muted small-text mb-0">The office engineer, coordinator or project manager changes calendar days.</p>}
+          {!dec && !canCalendar(role, 'editDays') && <p className="muted small-text mb-0">{tx('The office engineer, coordinator or project manager changes calendar days.')}</p>}
         </div>
       )}
     </Drawer>
@@ -196,10 +197,10 @@ function DayDrawer({ projectId, on, onClose, onChanged, L }: { projectId: string
 }
 
 const KINDS: { key: DayKind; label: string; hint: string }[] = [
-  { key: 'normal', label: 'Normal', hint: 'Follow the working week' },
-  { key: 'non_working', label: 'No work', hint: 'Rain, shutdown, other' },
-  { key: 'working', label: 'Working day', hint: 'Overtime / extra day' },
-  { key: 'half_day', label: 'Half day', hint: 'Half the usual output' },
+  { key: 'normal', get label() { return tx('Normal'); }, get hint() { return tx('Follow the working week'); } },
+  { key: 'non_working', get label() { return tx('No work'); }, get hint() { return tx('Rain, shutdown, other'); } },
+  { key: 'working', get label() { return tx('Working day'); }, get hint() { return tx('Overtime / extra day'); } },
+  { key: 'half_day', get label() { return tx('Half day'); }, get hint() { return tx('Half the usual output'); } },
 ];
 
 function DayEditForm({ projectId, day, onDone }: { projectId: string; day: CalendarDay; onDone: () => void }) {
@@ -218,14 +219,14 @@ function DayEditForm({ projectId, day, onDone }: { projectId: string; day: Calen
     const r = await calRpc('edit_calendar_days', { project_id: projectId, dates, kind, category: kind === 'non_working' ? category : undefined,
       name: kind === 'normal' ? undefined : name || undefined, note: note || undefined });
     const moved = Number(r.moved ?? 0);
-    toast.success(`${n === 1 ? date(day.date) : `${n} days`} saved${moved ? ` · ${moved} task${moved === 1 ? '' : 's'} re-dated` : ''}`);
+    toast.success(`${n === 1 ? date(day.date) : `${n} ${tx('days')}`} saved${moved ? ` · ${moved} ${moved === 1 ? tx('task') : tx('tasks')} re-dated` : ''}`);
     onDone();
   });
   return (
     <div className="stack">
-      <h3 className="mb-0">Change this day</h3>
+      <h3 className="mb-0">{tx('Change this day')}</h3>
       <ErrorBanner error={error} />
-      <div className="cal-kinds" role="radiogroup" aria-label="Day type">
+      <div className="cal-kinds" role="radiogroup" aria-label={tx('Day type')}>
         {KINDS.map((k) => (
           <label key={k.key} className={`choice-card${kind === k.key ? ' active' : ''}`}>
             <span className="row" style={{ gap: 6 }}><input type="radio" name="day-kind" checked={kind === k.key} onChange={() => setKind(k.key)} /><strong>{k.label}</strong></span>
@@ -234,17 +235,17 @@ function DayEditForm({ projectId, day, onDone }: { projectId: string; day: Calen
         ))}
       </div>
       {kind === 'non_working' && (
-        <Field label="Reason">
+        <Field label={tx('Reason')}>
           <select value={category} onChange={(e) => setCategory(e.target.value as typeof category)}>
-            <option value="rain">Rain day</option><option value="shutdown">Site shutdown (client, authority, strike…)</option><option value="other">Other</option>
+            <option value="rain">{tx('Rain day')}</option><option value="shutdown">{tx('Site shutdown (client, authority, strike…)')}</option><option value="other">{tx('Other')}</option>
           </select>
         </Field>
       )}
-      {kind !== 'normal' && <Field label="Name shown on the calendar"><input value={name} onChange={(e) => setName(e.target.value)} placeholder={kind === 'non_working' ? DAY_CATEGORY_LABELS[category] : kind === 'working' ? 'Overtime working day' : 'Half day'} /></Field>}
-      <Field label="Note"><input value={note} onChange={(e) => setNote(e.target.value)} /></Field>
-      <Field label="Apply until (optional)" hint="Same change for every day up to this date"><input type="date" min={day.date} value={until} onChange={(e) => setUntil(e.target.value)} /></Field>
-      <div className="row"><button className="primary" disabled={busy} onClick={save}>{busy && <span className="spinner" />}Save</button></div>
-      <p className="muted small-text mb-0">Not-started tasks over the changed days are re-planned and the forecast is updated.</p>
+      {kind !== 'normal' && <Field label={tx('Name shown on the calendar')}><input value={name} onChange={(e) => setName(e.target.value)} placeholder={kind === 'non_working' ? tx(DAY_CATEGORY_LABELS[category]) : kind === 'working' ? tx('Overtime working day') : tx('Half day')} /></Field>}
+      <Field label={tx('Note')}><input value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+      <Field label={tx('Apply until (optional)')} hint={tx('Same change for every day up to this date')}><input type="date" min={day.date} value={until} onChange={(e) => setUntil(e.target.value)} /></Field>
+      <div className="row"><button className="primary" disabled={busy} onClick={save}>{busy && <span className="spinner" />}{tx('Save')}</button></div>
+      <p className="muted small-text mb-0">{tx('Not-started tasks over the changed days are re-planned and the forecast is updated.')}</p>
     </div>
   );
 }
@@ -264,7 +265,7 @@ function WeekCard({ projectId, cal, onChanged }: { projectId: string; cal: Calen
     onChanged();
   });
   return (
-    <Card title="Working week" sub={`${cal.name}${cal.source === 'msp_import' ? ' (from MS Project)' : ''}`}>
+    <Card title={tx('Working week')} sub={`${cal.name}${cal.source === 'msp_import' ? tx(' (from MS Project)') : ''}`}>
       <ErrorBanner error={error} />
       <fieldset disabled={!edit || busy} className="stack" style={{ border: 0, padding: 0, margin: 0 }}>
         <div className="cal-week">
@@ -273,13 +274,13 @@ function WeekCard({ projectId, cal, onChanged }: { projectId: string; cal: Calen
           ))}
         </div>
         <div className="form-grid">
-          <Field label="Saturday output" hint="1 = full day, 0.5 = half day"><input type="number" min={0} max={1} step={0.05} value={sat} onChange={(e) => setSat(e.target.value)} /></Field>
-          <Field label="Hours per day"><input type="number" min={1} max={24} step={0.5} value={hours} onChange={(e) => setHours(e.target.value)} /></Field>
+          <Field label={tx('Saturday output')} hint={tx('1 = full day, 0.5 = half day')}><input type="number" min={0} max={1} step={0.05} value={sat} onChange={(e) => setSat(e.target.value)} /></Field>
+          <Field label={tx('Hours per day')}><input type="number" min={1} max={24} step={0.5} value={hours} onChange={(e) => setHours(e.target.value)} /></Field>
         </div>
-        <label className="row" style={{ gap: 6 }}><input type="checkbox" checked={hol} onChange={(e) => setHol(e.target.checked)} />Ethiopian public holidays are days off unless decided otherwise</label>
+        <label className="row" style={{ gap: 6 }}><input type="checkbox" checked={hol} onChange={(e) => setHol(e.target.checked)} />{tx('Ethiopian public holidays are days off unless decided otherwise')}</label>
       </fieldset>
-      {edit ? <div className="row mt-2"><button className="primary" disabled={busy || !dirty || !wd.length} onClick={save}>{busy && <span className="spinner" />}Save working week</button></div>
-        : <p className="muted small-text mb-0">Coordinators and the project manager set the working week.</p>}
+      {edit ? <div className="row mt-2"><button className="primary" disabled={busy || !dirty || !wd.length} onClick={save}>{busy && <span className="spinner" />}{tx('Save working week')}</button></div>
+        : <p className="muted small-text mb-0">{tx('Coordinators and the project manager set the working week.')}</p>}
     </Card>
   );
 }
@@ -293,32 +294,32 @@ function AddHolidayModal({ onClose, onDone }: { onClose: () => void; onDone: () 
   const [years, setYears] = useState({ from: String(new Date().getFullYear() + 10), to: String(new Date().getFullYear() + 12) });
   const { busy, error, run } = useBusy();
   return (
-    <Modal title="Public holidays" onClose={onClose}
-      footer={<><button onClick={onClose}>Close</button><button className="primary" disabled={busy || !on || !name.trim()} onClick={() => void run(async () => {
+    <Modal title={tx('Public holidays')} onClose={onClose}
+      footer={<><button onClick={onClose}>{tx('Close')}</button><button className="primary" disabled={busy || !on || !name.trim()} onClick={() => void run(async () => {
         await calRpc('save_public_holiday', { on_date: on, name: name.trim(), name_am: nameAm || undefined, kind, is_tentative: tentative });
-        toast.success(`${name.trim()} added for every project`);
+        toast.success(`${name.trim()} ${tx('added for every project')}`);
         onDone();
-      })}>{busy && <span className="spinner" />}Add holiday</button></>}>
+      })}>{busy && <span className="spinner" />}{tx('Add holiday')}</button></>}>
       <ErrorBanner error={error} />
-      <p className="small-text muted">For a newly declared national holiday. Every project's calendar treats it as a day off until its manager decides otherwise.</p>
+      <p className="small-text muted">{tx('For a newly declared national holiday. Every project\'s calendar treats it as a day off until its manager decides otherwise.')}</p>
       <div className="form-grid">
-        <Field label="Date" required><input type="date" value={on} onChange={(e) => setOn(e.target.value)} /></Field>
-        <Field label="Kind"><select value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
-          <option value="national">National</option><option value="religious_orthodox">Orthodox</option><option value="religious_muslim">Muslim</option><option value="other">Other</option>
+        <Field label={tx('Date')} required><input type="date" value={on} onChange={(e) => setOn(e.target.value)} /></Field>
+        <Field label={tx('Kind')}><select value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
+          <option value="national">{tx('National')}</option><option value="religious_orthodox">{tx('Orthodox')}</option><option value="religious_muslim">{tx('Muslim')}</option><option value="other">{tx('Other')}</option>
         </select></Field>
-        <Field label="Name (English)" required><input value={name} onChange={(e) => setName(e.target.value)} /></Field>
-        <Field label="Name (Amharic)"><input value={nameAm} onChange={(e) => setNameAm(e.target.value)} lang="am" /></Field>
-        <Field label="Date not yet confirmed" check><input type="checkbox" checked={tentative} onChange={(e) => setTentative(e.target.checked)} /></Field>
+        <Field label={tx('Name (English)')} required><input value={name} onChange={(e) => setName(e.target.value)} /></Field>
+        <Field label={tx('Name (Amharic)')}><input value={nameAm} onChange={(e) => setNameAm(e.target.value)} lang="am" /></Field>
+        <Field label={tx('Date not yet confirmed')} check><input type="checkbox" checked={tentative} onChange={(e) => setTentative(e.target.checked)} /></Field>
       </div>
-      <h3>Holidays for more years</h3>
-      <p className="small-text muted">Holidays are generated up to 2035. Add later years when needed (lunar dates are tentative).</p>
+      <h3>{tx('Holidays for more years')}</h3>
+      <p className="small-text muted">{tx('Holidays are generated up to 2035. Add later years when needed (lunar dates are tentative).')}</p>
       <div className="row" style={{ alignItems: 'flex-end', flexWrap: 'wrap' }}>
-        <Field label="From year"><input type="number" value={years.from} onChange={(e) => setYears({ ...years, from: e.target.value })} style={{ width: 100 }} /></Field>
-        <Field label="To year"><input type="number" value={years.to} onChange={(e) => setYears({ ...years, to: e.target.value })} style={{ width: 100 }} /></Field>
+        <Field label={tx('From year')}><input type="number" value={years.from} onChange={(e) => setYears({ ...years, from: e.target.value })} style={{ width: 100 }} /></Field>
+        <Field label={tx('To year')}><input type="number" value={years.to} onChange={(e) => setYears({ ...years, to: e.target.value })} style={{ width: 100 }} /></Field>
         <button disabled={busy} onClick={() => void run(async () => {
           const r = await calRpc('generate_public_holidays', { from_year: Number(years.from), to_year: Number(years.to) });
-          toast.success(`${String(r.added)} holidays added`);
-        })}>Generate</button>
+          toast.success(`${String(r.added)} ${tx('holidays added')}`);
+        })}>{tx('Generate')}</button>
       </div>
     </Modal>
   );

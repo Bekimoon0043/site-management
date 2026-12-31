@@ -12,9 +12,13 @@ import {
   type HseIncident, type PlantItem, type PlantLog, type ToolboxTalk, type WorkPermit,
 } from '../../lib/contract-site';
 import { canWorkforce } from '../../lib/contract-workforce';
+import {
+  STOP_STATUS_LABELS, actionOverdue, canSafety, isHseAuthority, stopInForce,
+  type HseAction, type SafetyObservation, type SafetyOfficer, type StopWorkOrder,
+} from '../../lib/contract-safety';
 import { wt } from '../../lib/workforce-i18n';
 import { space } from '../../theme';
-import { ActionTile, Banner, Card, EmptyState, Grid, HeroAction, KpiTile, ListRow, Screen, Section } from '../../components/ui';
+import { ActionTile, Banner, Button, Card, EmptyState, Grid, HeroAction, KpiTile, ListRow, Screen, Section } from '../../components/ui';
 
 export default function SiteOpsHub() {
   const { profile, project } = useSession();
@@ -25,7 +29,16 @@ export default function SiteOpsHub() {
     const plant = list<PlantItem>('plant_items', { project: project.id }).filter((p) => p.status !== 'off_hire');
     const logs = list<PlantLog>('plant_logs', { project: project.id }).filter((l) => l.log_date === today());
     const talks = list<ToolboxTalk>('toolbox_talks', { project: project.id });
+    const officers = list<SafetyOfficer>('project_safety_officers', { project: project.id });
+    const actions = list<HseAction>('hse_actions', { project: project.id });
+    const hse = isHseAuthority(role, profile.id, officers);
     return {
+      stops: list<StopWorkOrder>('stop_work_orders', { project: project.id }).filter(stopInForce).sort((a, b) => b.raised_at.localeCompare(a.raised_at)),
+      hse,
+      caOpen: actions.filter((a) => (a.status === 'open' && (a.owner === profile.id || (!a.owner && hse)))
+        || (a.status === 'done' && (hse || a.created_by === profile.id) && (a.done_by ?? a.owner) !== profile.id))
+        .sort((a, b) => (a.due_date ?? '9').localeCompare(b.due_date ?? '9')),
+      obsOpen: hse ? list<SafetyObservation>('safety_observations', { project: project.id }).filter((o) => o.status === 'open').length : 0,
       permits: permits.filter((w) => w.status === 'requested' || w.status === 'approved').sort((a, b) => a.valid_from.localeCompare(b.valid_from)),
       live: permits.filter((w) => permitLive(w)).length,
       openIncidents: incidents.filter((i) => i.status !== 'closed').sort((a, b) => b.occurred_at.localeCompare(a.occurred_at)),
@@ -34,11 +47,25 @@ export default function SiteOpsHub() {
       plantLogged: plant.filter((p) => logs.some((l) => l.plant_id === p.id)).length,
       talkToday: talks.some((t) => t.held_on === today()),
     };
-  }, [project.id, profile.id]);
+  }, [project.id, profile.id, role]);
   const worked = d.logs.reduce((s, l) => s + Number(l.hours_worked), 0);
   return (
     <Screen gap={space[4]}>
       <Stack.Screen options={{ title: 'Safety & plant' }} />
+      {canSafety(role, 'stop.raise') ? (
+        <Button title="Stop work" variant="danger" size="lg" icon="close-octagon-outline" onPress={() => router.push('/site/stop' as Href)} />
+      ) : null}
+      {d.stops.length ? (
+        <Section title="Work stopped">
+          <Card flush>
+            {d.stops.map((s) => (
+              <ListRow key={s.id} id={s.id} title={s.location_text ?? s.reason} subtitle={`${s.number} · ${s.reason}`} meta={`${fmtDateTime(s.raised_at)} · ${personName(s.raised_by)}`}
+                icon="close-octagon-outline" iconTone="danger" chip={{ label: STOP_STATUS_LABELS[s.status], tone: s.status === 'active' ? 'danger' : 'warning' }}
+                sync={s._pending ? 'pending' : null} chevron onPress={(id) => router.push(`/site/stop?id=${id}` as Href)} />
+            ))}
+          </Card>
+        </Section>
+      ) : null}
       {canSite(role, 'incident.report') ? (
         <HeroAction icon="alert-octagon-outline" label="Report incident or near miss" hint="Straight away — photos help the investigation" onPress={() => router.push('/site/incident')} />
       ) : null}
@@ -47,6 +74,8 @@ export default function SiteOpsHub() {
         {canSite(role, 'permit.request') ? <ActionTile compact icon="fire" label="Permit to work" onPress={() => router.push('/site/permit')} /> : null}
         {canWorkforce(role, 'timecard.record') ? <ActionTile compact icon="account-clock-outline" label={wt('wf.title')} onPress={() => router.push('/crew' as Href)} /> : null}
         {canSite(role, 'plant.log') ? <ActionTile compact icon="excavator" label="Plant log" badge={d.plant.length - d.plantLogged || undefined} onPress={() => router.push('/site/plant')} /> : null}
+        {canSafety(role, 'observation.report') ? <ActionTile compact icon="eye-outline" label="Observation" badge={d.obsOpen || undefined} onPress={() => router.push('/site/observe' as Href)} /> : null}
+        {canSafety(role, 'walk.record') ? <ActionTile compact icon="clipboard-list-outline" label="Safety walk" onPress={() => router.push('/site/walk' as Href)} /> : null}
         <ActionTile compact icon="clipboard-check-outline" label={fmt('forms.hub')} onPress={() => router.push('/forms' as Href)} />
       </Grid>
       {!d.talkToday && canSite(role, 'toolbox.record') ? <Banner tone="warning" title="No toolbox talk recorded today"
@@ -57,6 +86,19 @@ export default function SiteOpsHub() {
         <KpiTile label="Plant logged today" value={`${d.plantLogged} / ${d.plant.length}`} sub={`${fmtQty(worked, 1)} hours worked`} zeroIsGood={false} />
         <KpiTile label="Plant breakdowns today" value={d.logs.filter((l) => l.status === 'breakdown').length} tone="danger" />
       </Grid>
+      {d.caOpen.length ? (
+        <Section title="Corrective actions">
+          <Card flush>
+            {d.caOpen.map((a) => {
+              const late = actionOverdue(a, today());
+              return <ListRow key={a.id} id={a.id} title={a.title} subtitle={`${a.number} · ${a.status === 'done' ? 'Done — check it' : personName(a.owner)}`}
+                meta={a.due_date ? `Due ${a.due_date}` : null} icon="shield-check-outline" iconTone={late ? 'danger' : 'warning'}
+                chip={late ? { label: 'Overdue', tone: 'danger' } : a.status === 'done' ? { label: 'To verify', tone: 'info' } : null}
+                sync={a._pending ? 'pending' : null} chevron onPress={(id) => router.push(`/site/action?id=${id}` as Href)} />;
+            })}
+          </Card>
+        </Section>
+      ) : null}
       {d.myActions.length ? (
         <Section title="My corrective actions">
           <Card flush>

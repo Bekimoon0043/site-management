@@ -9,9 +9,11 @@ import { useUrlParam } from '../../lib/url';
 import type { ExpiryStatus, StockLot } from '../../lib/contract-store';
 import { Badge, Banner, DataTable, ErrorBanner, Field, FilterBar, FilterSelect, Kpi, Modal, SearchInput, toast, useBusy, type Tone } from '../ui';
 import { loadLots, storeRpc } from './data';
+import { L } from '../../lib/i18n';
+import { amLabels } from '../flows/amLabels';
 
 const TONE: Record<ExpiryStatus, Tone> = { expired: 'danger', expiring: 'warning', ok: 'success', no_expiry: 'neutral' };
-const LABEL: Record<ExpiryStatus, string> = { expired: 'Expired', expiring: 'Use first (≤ 14 days)', ok: 'OK', no_expiry: 'No expiry' };
+const LABEL: Record<ExpiryStatus, string> = amLabels({ expired: 'Expired', expiring: 'Use first (≤ 14 days)', ok: 'OK', no_expiry: 'No expiry' });
 const EDIT_ROLES = ['store_keeper', 'coordinator', 'manager', 'admin'];
 
 export function StockAgeingTab({ projectId }: { projectId: string }) {
@@ -31,37 +33,37 @@ export function StockAgeingTab({ projectId }: { projectId: string }) {
   return (
     <div className="stack">
       <div className="kpis">
-        <Kpi label="Expired lots" value={c('expired')} status={c('expired') ? 'danger' : 'ok'} compact />
-        <Kpi label="Use first (≤ 14 days)" value={c('expiring')} status={c('expiring') ? 'warning' : undefined} compact />
-        <Kpi label="Lots on hand" value={rows.length} compact />
-        <Kpi label="Oldest stock" value={`${oldest} days`} compact />
+        <Kpi label={L('Expired lots')} value={c('expired')} status={c('expired') ? 'danger' : 'ok'} compact />
+        <Kpi label={L('Use first (≤ 14 days)')} value={c('expiring')} status={c('expiring') ? 'warning' : undefined} compact />
+        <Kpi label={L('Lots on hand')} value={rows.length} compact />
+        <Kpi label={L('Oldest stock')} value={`${oldest} days`} compact />
       </div>
-      {c('expired') > 0 && <Banner tone="error">Expired cement or chemicals must not go into structural work untested — have them re-tested or write them off with an adjustment.</Banner>}
+      {c('expired') > 0 && <Banner tone="error">{L('Expired cement or chemicals must not go into structural work untested — have them re-tested or write them off with an adjustment.')}</Banner>}
       <ErrorBanner error={q.error} onRetry={q.reload} />
       <DataTable rows={shown} loading={!q.data} rowKey={(r) => r.ledger_id} exportName="stock-ageing" pageSize={100}
         rowClass={(r) => (r.expiry_status === 'expired' ? 'row-error' : r.expiry_status === 'expiring' ? 'row-warn' : undefined)}
         toolbar={(
           <FilterBar>
-            <SearchInput value={term} onChange={setTerm} placeholder="Material, GRN, batch" />
-            <FilterSelect label="Expiry" value={(status ?? '') as ExpiryStatus | ''} onChange={(v) => setStatus(v || null)}
+            <SearchInput value={term} onChange={setTerm} placeholder={L('Material, GRN, batch')} />
+            <FilterSelect label={L('Expiry')} value={(status ?? '') as ExpiryStatus | ''} onChange={(v) => setStatus(v || null)}
               options={(Object.keys(LABEL) as ExpiryStatus[]).map((s) => ({ value: s, label: LABEL[s] }))} />
           </FilterBar>
         )}
-        empty={{ title: 'No stock on hand', body: 'Lots appear here as materials are received.' }}
+        empty={{ title: L('No stock on hand'), body: L('Lots appear here as materials are received.') }}
         columns={[
-          { key: 'label', label: 'Material', render: (r) => <span className="strong">{r.label}</span> },
-          { key: 'store_name', label: 'Store' },
-          { key: 'doc_number', label: 'Received with', id: true },
-          { key: 'received_on', label: 'Received', render: (r) => shortDate(r.received_on) },
-          { key: 'age_days', label: 'Age (days)', align: 'right' },
-          { key: 'remaining_qty', label: 'Left of this lot', align: 'right', value: (r) => Number(r.remaining_qty), render: (r) => <>{fmtQty(r.remaining_qty, r.uom)}<span className="unit">{r.uom}</span></> },
-          { key: 'expiry_date', label: 'Expires', value: (r) => r.expiry_date ?? '', render: (r) => (r.expiry_date ? `${shortDate(r.expiry_date)}${r.days_to_expiry != null ? ` (${r.days_to_expiry < 0 ? `${-r.days_to_expiry} d ago` : `${r.days_to_expiry} d`})` : ''}` : '—') },
-          { key: 'expiry_status', label: 'Status', value: (r) => LABEL[r.expiry_status], render: (r) => <Badge tone={TONE[r.expiry_status]} label={LABEL[r.expiry_status]} icon={null} /> },
-          { key: 'batch_no', label: 'Batch', hidden: true },
+          { key: 'label', label: L('Material'), render: (r) => <span className="strong">{r.label}</span> },
+          { key: 'store_name', label: L('Store') },
+          { key: 'doc_number', label: L('Received with'), id: true },
+          { key: 'received_on', label: L('Received'), render: (r) => shortDate(r.received_on) },
+          { key: 'age_days', label: L('Age (days)'), align: 'right' },
+          { key: 'remaining_qty', label: L('Left of this lot'), align: 'right', value: (r) => Number(r.remaining_qty), render: (r) => <>{fmtQty(r.remaining_qty, r.uom)}<span className="unit">{r.uom}</span></> },
+          { key: 'expiry_date', label: L('Expires'), value: (r) => r.expiry_date ?? '', render: (r) => (r.expiry_date ? `${shortDate(r.expiry_date)}${r.days_to_expiry != null ? ` (${r.days_to_expiry < 0 ? `${-r.days_to_expiry} d ago` : `${r.days_to_expiry} d`})` : ''}` : '—') },
+          { key: 'expiry_status', label: L('Status'), value: (r) => LABEL[r.expiry_status], render: (r) => <Badge tone={TONE[r.expiry_status]} label={LABEL[r.expiry_status]} icon={null} /> },
+          { key: 'batch_no', label: L('Batch'), hidden: true },
           { key: 'act', label: '', noExport: true, sortable: false, render: (r) => (canEdit && r.grn_line_id ? (
-            <button className="small ghost" title="Record the expiry date printed on the pack" onClick={(e) => { e.stopPropagation(); setEdit(r); }}><CalendarClock size={14} aria-hidden />Expiry</button>) : null) },
+            <button className="small ghost" title={L('Record the expiry date printed on the pack')} onClick={(e) => { e.stopPropagation(); setEdit(r); }}><CalendarClock size={14} aria-hidden />{L('Expiry')}</button>) : null) },
         ]} />
-      <p className="small-text muted mb-0">Lots are matched first-in-first-out: issues are taken from the oldest receipt, so “left of this lot” is what should still be on the shelf. Set shelf life per material grade under Materials (cement: 90 days by default).</p>
+      <p className="small-text muted mb-0">{L('Lots are matched first-in-first-out: issues are taken from the oldest receipt, so “left of this lot” is what should still be on the shelf. Set shelf life per material grade under Materials (cement: 90 days by default).')}</p>
       {edit && <ExpiryModal lot={edit} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); q.reload(); }} />}
     </div>
   );
@@ -77,10 +79,10 @@ function ExpiryModal({ lot, onClose, onSaved }: { lot: StockLot; onClose: () => 
   });
   return (
     <Modal title={`Expiry · ${lot.label}`} subtitle={`${lot.doc_number} received ${shortDate(lot.received_on)}`} onClose={onClose}
-      footer={<><button onClick={onClose}>Cancel</button><button disabled={busy} onClick={() => save(null)}>Use shelf life</button>
-        <button className="primary" disabled={busy || !d} onClick={() => save(d)}>{busy && <span className="spinner" />}Save</button></>}>
+      footer={<><button onClick={onClose}>{L('Cancel')}</button><button disabled={busy} onClick={() => save(null)}>{L('Use shelf life')}</button>
+        <button className="primary" disabled={busy || !d} onClick={() => save(d)}>{busy && <span className="spinner" />}{L('Save')}</button></>}>
       <ErrorBanner error={error} />
-      <Field label="Expiry date printed on the pack" hint={lot.shelf_life_days ? `Without it: received + ${lot.shelf_life_days} days` : 'This material has no shelf life set'}>
+      <Field label={L('Expiry date printed on the pack')} hint={lot.shelf_life_days ? `Without it: received + ${lot.shelf_life_days} days` : L('This material has no shelf life set')}>
         <input type="date" value={d} onChange={(e) => setD(e.target.value)} />
       </Field>
     </Modal>

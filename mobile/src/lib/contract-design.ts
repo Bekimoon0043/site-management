@@ -176,8 +176,8 @@ export interface DesignAccessCell { folder_id: string; user_id: string; full_nam
 export interface DesignPerson { user_id: string; full_name: string; role: AppRole; level: DesignLevel }
 
 /** Read-only modules the administrator opens to external accounts (user_module_access). */
-export type ExternalModule = 'drawings';
-export const EXTERNAL_MODULE_LABELS: Record<ExternalModule, string> = { drawings: 'Drawings register (read-only)' };
+export type ExternalModule = 'drawings' | 'quality';
+export const EXTERNAL_MODULE_LABELS: Record<ExternalModule, string> = { drawings: 'Drawings register (read-only)', quality: 'Quality: inspections, accepted quantities & NCRs (no cost)' };
 
 // ---------------------------------------------------------------------------
 // RPC payloads

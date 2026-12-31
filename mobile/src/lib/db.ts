@@ -9,6 +9,7 @@ import { PC_PARENT_COLUMN, PC_TABLES } from './tables-pc';
 import { SL_PARENT_COLUMN, SL_TABLES } from './tables-schedule';
 import { PRICE_TABLES_FLOWS, SYNC_TABLES_FLOWS } from './contract-flows';
 import { SYNC_TABLES_WORKFORCE } from './contract-workforce';
+import { SYNC_TABLES_LABOUR } from './contract-labour';
 
 const KEY_NAME = 'local-db-key';
 
@@ -46,11 +47,13 @@ export const PARENT_COLUMN: Record<string, string> = {
   // material procurement flows (contract-flows.ts)
   mr_approvals: 'mr_id', delivery_notices: 'po_id',
   // site operations (contract-site.ts)
-  plant_logs: 'plant_id',
+  plant_logs: 'plant_id', plant_fuel_issues: 'plant_id',
   // site forms (contract-forms.ts)
   form_template_versions: 'template_id', form_submissions: 'template_id',
   // workforce: crews and crew time cards (contract-workforce.ts)
   crew_members: 'crew_id', time_card_lines: 'time_card_id',
+  // labour admin: roster lines by roster (contract-labour.ts)
+  crew_roster_lines: 'roster_id',
   // messages (contract-messages.ts): messages and read markers by conversation
   msg_messages: 'conversation_id', msg_reads: 'conversation_id',
   // design (contract-design.ts): revisions by document, steps by review, comments by revision
@@ -58,7 +61,7 @@ export const PARENT_COLUMN: Record<string, string> = {
 };
 
 const PK: Record<string, string[]> = Object.fromEntries([
-  ...[...SYNC_TABLES, ...PC_TABLES, ...SL_TABLES, ...SYNC_TABLES_FLOWS, ...PRICE_TABLES_FLOWS, ...SYNC_TABLES_WORKFORCE].map((t) => [t.name, t.pk] as [string, readonly string[]]),
+  ...[...SYNC_TABLES, ...PC_TABLES, ...SL_TABLES, ...SYNC_TABLES_FLOWS, ...PRICE_TABLES_FLOWS, ...SYNC_TABLES_WORKFORCE, ...SYNC_TABLES_LABOUR].map((t) => [t.name, t.pk] as [string, readonly string[]]),
   ['msg_reads', ['conversation_id', 'user_id']] as [string, readonly string[]],
 ]) as Record<string, string[]>;
 

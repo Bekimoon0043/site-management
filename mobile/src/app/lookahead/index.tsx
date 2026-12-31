@@ -16,6 +16,7 @@ import { getLocale, t as tr, useLocale } from '../../lib/i18n';
 import { space, useTheme, type Tone } from '../../theme';
 import { Banner, Card, Chip, ChipGroup, EmptyState, Icon, Row, Screen, SyncDot, Text } from '../../components/ui';
 import { lbl, readinessChip, roleChip } from '../../components/schedule';
+import { DrawingsToAcknowledge, ReleasedToMe } from '../../components/DrawingRelease';
 
 type Range = 'this' | 'next' | 'month';
 type Filter = 'all' | 'mine' | 'not_ready' | 'constraints';
@@ -149,6 +150,8 @@ export default function Lookahead() {
                 options={plans.map((p) => ({ value: p.id, label: `${planLabel(p)}${p.calendar_mode === 'ethiopian' ? ' (E.C.)' : ''}` }))} />
             ) : null}
             {plan.status === 'draft' ? <Banner tone="warning" icon="pencil-outline" text={tr('la.draft')} /> : null}
+            <DrawingsToAcknowledge />
+            <ReleasedToMe />
             <Card dense>
               <Row justify="space-between" wrap gap={6}>
                 <Text variant="titleSm">{tr('la.ppcThis', { d: data.ppc.thisDone, n: data.ppc.thisTotal })}</Text>

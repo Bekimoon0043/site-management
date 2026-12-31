@@ -1,0 +1,10 @@
+# Build context for web/Dockerfile (Railway "web" service, Root Directory = web).
+# A local .env must never be baked into the bundle: Railway passes VITE_* as build args instead.
+node_modules
+dist
+.env
+.env.*
+!.env.example
+*.log
+*.pem
+*.key

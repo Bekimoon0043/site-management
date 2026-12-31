@@ -13,6 +13,8 @@
 //   supabase/upgrade-20261105-N.sql       after upgrade-20261104: calendar & holidays, photos, role features (run in order)
 //   supabase/upgrade-20261223-N.sql       after upgrade-20261105-N: drawings, reports, workforce, registers, security (run in order)
 //   supabase/upgrade-20261228-N.sql       after upgrade-20261223-N: design section, access control, new roles, messages (run in order)
+//   supabase/upgrade-20261230-N.sql       after upgrade-20261228-N: pilot modules (custody, estimating, quality, safety, plant, access, subcontracts, labour)
+//   supabase/upgrade-20261231-N.sql       after upgrade-20261230-N: finance, cost control, contracts, stages, drawings & schedule, gate, handover, setup data
 //
 //   node supabase/build-sql.mjs
 
@@ -107,7 +109,7 @@ dec23.forEach((part, i) => {
 
 // ---- upgrade for projects already on the 23 Dec upgrade: design section, access control, messages ----
 for (const f of readdirSync(dir)) if (/^upgrade-20261228(-\d+)?\.sql$/.test(f)) rmSync(join(dir, f));
-const dec28 = split(files.filter((f) => f >= '20261228'));
+const dec28 = split(files.filter((f) => f >= '20261228' && f < '20261230'));
 dec28.forEach((part, i) => {
   writeFileSync(join(dir, `upgrade-20261228-${i + 1}.sql`),
     header('UPGRADE (design section & access control, new roles, messages & letters)', i + 1, dec28.length,
@@ -115,5 +117,25 @@ dec28.forEach((part, i) => {
     part.map((f) => section(f, mig(f))).join('') + "\n\nnotify pgrst, 'reload schema';\n");
 });
 
+// ---- upgrade for projects already on the 28 Dec upgrade: pilot modules (custody, estimating, quality, safety, plant, access, subcontracts, labour) ----
+for (const f of readdirSync(dir)) if (/^upgrade-20261230(-\d+)?\.sql$/.test(f)) rmSync(join(dir, f));
+const dec30 = split(files.filter((f) => f >= '20261230' && f < '20261231'));
+dec30.forEach((part, i) => {
+  writeFileSync(join(dir, `upgrade-20261230-${i + 1}.sql`),
+    header('UPGRADE (site custody, estimating, quality NCR, safety, plant, project access, subcontracts, labour admin)', i + 1, dec30.length,
+      '\n-- For projects that already ran upgrade-20261228-N.sql. Run in order. Safe to run again.') +
+    part.map((f) => section(f, mig(f))).join('') + "\n\nnotify pgrst, 'reload schema';\n");
+});
+
+// ---- upgrade for projects already on the 30 Dec upgrade: finance, cost control, contracts, stages, drawings & schedule, gate, handover, setup data ----
+for (const f of readdirSync(dir)) if (/^upgrade-20261231(-\d+)?\.sql$/.test(f)) rmSync(join(dir, f));
+const dec31 = split(files.filter((f) => f >= '20261231'));
+dec31.forEach((part, i) => {
+  writeFileSync(join(dir, `upgrade-20261231-${i + 1}.sql`),
+    header('UPGRADE (finance controls, budgets & cost control, contract notices, project stages, drawing impact & weekly release, gate, handover, cost codes & currencies)', i + 1, dec31.length,
+      '\n-- For projects that already ran upgrade-20261230-N.sql. Run in order. Safe to run again.') +
+    part.map((f) => section(f, mig(f))).join('') + "\n\nnotify pgrst, 'reload schema';\n");
+});
+
 if (existsSync(join(dir, 'setup.sql'))) rmSync(join(dir, 'setup.sql'));
-console.log(`setup: ${setupParts.length} scripts; upgrade-20261030: ${upParts.length} scripts; upgrade-20261102: ${nov.length} migration(s); upgrade-20261103: ${nov3.length} script(s); upgrade-20261104: ${nov4.length} migration(s); upgrade-20261105: ${nov5.length} script(s); upgrade-20261223: ${dec23.length} script(s); upgrade-20261228: ${dec28.length} script(s)`);
+console.log(`setup: ${setupParts.length} scripts; upgrade-20261030: ${upParts.length} scripts; upgrade-20261102: ${nov.length} migration(s); upgrade-20261103: ${nov3.length} script(s); upgrade-20261104: ${nov4.length} migration(s); upgrade-20261105: ${nov5.length} script(s); upgrade-20261223: ${dec23.length} script(s); upgrade-20261228: ${dec28.length} script(s); upgrade-20261230: ${dec30.length} script(s); upgrade-20261231: ${dec31.length} script(s)`);

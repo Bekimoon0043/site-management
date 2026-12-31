@@ -18,8 +18,8 @@ export function NoSchedule({ topic = 'schedule', title, children }: { topic?: 's
   const to = topic === 'schedule' ? '/schedule/import' : '/boq/import';
   if (canEditSchedule(auth.profile?.role)) {
     return (
-      <Empty title={title ?? `No ${what} yet`} action={<button className="primary" onClick={() => nav(to)}><Upload size={14} aria-hidden />Import {what}</button>}>
-        {children ?? (topic === 'schedule' ? 'Import the MS Project schedule — activities, progress and look-ahead all come from it.' : 'Create the BoQ from the schedule columns or from Excel.')}
+      <Empty title={title ?? `${L('No')} ${what} ${L('yet')}`} action={<button className="primary" onClick={() => nav(to)}><Upload size={14} aria-hidden />{L('Import')}{' '}{what}</button>}>
+        {children ?? (topic === 'schedule' ? L('Import the MS Project schedule — activities, progress and look-ahead all come from it.') : L('Create the BoQ from the schedule columns or from Excel.'))}
       </Empty>
     );
   }
@@ -30,12 +30,12 @@ export function NoSchedule({ topic = 'schedule', title, children }: { topic?: 's
     setBusy(false);
     if (error) { toast.error(error.message); return; }
     setSent(true);
-    toast.success((data as { sent?: boolean } | null)?.sent === false ? 'Already asked today — they have been notified.' : 'The office engineer and coordinator have been notified.');
+    toast.success((data as { sent?: boolean } | null)?.sent === false ? L('Already asked today — they have been notified.') : L('The office engineer and coordinator have been notified.'));
   };
   return (
-    <Empty title={title ?? (topic === 'schedule' ? L('No schedule yet') : `No ${what} yet`)} action={
+    <Empty title={title ?? (topic === 'schedule' ? L('No schedule yet') : `${L('No')} ${what} ${L('yet')}`)} action={
       <button className="primary" disabled={busy || sent} onClick={() => void ask()}><BellRing size={14} aria-hidden />{sent ? L('Notified') : L('Notify the office engineer')}</button>}>
-      {children ?? <>The office engineer imports the {what}. Until then you can keep the <Link to="/diary">site diary</Link>.</>}
+      {children ?? <>{L('The office engineer imports the')}{' '}{what}. Until then you can keep the <Link to="/diary">{L('site diary')}</Link>.</>}
     </Empty>
   );
 }

@@ -1,0 +1,11 @@
+/* Setup data pages: exchange rates and cost codes. */
+.fx-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--space-3, 12px); }
+.fx-tile { border: 1px solid var(--border, #e3e6ea); border-radius: var(--radius, 8px); padding: 10px 12px; background: var(--surface, #fff); }
+.fx-pair { font-weight: 600; font-size: 1.05rem; }
+.fx-rate { font-variant-numeric: tabular-nums; margin: 2px 0; }
+.cc-root { font-weight: 600; white-space: nowrap; }
+.cc-child { white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }
+.cc-over { color: var(--danger, #b42318); font-weight: 600; }
+.cc-total { padding: 10px 14px; border-top: 1px solid var(--border, #e3e6ea); }
+.cc-none { padding: 8px 14px; }
+.fx-note { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }

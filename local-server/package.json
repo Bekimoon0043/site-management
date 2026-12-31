@@ -1,0 +1,17 @@
+{
+  "name": "site-management-api",
+  "private": true,
+  "description": "Supabase-compatible API server (auth, REST, storage, functions, scheduler). Dev: PGlite from the repo root's devDependencies; production: Postgres (Neon) via DATABASE_URL.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "pg": "^8.23.1",
+    "qrcode": "^1.5.4"
+  }
+}

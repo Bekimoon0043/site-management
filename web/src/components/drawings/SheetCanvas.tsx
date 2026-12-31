@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type PointerEvent as RPointerEvent, type R
 import { Maximize, Minus, Plus } from 'lucide-react';
 import type { DrawingPin, PinEntityType } from '../../lib/contract-drawings';
 
+import { L } from '../../lib/i18n';
 const PIN_LETTER: Record<PinEntityType, string> = { note: 'N', snag: 'S', rfi: 'R', inspection: 'I', task: 'T', element: 'E' };
 
 interface Props {
@@ -122,7 +123,7 @@ export function SheetCanvas({ url, isPdf, page, onPageCount, pins, selectedId, o
 
   return (
     <div className={`dw-box${placing ? ' placing' : ''}`} ref={box} onPointerDown={down} onPointerMove={move} onPointerUp={up}
-      role="application" aria-label="Drawing sheet — drag to pan, scroll to zoom">
+      role="application" aria-label={L("Drawing sheet — drag to pan, scroll to zoom")}>
       <div className="dw-stage" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})` }}>
         <div className="dw-sheet" ref={sheet} style={size ? { width: size.w, height: size.h } : undefined}>
           {isPdf
@@ -133,19 +134,19 @@ export function SheetCanvas({ url, isPdf, page, onPageCount, pins, selectedId, o
           {size && pins.map((p) => (
             <button key={p.id} type="button" className={`dw-pin t-${p.entity_type}${p.is_open ? '' : ' closed'}${p.needs_check ? ' check' : ''}${p.id === selectedId ? ' sel' : ''}`}
               style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%`, transform: `translate(-50%, -100%) scale(${1 / view.s})` }}
-              title={`${p.label ?? ''}${p.needs_check ? ' — position to be checked' : ''}`} aria-label={`Pin: ${p.label ?? p.entity_type}`}
+              title={`${p.label ?? ''}${p.needs_check ? ' — position to be checked' : ''}`} aria-label={`${L("Pin:")} ${p.label ?? p.entity_type}`}
               onClick={(e) => { e.stopPropagation(); onSelect(p); }}>
               <span>{PIN_LETTER[p.entity_type]}</span>
             </button>
           ))}
         </div>
       </div>
-      {!size && !error && <div className="dw-msg">Loading the sheet…</div>}
+      {!size && !error && <div className="dw-msg">{L("Loading the sheet…")}</div>}
       {error && <div className="dw-msg error">{error}</div>}
       <div className="dw-tools">
-        <button type="button" className="icon-btn" aria-label="Zoom in" onClick={() => zoomCenter(1.4)}><Plus size={16} /></button>
-        <button type="button" className="icon-btn" aria-label="Zoom out" onClick={() => zoomCenter(1 / 1.4)}><Minus size={16} /></button>
-        <button type="button" className="icon-btn" aria-label="Fit to screen" onClick={() => size && fit(size.w, size.h)}><Maximize size={16} /></button>
+        <button type="button" className="icon-btn" aria-label={L("Zoom in")} onClick={() => zoomCenter(1.4)}><Plus size={16} /></button>
+        <button type="button" className="icon-btn" aria-label={L("Zoom out")} onClick={() => zoomCenter(1 / 1.4)}><Minus size={16} /></button>
+        <button type="button" className="icon-btn" aria-label={L("Fit to screen")} onClick={() => size && fit(size.w, size.h)}><Maximize size={16} /></button>
       </div>
       {overlay}
     </div>

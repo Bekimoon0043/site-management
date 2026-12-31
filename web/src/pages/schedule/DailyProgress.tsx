@@ -18,6 +18,7 @@ import {
 } from '../../components/schedule/data';
 import '../../components/schedule/schedule.css';
 
+import { L as tx } from '../../lib/i18n';
 type Entry = DiaryActivity & {
   schedule_tasks: { wbs: string | null; name: string } | null;
   task_progress: { status: string } | null;
@@ -52,25 +53,25 @@ export function DailyProgress() {
   const people = entries.reduce((s, e) => s + Number(e.headcount ?? 0), 0);
 
   if (!role || !PROGRESS_REPORT_ROLES.includes(role)) {
-    return <Page title="Daily progress"><Empty title="No access">Site engineers, office engineers and management record daily progress.</Empty></Page>;
+    return <Page title={tx('Daily progress')}><Empty title={tx('No access')}>{tx('Site engineers, office engineers and management record daily progress.')}</Empty></Page>;
   }
   const L = lk.data;
 
   return (
-    <Page title="Daily progress" width="form"
-      subtitle="Pick an activity from the schedule and record what was done. Each entry updates the progress and the site diary of the day.">
+    <Page title={tx('Daily progress')} width="form"
+      subtitle={tx('Pick an activity from the schedule and record what was done. Each entry updates the progress and the site diary of the day.')}>
       <div className="stack">
         <Card>
           <div className="form-grid">
-            <Field label="Date"><input type="date" value={day} max={todayStr()} onChange={(e) => { if (e.target.value) setDay(e.target.value); }} /></Field>
-            <Field label="Site diary for" hint="One diary per day for the whole site or per block">
+            <Field label={tx('Date')}><input type="date" value={day} max={todayStr()} onChange={(e) => { if (e.target.value) setDay(e.target.value); }} /></Field>
+            <Field label={tx('Site diary for')} hint={tx('One diary per day for the whole site or per block')}>
               <select value={blockId} onChange={(e) => setBlockId(e.target.value)}>
-                <option value="">Whole site</option>
-                {(L?.blocks ?? []).map((b) => <option key={b.id} value={b.id}>Block {b.code}{b.name ? ` · ${b.name}` : ''}</option>)}
+                <option value="">{tx('Whole site')}</option>
+                {(L?.blocks ?? []).map((b) => <option key={b.id} value={b.id}>{tx('Block')}{' '}{b.code}{b.name ? ` · ${b.name}` : ''}</option>)}
               </select>
             </Field>
             {schedules.length > 1 && (
-              <Field label="Schedule">
+              <Field label={tx('Schedule')}>
                 <select value={schedule?.id ?? ''} onChange={(e) => { setSid(e.target.value); setTaskId(null); }}>
                   {schedules.map((s) => <option key={s.id} value={s.id}>{s.code} · {s.name}</option>)}
                 </select>
@@ -79,9 +80,9 @@ export function DailyProgress() {
           </div>
           <div className="row mt-2 small-text" style={{ flexWrap: 'wrap', gap: 8 }}>
             {diary && diaryId
-              ? <>Site diary <Link to={`/diary/${diaryId}`} className="strong">{diary.number}</Link> <Badge value={diary.status} label={diary.status === 'submitted' ? 'Awaiting sign-off' : undefined} /></>
-              : <span className="muted">The site diary for {d2(day)} is opened with your first entry.</span>}
-            <span className="muted">{diary && diaryId ? '· ' : ''}{entries.length} entr{entries.length === 1 ? 'y' : 'ies'} · {people} people</span>
+              ? <>{tx('Site diary')}{' '}<Link to={`/diary/${diaryId}`} className="strong">{diary.number}</Link> <Badge value={diary.status} label={diary.status === 'submitted' ? tx('Awaiting sign-off') : undefined} /></>
+              : <span className="muted">{tx('The site diary for')}{' '}{d2(day)} {tx('is opened with your first entry.')}</span>}
+            <span className="muted">{diary && diaryId ? '· ' : ''}{entries.length} {entries.length === 1 ? tx('entry') : tx('entries')} · {people} {tx('people')}</span>
           </div>
         </Card>
 
@@ -89,7 +90,7 @@ export function DailyProgress() {
         {sq.data && !schedules.length ? (
           <NoSchedule />
         ) : !tq.data ? <Loading lines={4} /> : (
-          <Card title="Activity">
+          <Card title={tx('Activity')}>
             <ActivityPicker tasks={tasks} day={day} value={selected ?? null} onChange={(t) => setTaskId(t?.id ?? null)} />
             {selected && (
               <div className="mt-3">
@@ -100,21 +101,21 @@ export function DailyProgress() {
           </Card>
         )}
 
-        <Card title={`Entries on ${d2(day)}`} sub={blockId ? `Block ${L?.block(blockId) ?? ''}` : 'Whole site'} flush>
+        <Card title={`${tx('Entries on')} ${d2(day)}`} sub={blockId ? `${tx('Block')} ${L?.block(blockId) ?? ''}` : tx('Whole site')} flush>
           {eq.error ? <div className="pad"><ErrorBanner error={eq.error} onRetry={eq.reload} /></div> : (
             <DataTable rows={entries} rowKey={(e) => e.id} maxHeight="none" loading={!eq.data}
-              empty={{ title: 'Nothing recorded yet', body: 'Pick an activity above and save its output.' }}
+              empty={{ title: tx('Nothing recorded yet'), body: tx('Pick an activity above and save its output.') }}
               onRowClick={(e) => setTaskId(e.task_id)}
               columns={[
-                { key: 'task', label: 'Activity', value: (e) => `${e.schedule_tasks?.wbs ?? ''} ${e.schedule_tasks?.name ?? ''}`,
+                { key: 'task', label: tx('Activity'), value: (e) => `${e.schedule_tasks?.wbs ?? ''} ${e.schedule_tasks?.name ?? ''}`,
                   render: (e) => <span>{e.schedule_tasks?.wbs && <span className="muted">{e.schedule_tasks.wbs} </span>}{e.schedule_tasks?.name}</span> },
-                { key: 'output', label: 'Output', value: (e) => outputText(e) },
-                { key: 'pct', label: 'To date', align: 'right', value: (e) => Number(e.pct_to_date ?? 0), render: (e) => `${num(e.pct_to_date, 1)} %` },
-                { key: 'people', label: 'People', align: 'right', value: (e) => e.headcount ?? 0, render: (e) => (e.headcount == null ? '—' : `${e.headcount}${e.labour_hours ? ` · ${num(e.labour_hours, 1)} h` : ''}`) },
-                { key: 'equipment', label: 'Equipment', value: (e) => e.equipment ?? '' },
-                { key: 'notes', label: 'Delay / remarks', value: (e) => [e.delay_cause ? DELAY_CAUSE_LABELS[e.delay_cause as DelayCause] ?? e.delay_cause : '', e.remarks ?? ''].filter(Boolean).join(' — ') },
-                { key: 'status', label: 'Status', value: (e) => e.task_progress?.status ?? '', render: (e) => <span className="row" style={{ gap: 4 }}><Badge value={e.task_progress?.status ?? 'reported'} />{e.after_signoff && <Badge tone="warning" label="after sign-off" icon={null} />}</span> },
-                { key: 'by', label: 'By', value: (e) => L?.person(e.created_by) ?? '' },
+                { key: 'output', label: tx('Output'), value: (e) => outputText(e) },
+                { key: 'pct', label: tx('To date'), align: 'right', value: (e) => Number(e.pct_to_date ?? 0), render: (e) => `${num(e.pct_to_date, 1)} %` },
+                { key: 'people', label: tx('People'), align: 'right', value: (e) => e.headcount ?? 0, render: (e) => (e.headcount == null ? '—' : `${e.headcount}${e.labour_hours ? ` · ${num(e.labour_hours, 1)} h` : ''}`) },
+                { key: 'equipment', label: tx('Equipment'), value: (e) => e.equipment ?? '' },
+                { key: 'notes', label: tx('Delay / remarks'), value: (e) => [e.delay_cause ? DELAY_CAUSE_LABELS[e.delay_cause as DelayCause] ?? e.delay_cause : '', e.remarks ?? ''].filter(Boolean).join(' — ') },
+                { key: 'status', label: tx('Status'), value: (e) => e.task_progress?.status ?? '', render: (e) => <span className="row" style={{ gap: 4 }}><Badge value={e.task_progress?.status ?? 'reported'} />{e.after_signoff && <Badge tone="warning" label={tx('after sign-off')} icon={null} />}</span> },
+                { key: 'by', label: tx('By'), value: (e) => L?.person(e.created_by) ?? '' },
               ]} />
           )}
         </Card>
@@ -138,9 +139,9 @@ function ActivityPicker({ tasks, day, value, onChange }: { tasks: SchedTask[]; d
     const m0 = dayNo(`${day.slice(0, 7)}-01`);
     const next = new Date(`${day.slice(0, 7)}-01T00:00:00Z`); next.setUTCMonth(next.getUTCMonth() + 1);
     const m1 = dayNo(next.toISOString().slice(0, 10)) - 1;
-    const tl = term.trim().toLowerCase();
+    const termLc = term.trim().toLowerCase();
     const ok = tasks.filter((t) => !t.is_summary && !DERIVED_METHODS.includes(t.ev_method) && t.source_state !== 'removed_in_source' && taskState(t) !== 'completed'
-      && (!tl || t.name.toLowerCase().includes(tl) || (t.wbs ?? '').toLowerCase().startsWith(tl) || (parents.get(t.parent_id ?? '')?.name.toLowerCase().includes(tl) ?? false)));
+      && (!termLc || t.name.toLowerCase().includes(termLc) || (t.wbs ?? '').toLowerCase().startsWith(termLc) || (parents.get(t.parent_id ?? '')?.name.toLowerCase().includes(termLc) ?? false)));
     const started: SchedTask[] = [], month: SchedTask[] = [], rest: SchedTask[] = [];
     for (const t of ok) {
       const s = dayNo(t.baseline_start ?? t.planned_start), f = dayNo(t.baseline_finish ?? t.planned_finish);
@@ -148,8 +149,8 @@ function ActivityPicker({ tasks, day, value, onChange }: { tasks: SchedTask[]; d
       else if (!Number.isNaN(s) && !Number.isNaN(f) && s <= Math.max(m1, d) && f >= m0) month.push(t);
       else rest.push(t);
     }
-    return [{ label: 'In progress', tasks: started }, { label: `Planned in ${new Date(`${day}T00:00:00`).toLocaleString('en', { month: 'long' })}`, tasks: month },
-      { label: 'Other activities', tasks: rest }].filter((g) => g.tasks.length);
+    return [{ label: tx('In progress'), tasks: started }, { label: `${tx('Planned in')} ${new Date(`${day}T00:00:00`).toLocaleString('en', { month: 'long' })}`, tasks: month },
+      { label: tx('Other activities'), tasks: rest }].filter((g) => g.tasks.length);
   }, [tasks, day, term, parents]);
   const flat = groups.flatMap((g) => g.tasks);
   const shown = flat.slice(0, 200);
@@ -160,14 +161,14 @@ function ActivityPicker({ tasks, day, value, onChange }: { tasks: SchedTask[]; d
       {value && !open ? (
         <button className="act-current" onClick={() => setOpen(true)} aria-haspopup="listbox">
           <span className="grow">{value.wbs && <span className="muted">{value.wbs} </span>}<b>{value.name}</b>
-            <span className="small-text muted"> · {parents.get(value.parent_id ?? '')?.name ?? 'Top level'} · {d2(value.baseline_start ?? value.planned_start)} → {d2(value.baseline_finish ?? value.planned_finish)}</span></span>
+            <span className="small-text muted"> · {parents.get(value.parent_id ?? '')?.name ?? tx('Top level')} · {d2(value.baseline_start ?? value.planned_start)} → {d2(value.baseline_finish ?? value.planned_finish)}</span></span>
           <ChevronDown size={16} aria-hidden />
         </button>
       ) : (
         <div className="act-search">
           <Search size={15} aria-hidden />
-          <input autoFocus={!!value} role="combobox" aria-expanded={open} aria-controls="act-list" aria-label="Choose an activity"
-            placeholder="Choose an activity — type a name or WBS…" value={term}
+          <input autoFocus={!!value} role="combobox" aria-expanded={open} aria-controls="act-list" aria-label={tx('Choose an activity')}
+            placeholder={tx('Choose an activity — type a name or WBS…')} value={term}
             onFocus={() => setOpen(true)} onClick={() => setOpen(true)} onChange={(e) => { setTerm(e.target.value); setOpen(true); setHi(0); }}
             onKeyDown={(e) => {
               if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); setHi((h) => Math.min(h + 1, shown.length - 1)); }
@@ -175,12 +176,12 @@ function ActivityPicker({ tasks, day, value, onChange }: { tasks: SchedTask[]; d
               else if (e.key === 'Enter' && shown[hi]) { e.preventDefault(); pick(shown[hi]); }
               else if (e.key === 'Escape') setOpen(false);
             }} />
-          {value && <button className="icon-btn" aria-label="Keep the current activity" onClick={() => { setOpen(false); setTerm(''); }}><X size={14} /></button>}
+          {value && <button className="icon-btn" aria-label={tx('Keep the current activity')} onClick={() => { setOpen(false); setTerm(''); }}><X size={14} /></button>}
         </div>
       )}
       {open && (
         <div className="act-list" id="act-list" role="listbox">
-          {!flat.length ? <div className="pad muted small-text">No open activity matches “{term}”.</div> : groups.map((g) => {
+          {!flat.length ? <div className="pad muted small-text">{tx('No open activity matches “')}{term}”.</div> : groups.map((g) => {
             const list = g.tasks.filter((t) => shown.includes(t));
             if (!list.length) return null;
             return (
@@ -193,7 +194,7 @@ function ActivityPicker({ tasks, day, value, onChange }: { tasks: SchedTask[]; d
                       onMouseEnter={() => setHi(i)} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(t)}>
                       <span className="grow">
                         <span>{t.wbs && <span className="muted">{t.wbs} </span>}{t.name}</span>
-                        <span className="small-text muted">{parents.get(t.parent_id ?? '')?.name ?? 'Top level'} · {d2(t.baseline_start ?? t.planned_start)} → {d2(t.baseline_finish ?? t.planned_finish)}</span>
+                        <span className="small-text muted">{parents.get(t.parent_id ?? '')?.name ?? tx('Top level')} · {d2(t.baseline_start ?? t.planned_start)} → {d2(t.baseline_finish ?? t.planned_finish)}</span>
                       </span>
                       <span className="small-text">{num(t.reported_pct, 0)} %</span>
                       {t.is_critical && <Badge tone="danger" label="critical" icon={null} />}
@@ -203,10 +204,10 @@ function ActivityPicker({ tasks, day, value, onChange }: { tasks: SchedTask[]; d
               </div>
             );
           })}
-          {flat.length > shown.length && <div className="pad muted small-text">{flat.length - shown.length} more — type to narrow the list.</div>}
+          {flat.length > shown.length && <div className="pad muted small-text">{flat.length - shown.length} {tx('more — type to narrow the list.')}</div>}
         </div>
       )}
-      {!value && !open && <Banner tone="info">Choose the activity you worked on. In-progress activities and those planned this month are listed first.</Banner>}
+      {!value && !open && <Banner tone="info">{tx('Choose the activity you worked on. In-progress activities and those planned this month are listed first.')}</Banner>}
     </div>
   );
 }

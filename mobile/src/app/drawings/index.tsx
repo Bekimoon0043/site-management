@@ -7,6 +7,7 @@ import { rowsWhere, jf } from '../../lib/counts';
 import type { DocumentRevision, ProjectDocument } from '../../lib/contract-office';
 import { space } from '../../theme';
 import { EmptyState, ListRow, Screen } from '../../components/ui';
+import { DrawingsToAcknowledge } from '../../components/DrawingRelease';
 
 interface PinRow { id: string; revision_id: string; needs_check: boolean; deleted_at: string | null }
 
@@ -31,6 +32,7 @@ export default function Drawings() {
   return (
     <Screen gap={space[2]}>
       <Stack.Screen options={{ title: 'Drawings' }} />
+      <DrawingsToAcknowledge />
       {rows.length === 0 ? (
         <EmptyState icon="layers-outline" title="No drawings yet" body="The office uploads drawing sheets on the web console. They appear here once synced." />
       ) : rows.map((r) => (

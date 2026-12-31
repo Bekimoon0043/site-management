@@ -13,10 +13,11 @@ import { Field, QtyInput, useBusy } from '../Form';
 import { DataTable } from '../DataTable';
 import { toast } from '../toast';
 import './flows.css';
+import { L as tx } from '../../lib/i18n';
 
 const Foot = ({ busy, onClose, label, onOk, disabled, danger }: { busy: boolean; onClose: () => void; label: string; onOk: () => void; disabled?: boolean; danger?: boolean }) => (
   <>
-    <button onClick={onClose} disabled={busy}>Cancel</button>
+    <button onClick={onClose} disabled={busy}>{tx('Cancel')}</button>
     <button className={danger ? 'danger' : 'primary'} disabled={busy || disabled} onClick={onOk}>{busy && <span className="spinner" />}{label}</button>
   </>
 );
@@ -36,16 +37,16 @@ export function AcceptPrModal({ mr, L, onClose, onDone }: { mr: { id: string; nu
     onDone(); onClose();
   });
   return (
-    <Modal title={`Accept ${mr.number}`} subtitle="Procurement takes ownership and starts buying" onClose={onClose}
-      footer={<Foot busy={busy} onClose={onClose} label="Accept" onOk={() => void go()} />}>
+    <Modal title={`Accept ${mr.number}`} subtitle={tx('Procurement takes ownership and starts buying')} onClose={onClose}
+      footer={<Foot busy={busy} onClose={onClose} label={tx('Accept')} onOk={() => void go()} />}>
       <div className="stack tight">
         <ErrorBanner error={error} />
-        <Field label="Buyer (owner)">
+        <Field label={tx('Buyer (owner)')}>
           <select value={assign} onChange={(e) => setAssign(e.target.value)} data-autofocus>
             {buyers.map((p) => <option key={p.id} value={p.id}>{p.full_name || p.email}{p.id === auth.profile?.id ? ' (me)' : ''}</option>)}
           </select>
         </Field>
-        <Field label="Comment (optional)"><textarea rows={2} value={comment} onChange={(e) => setComment(e.target.value)} /></Field>
+        <Field label={tx('Comment (optional)')}><textarea rows={2} value={comment} onChange={(e) => setComment(e.target.value)} /></Field>
       </div>
     </Modal>
   );
@@ -63,21 +64,21 @@ export function StoreOrderModal({ L, storeId, requiredDate, partial, onClose, on
   const [comment, setComment] = useState('');
   const { busy, error, run } = useBusy();
   return (
-    <Modal title="Approve as store order" subtitle={partial ? `${partial} line${partial === 1 ? '' : 's'} approved below the requested quantity` : 'All lines approved as reviewed'}
-      onClose={onClose} footer={<Foot busy={busy} onClose={onClose} label="Approve & send to store" disabled={!store || !issueBy}
+    <Modal title={tx('Approve as store order')} subtitle={partial ? `${partial} line${partial === 1 ? '' : 's'} approved below the requested quantity` : tx('All lines approved as reviewed')}
+      onClose={onClose} footer={<Foot busy={busy} onClose={onClose} label={tx('Approve & send to store')} disabled={!store || !issueBy}
         onOk={() => void run(async () => { await onSubmit({ store_id: store, issue_by: issueBy, comment: comment.trim() || undefined }); onClose(); })} />}>
       <div className="stack tight">
         <ErrorBanner error={error} />
         <div className="form-grid">
-          <Field label="Issue from store" required>
+          <Field label={tx('Issue from store')} required>
             <select value={store} onChange={(e) => setStore(e.target.value)} data-autofocus>
               {L.stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           </Field>
-          <Field label="Issue by" required><input type="date" value={issueBy} onChange={(e) => setIssueBy(e.target.value)} /></Field>
+          <Field label={tx('Issue by')} required><input type="date" value={issueBy} onChange={(e) => setIssueBy(e.target.value)} /></Field>
         </div>
-        <Field label="Comment (optional)"><textarea rows={2} value={comment} onChange={(e) => setComment(e.target.value)} /></Field>
-        <p className="muted small-text mb-0">The store keeper is notified to issue the approved quantities (MIV) by this date.</p>
+        <Field label={tx('Comment (optional)')}><textarea rows={2} value={comment} onChange={(e) => setComment(e.target.value)} /></Field>
+        <p className="muted small-text mb-0">{tx('The store keeper is notified to issue the approved quantities (MIV) by this date.')}</p>
       </div>
     </Modal>
   );
@@ -108,18 +109,18 @@ export function ConvertShortfallModal({ mr, lines, onClose, onDone }: {
     onClose();
   });
   return (
-    <Modal size="md" title="Convert shortfall to purchase request" subtitle={`From ${mr.number} — enters the purchase flow at the coordinator`} onClose={onClose}
+    <Modal size="md" title={tx('Convert shortfall to purchase request')} subtitle={`From ${mr.number} — enters the purchase flow at the coordinator`} onClose={onClose}
       footer={<Foot busy={busy} onClose={onClose} label={`Raise purchase request${chosen.length ? ` (${chosen.length})` : ''}`} disabled={!chosen.length} onOk={() => void go()} />}>
       <div className="stack tight">
         <ErrorBanner error={error} />
         <DataTable rows={lines} maxHeight="none" columns={[
           { key: 'line_no', label: '#', align: 'right', width: 32 },
-          { key: 'label', label: 'Material' },
-          { key: 'requested', label: 'Requested', align: 'right', render: (l) => fmtQty(l.requested, l.uom) },
-          { key: 'shortfall', label: 'Short', align: 'right', render: (l) => <span className={l.shortfall > 0 ? 'danger-text strong' : 'muted'}>{fmtQty(l.shortfall, l.uom)}</span> },
-          { key: 'buy', label: 'Purchase', align: 'right', render: (l) => <QtyInput width={130} value={q[l.id] ?? ''} unit={l.uom} min={0} max={l.requested} aria-label={`Purchase line ${l.line_no}`} onChange={(v) => setQ({ ...q, [l.id]: v })} /> },
+          { key: 'label', label: tx('Material') },
+          { key: 'requested', label: tx('Requested'), align: 'right', render: (l) => fmtQty(l.requested, l.uom) },
+          { key: 'shortfall', label: tx('Short'), align: 'right', render: (l) => <span className={l.shortfall > 0 ? 'danger-text strong' : 'muted'}>{fmtQty(l.shortfall, l.uom)}</span> },
+          { key: 'buy', label: tx('Purchase'), align: 'right', render: (l) => <QtyInput width={130} value={q[l.id] ?? ''} unit={l.uom} min={0} max={l.requested} aria-label={`Purchase line ${l.line_no}`} onChange={(v) => setQ({ ...q, [l.id]: v })} /> },
         ]} />
-        <Field label="Comment (optional)"><textarea rows={2} value={comment} onChange={(e) => setComment(e.target.value)} /></Field>
+        <Field label={tx('Comment (optional)')}><textarea rows={2} value={comment} onChange={(e) => setComment(e.target.value)} /></Field>
       </div>
     </Modal>
   );
@@ -153,36 +154,36 @@ export function RfqFromPrsModal({ lines, L, onClose, onDone }: { lines: PrLinePi
   });
   const shown = L.suppliers.filter((s) => !term || s.name.toLowerCase().includes(term.toLowerCase()));
   return (
-    <Modal size="lg" title="Create RFQ from purchase requests" subtitle={`${lines.length} approved line${lines.length === 1 ? '' : 's'} · ${mrs.join(', ')}`} onClose={onClose}
-      footer={<Foot busy={busy} onClose={onClose} label={f.send ? `Create & send${sup.size ? ` to ${sup.size}` : ''}` : 'Create draft RFQ'} onOk={() => void go()} />}>
+    <Modal size="lg" title={tx('Create RFQ from purchase requests')} subtitle={`${lines.length} approved line${lines.length === 1 ? '' : 's'} · ${mrs.join(', ')}`} onClose={onClose}
+      footer={<Foot busy={busy} onClose={onClose} label={f.send ? `Create & send${sup.size ? ` to ${sup.size}` : ''}` : tx('Create draft RFQ')} onOk={() => void go()} />}>
       <div className="stack tight">
         <ErrorBanner error={error} />
         <DataTable rows={lines} rowKey={(l) => l.mr_line_id} maxHeight="220px" columns={[
-          { key: 'mr_number', label: 'PR', id: true },
-          { key: 'line_no', label: 'Line', align: 'right', width: 44 },
-          { key: 'label', label: 'Material' },
-          { key: 'qty', label: 'Qty', align: 'right', render: (l) => <>{fmtQty(l.qty, l.uom)}<span className="unit">{l.uom}</span></> },
+          { key: 'mr_number', label: tx('PR'), id: true },
+          { key: 'line_no', label: tx('Line'), align: 'right', width: 44 },
+          { key: 'label', label: tx('Material') },
+          { key: 'qty', label: tx('Qty'), align: 'right', render: (l) => <>{fmtQty(l.qty, l.uom)}<span className="unit">{l.uom}</span></> },
         ]} />
         <div className="form-grid">
-          <Field label="Title" wide><input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
-          <Field label="Quotes needed by / required"><input type="date" value={f.required_by} onChange={(e) => setF({ ...f, required_by: e.target.value })} /></Field>
-          <Field label="Deliver to">
+          <Field label={tx('Title')} wide><input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
+          <Field label={tx('Quotes needed by / required')}><input type="date" value={f.required_by} onChange={(e) => setF({ ...f, required_by: e.target.value })} /></Field>
+          <Field label={tx('Deliver to')}>
             <select value={f.store} onChange={(e) => setF({ ...f, store: e.target.value })}>
-              <option value="">Store on the request</option>
+              <option value="">{tx('Store on the request')}</option>
               {L.stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           </Field>
-          <Field label="Minimum quotes"><input type="number" min={1} value={f.min_quotes} onChange={(e) => setF({ ...f, min_quotes: e.target.value })} /></Field>
-          <Field label="Send now" check><input type="checkbox" checked={f.send} onChange={(e) => setF({ ...f, send: e.target.checked })} /></Field>
-          {f.send && <Field label="Sent via">
+          <Field label={tx('Minimum quotes')}><input type="number" min={1} value={f.min_quotes} onChange={(e) => setF({ ...f, min_quotes: e.target.value })} /></Field>
+          <Field label={tx('Send now')} check><input type="checkbox" checked={f.send} onChange={(e) => setF({ ...f, send: e.target.checked })} /></Field>
+          {f.send && <Field label={tx('Sent via')}>
             <select value={f.sent_via} onChange={(e) => setF({ ...f, sent_via: e.target.value })}>
               {['phone', 'email', 'telegram', 'whatsapp', 'in_person'].map((v) => <option key={v} value={v}>{v.replace('_', ' ')}</option>)}
             </select>
           </Field>}
-          <Field label="Notes to suppliers" wide><textarea rows={2} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></Field>
+          <Field label={tx('Notes to suppliers')} wide><textarea rows={2} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></Field>
         </div>
         <Field label={`Suppliers (${sup.size} selected)`} wide>
-          <input placeholder="Filter suppliers" value={term} onChange={(e) => setTerm(e.target.value)} />
+          <input placeholder={tx('Filter suppliers')} value={term} onChange={(e) => setTerm(e.target.value)} />
         </Field>
         <div style={{ maxHeight: 180, overflow: 'auto', border: '1px solid var(--border)', borderRadius: 'var(--radius)', padding: 'var(--sp-2)' }}>
           {shown.map((s) => (
@@ -191,7 +192,7 @@ export function RfqFromPrsModal({ lines, L, onClose, onDone }: { lines: PrLinePi
               {s.name}{s.categories?.length ? <span className="muted small-text"> · {s.categories.join(', ')}</span> : null}
             </label>
           ))}
-          {!shown.length && <span className="muted small-text">No suppliers match.</span>}
+          {!shown.length && <span className="muted small-text">{tx('No suppliers match.')}</span>}
         </div>
       </div>
     </Modal>
@@ -221,41 +222,41 @@ export function DirectPurchaseModal({ lines, L, onClose, onDone }: { lines: PrLi
     onDone?.(poId); onClose();
   });
   return (
-    <Modal size="lg" title="Record direct purchase" subtitle={limit > 0 ? `Cash / single proforma up to ${money(limit, auth.project?.currency)} incl. VAT` : 'Direct purchase is switched off for this project (limit 0)'}
-      onClose={onClose} footer={<Foot busy={busy} onClose={onClose} label="Record purchase" disabled={limit <= 0} onOk={() => void go()} />}>
+    <Modal size="lg" title={tx('Record direct purchase')} subtitle={limit > 0 ? `Cash / single proforma up to ${money(limit, auth.project?.currency)} incl. VAT` : tx('Direct purchase is switched off for this project (limit 0)')}
+      onClose={onClose} footer={<Foot busy={busy} onClose={onClose} label={tx('Record purchase')} disabled={limit <= 0} onOk={() => void go()} />}>
       <div className="stack tight">
         <ErrorBanner error={error} />
-        {limit > 0 && subtotal > limit && <Banner tone="warn">Subtotal {money(subtotal, auth.project?.currency)} is above the direct-purchase limit — use an RFQ.</Banner>}
+        {limit > 0 && subtotal > limit && <Banner tone="warn">{tx('Subtotal')} {money(subtotal, auth.project?.currency)} {tx('is above the direct-purchase limit — use an RFQ.')}</Banner>}
         <div className="form-grid">
-          <Field label="Supplier" required>
+          <Field label={tx('Supplier')} required>
             <select value={f.supplier} onChange={(e) => setF({ ...f, supplier: e.target.value })} data-autofocus>
-              <option value="">Choose…</option>
+              <option value="">{tx('Choose…')}</option>
               {L.suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           </Field>
-          <Field label="Receipt / proforma no."><input value={f.receipt_ref} onChange={(e) => setF({ ...f, receipt_ref: e.target.value })} /></Field>
-          <Field label="Expected delivery"><input type="date" value={f.expected_date} onChange={(e) => setF({ ...f, expected_date: e.target.value })} /></Field>
-          <Field label="Payment terms"><input value={f.payment_terms} onChange={(e) => setF({ ...f, payment_terms: e.target.value })} /></Field>
-          <Field label="Deliver to">
+          <Field label={tx('Receipt / proforma no.')}><input value={f.receipt_ref} onChange={(e) => setF({ ...f, receipt_ref: e.target.value })} /></Field>
+          <Field label={tx('Expected delivery')}><input type="date" value={f.expected_date} onChange={(e) => setF({ ...f, expected_date: e.target.value })} /></Field>
+          <Field label={tx('Payment terms')}><input value={f.payment_terms} onChange={(e) => setF({ ...f, payment_terms: e.target.value })} /></Field>
+          <Field label={tx('Deliver to')}>
             <select value={f.store} onChange={(e) => setF({ ...f, store: e.target.value })}>
-              <option value="">Store on the request</option>
+              <option value="">{tx('Store on the request')}</option>
               {L.stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           </Field>
-          <Field label="Reason" required wide><textarea rows={2} value={f.reason} placeholder="e.g. Single local supplier, urgent small quantity" onChange={(e) => setF({ ...f, reason: e.target.value })} /></Field>
+          <Field label={tx('Reason')} required wide><textarea rows={2} value={f.reason} placeholder={tx('e.g. Single local supplier, urgent small quantity')} onChange={(e) => setF({ ...f, reason: e.target.value })} /></Field>
         </div>
         <DataTable rows={lines} rowKey={(l) => l.mr_line_id} maxHeight="none" columns={[
-          { key: 'mr_number', label: 'PR', id: true },
-          { key: 'label', label: 'Material' },
-          { key: 'qty', label: 'Qty', align: 'right', render: (l) => <QtyInput width={120} value={ln[l.mr_line_id].qty} unit={l.uom} min={0} max={l.qty} aria-label="Quantity"
+          { key: 'mr_number', label: tx('PR'), id: true },
+          { key: 'label', label: tx('Material') },
+          { key: 'qty', label: tx('Qty'), align: 'right', render: (l) => <QtyInput width={120} value={ln[l.mr_line_id].qty} unit={l.uom} min={0} max={l.qty} aria-label={tx('Quantity')}
             onChange={(v) => setLn({ ...ln, [l.mr_line_id]: { ...ln[l.mr_line_id], qty: v } })} /> },
-          { key: 'price', label: 'Unit price (ex VAT)', align: 'right', render: (l) => <QtyInput width={130} value={ln[l.mr_line_id].price} min={0} aria-label="Unit price"
+          { key: 'price', label: tx('Unit price (ex VAT)'), align: 'right', render: (l) => <QtyInput width={130} value={ln[l.mr_line_id].price} min={0} aria-label={tx('Unit price')}
             onChange={(v) => setLn({ ...ln, [l.mr_line_id]: { ...ln[l.mr_line_id], price: v } })} /> },
-          { key: 'vat', label: 'VAT', align: 'center', render: (l) => <input type="checkbox" aria-label="VAT applicable" checked={ln[l.mr_line_id].vat}
+          { key: 'vat', label: tx('VAT'), align: 'center', render: (l) => <input type="checkbox" aria-label={tx('VAT applicable')} checked={ln[l.mr_line_id].vat}
             onChange={(e) => setLn({ ...ln, [l.mr_line_id]: { ...ln[l.mr_line_id], vat: e.target.checked } })} /> },
-          { key: 'amt', label: 'Amount', align: 'right', render: (l) => money((Number(ln[l.mr_line_id].qty) || 0) * (Number(ln[l.mr_line_id].price) || 0), auth.project?.currency) },
+          { key: 'amt', label: tx('Amount'), align: 'right', render: (l) => money((Number(ln[l.mr_line_id].qty) || 0) * (Number(ln[l.mr_line_id].price) || 0), auth.project?.currency) },
         ]} />
-        <div className="strong" style={{ textAlign: 'right' }}>Subtotal {money(subtotal, auth.project?.currency)}</div>
+        <div className="strong" style={{ textAlign: 'right' }}>{tx('Subtotal')} {money(subtotal, auth.project?.currency)}</div>
       </div>
     </Modal>
   );
@@ -282,24 +283,24 @@ export function NotifyDeliveryModal({ poId, poNumber, L, onClose, onDone }: { po
     onDone?.(); onClose();
   });
   return (
-    <Modal size="md" title={`Notify store: delivery of PO ${poNumber}`} subtitle="The store keeper accepts the delivery; security expects the vehicle at the gate" onClose={onClose}
-      footer={<Foot busy={busy} onClose={onClose} label="Send delivery notice" disabled={!open.length} onOk={() => void go()} />}>
+    <Modal size="md" title={`Notify store: delivery of PO ${poNumber}`} subtitle={tx('The store keeper accepts the delivery; security expects the vehicle at the gate')} onClose={onClose}
+      footer={<Foot busy={busy} onClose={onClose} label={tx('Send delivery notice')} disabled={!open.length} onOk={() => void go()} />}>
       <div className="stack tight">
         <ErrorBanner error={error ?? q.error} />
         <div className="form-grid">
-          <Field label="Expected date" required><input type="date" value={f.expected_date} onChange={(e) => setF({ ...f, expected_date: e.target.value })} data-autofocus /></Field>
-          <Field label="Time window"><input value={f.expected_window} placeholder="e.g. 08:00–12:00" onChange={(e) => setF({ ...f, expected_window: e.target.value })} /></Field>
-          <Field label="Vehicle plate"><input value={f.vehicle_plate} onChange={(e) => setF({ ...f, vehicle_plate: e.target.value.toUpperCase() })} /></Field>
-          <Field label="Driver"><input value={f.driver_name} onChange={(e) => setF({ ...f, driver_name: e.target.value })} /></Field>
-          <Field label="Driver phone"><input type="tel" value={f.driver_phone} onChange={(e) => setF({ ...f, driver_phone: e.target.value })} /></Field>
-          <Field label="Note" wide><textarea rows={2} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
+          <Field label={tx('Expected date')} required><input type="date" value={f.expected_date} onChange={(e) => setF({ ...f, expected_date: e.target.value })} data-autofocus /></Field>
+          <Field label={tx('Time window')}><input value={f.expected_window} placeholder="e.g. 08:00–12:00" onChange={(e) => setF({ ...f, expected_window: e.target.value })} /></Field>
+          <Field label={tx('Vehicle plate')}><input value={f.vehicle_plate} onChange={(e) => setF({ ...f, vehicle_plate: e.target.value.toUpperCase() })} /></Field>
+          <Field label={tx('Driver')}><input value={f.driver_name} onChange={(e) => setF({ ...f, driver_name: e.target.value })} /></Field>
+          <Field label={tx('Driver phone')}><input type="tel" value={f.driver_phone} onChange={(e) => setF({ ...f, driver_phone: e.target.value })} /></Field>
+          <Field label={tx('Note')} wide><textarea rows={2} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
         </div>
-        {!q.data ? <Loading lines={3} /> : !open.length ? <Banner tone="info">Nothing is outstanding on this PO.</Banner> : (
+        {!q.data ? <Loading lines={3} /> : !open.length ? <Banner tone="info">{tx('Nothing is outstanding on this PO.')}</Banner> : (
           <DataTable rows={open} maxHeight="none" columns={[
             { key: 'line_no', label: '#', align: 'right', width: 32 },
-            { key: 'spec', label: 'Material', value: (l) => L.spec(l.material_spec_id) },
-            { key: 'out', label: 'Outstanding', align: 'right', render: (l) => fmtQty(Number(l.qty) - Number(l.qty_accepted), L.specUom(l.material_spec_id)) },
-            { key: 'q', label: 'On this trip', align: 'right', render: (l) => <QtyInput width={120} value={val(l)} unit={L.specUom(l.material_spec_id)} min={0} aria-label={`Line ${l.line_no} quantity`}
+            { key: 'spec', label: tx('Material'), value: (l) => L.spec(l.material_spec_id) },
+            { key: 'out', label: tx('Outstanding'), align: 'right', render: (l) => fmtQty(Number(l.qty) - Number(l.qty_accepted), L.specUom(l.material_spec_id)) },
+            { key: 'q', label: tx('On this trip'), align: 'right', render: (l) => <QtyInput width={120} value={val(l)} unit={L.specUom(l.material_spec_id)} min={0} aria-label={`Line ${l.line_no} quantity`}
               onChange={(v) => setQty({ ...qty, [l.id]: v })} /> },
           ]} />
         )}
@@ -326,11 +327,11 @@ export function AckNoticeModal({ notice, poNumber, decision, onClose, onDone }: 
   return (
     <Modal title={decision === 'accept' ? `Accept delivery of PO ${poNumber}` : `Ask to reschedule PO ${poNumber}`}
       subtitle={`Announced for ${notice.expected_date}`} onClose={onClose}
-      footer={<Foot busy={busy} onClose={onClose} label={decision === 'accept' ? 'Accept delivery' : 'Request new date'} onOk={() => void go()} />}>
+      footer={<Foot busy={busy} onClose={onClose} label={decision === 'accept' ? tx('Accept delivery') : tx('Request new date')} onOk={() => void go()} />}>
       <div className="stack tight">
         <ErrorBanner error={error} />
-        {decision === 'reschedule' && <Field label="Proposed date" required><input type="date" min={today()} value={date} onChange={(e) => setDate(e.target.value)} data-autofocus /></Field>}
-        <Field label={decision === 'accept' ? 'Note (space / labour ready, optional)' : 'Reason'}><textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+        {decision === 'reschedule' && <Field label={tx('Proposed date')} required><input type="date" min={today()} value={date} onChange={(e) => setDate(e.target.value)} data-autofocus /></Field>}
+        <Field label={decision === 'accept' ? tx('Note (space / labour ready, optional)') : tx('Reason')}><textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
       </div>
     </Modal>
   );
@@ -370,28 +371,28 @@ export function GrnFromNoticeDrawer({ notice, L, onClose, onDone }: { notice: No
   });
   return (
     <Drawer size="lg" title={`Receive PO ${notice.purchase_orders?.number ?? ''} (GRN)`} subtitle={`${L.store(notice.store_id)} · announced ${notice.expected_date}${notice.ack_at ? ` · accepted ${dateTime(notice.ack_at)}` : ''}`}
-      onClose={onClose} footer={<Foot busy={busy} onClose={onClose} label="Post GRN" disabled={!lines.length} onOk={() => void go()} />}>
+      onClose={onClose} footer={<Foot busy={busy} onClose={onClose} label={tx('Post GRN')} disabled={!lines.length} onOk={() => void go()} />}>
       <div className="stack">
         <ErrorBanner error={error ?? q.error} />
         <div className="form-grid">
-          <Field label="Supplier delivery note no."><input value={h.delivery_note_no} onChange={(e) => setH({ ...h, delivery_note_no: e.target.value })} data-autofocus /></Field>
-          <Field label="Vehicle plate"><input value={h.vehicle_plate} onChange={(e) => setH({ ...h, vehicle_plate: e.target.value.toUpperCase() })} /></Field>
-          <Field label="Driver"><input value={h.driver_name} onChange={(e) => setH({ ...h, driver_name: e.target.value })} /></Field>
-          <Field label="Remarks" wide><input value={h.remarks} onChange={(e) => setH({ ...h, remarks: e.target.value })} /></Field>
+          <Field label={tx('Supplier delivery note no.')}><input value={h.delivery_note_no} onChange={(e) => setH({ ...h, delivery_note_no: e.target.value })} data-autofocus /></Field>
+          <Field label={tx('Vehicle plate')}><input value={h.vehicle_plate} onChange={(e) => setH({ ...h, vehicle_plate: e.target.value.toUpperCase() })} /></Field>
+          <Field label={tx('Driver')}><input value={h.driver_name} onChange={(e) => setH({ ...h, driver_name: e.target.value })} /></Field>
+          <Field label={tx('Remarks')} wide><input value={h.remarks} onChange={(e) => setH({ ...h, remarks: e.target.value })} /></Field>
         </div>
         {!q.data ? <Loading lines={4} /> : (
           <DataTable rows={lines} rowKey={(l) => l.po_line_id} maxHeight="none" columns={[
-            { key: 'spec', label: 'Material', value: (l) => L.spec(l.material_spec_id) },
-            { key: 'qty', label: 'Announced', align: 'right', render: (l) => fmtQty(l.qty, L.specUom(l.material_spec_id)) },
-            { key: 'del', label: 'Delivered', align: 'right', render: (l) => <QtyInput width={110} value={r(l.po_line_id, l.qty).del} unit={L.specUom(l.material_spec_id)} min={0} aria-label="Delivered"
+            { key: 'spec', label: tx('Material'), value: (l) => L.spec(l.material_spec_id) },
+            { key: 'qty', label: tx('Announced'), align: 'right', render: (l) => fmtQty(l.qty, L.specUom(l.material_spec_id)) },
+            { key: 'del', label: tx('Delivered'), align: 'right', render: (l) => <QtyInput width={110} value={r(l.po_line_id, l.qty).del} unit={L.specUom(l.material_spec_id)} min={0} aria-label={tx('Delivered')}
               onChange={(v) => setR(l.po_line_id, l.qty, { del: v })} /> },
-            { key: 'rej', label: 'Rejected', align: 'right', render: (l) => <QtyInput width={100} value={r(l.po_line_id, l.qty).rej} min={0} aria-label="Rejected"
+            { key: 'rej', label: tx('Rejected'), align: 'right', render: (l) => <QtyInput width={100} value={r(l.po_line_id, l.qty).rej} min={0} aria-label={tx('Rejected')}
               onChange={(v) => setR(l.po_line_id, l.qty, { rej: v })} /> },
-            { key: 'res', label: 'Inspection', render: (l) => (
-              <select aria-label="Inspection result" value={r(l.po_line_id, l.qty).result} onChange={(e) => setR(l.po_line_id, l.qty, { result: e.target.value as 'pass' })}>
-                <option value="pass">Pass</option><option value="conditional">Conditional</option><option value="reject">Reject</option>
+            { key: 'res', label: tx('Inspection'), render: (l) => (
+              <select aria-label={tx('Inspection result')} value={r(l.po_line_id, l.qty).result} onChange={(e) => setR(l.po_line_id, l.qty, { result: e.target.value as 'pass' })}>
+                <option value="pass">{tx('Pass')}</option><option value="conditional">{tx('Conditional')}</option><option value="reject">{tx('Reject')}</option>
               </select>) },
-            { key: 'notes', label: 'Notes', render: (l) => <input aria-label="Inspection notes" value={r(l.po_line_id, l.qty).notes} onChange={(e) => setR(l.po_line_id, l.qty, { notes: e.target.value })} /> },
+            { key: 'notes', label: tx('Notes'), render: (l) => <input aria-label={tx('Inspection notes')} value={r(l.po_line_id, l.qty).notes} onChange={(e) => setR(l.po_line_id, l.qty, { notes: e.target.value })} /> },
           ]} />
         )}
         <p className="muted small-text mb-0">Accepted quantity = delivered − rejected. Posting closes this delivery notice and updates the purchase requests it serves.</p>

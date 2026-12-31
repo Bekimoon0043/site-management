@@ -13,6 +13,7 @@ import { get, putPending, type Row } from './db';
 import { myId, myRole } from './me';
 import { applyOptimistic } from './optimistic';
 import { canSeePrices, gatePassLines, normPlate, poLines } from './pc';
+import { gatePassRefusal } from './optimistic-gate';
 
 export type RpcMapPC = RpcMapProcurement & RpcMapControl;
 type Name = keyof RpcMapPC;
@@ -214,6 +215,15 @@ export function applyOptimisticPC<N extends Name>(rpc: N, payload: RpcMapPC[N], 
       const g = get<GatePass>('gate_passes', x.gate_pass_id);
       if (!g) break;
       const at = x.at ?? t;
+      // Single use + validity window (20261231000070): the server records a refusal instead of an exit.
+      const refuse = gatePassRefusal(g, at);
+      if (refuse) {
+        putPending('gate_events', {
+          id: x.id, project_id: g.project_id, gate_pass_id: g.id, event: 'exit_refused', plate_seen: x.plate_seen ?? null, matches: false,
+          note: refuse, actor: myId(), at, created_at: t, updated_at: t,
+        }, op);
+        break;
+      }
       const match = x.matches && (!g.vehicle_plate || normPlate(x.plate_seen) === normPlate(g.vehicle_plate));
       putPending('gate_events', {
         id: x.id, project_id: g.project_id, gate_pass_id: g.id, event: match ? 'exit_verified' : 'exit_mismatch', plate_seen: x.plate_seen ?? null,

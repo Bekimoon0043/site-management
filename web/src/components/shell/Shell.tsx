@@ -3,15 +3,18 @@ import { L } from '../../lib/i18n';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Check, ChevronRight, ChevronsUpDown, HardHat, Keyboard, LogOut, Menu as MenuIcon, Monitor, Moon, PanelLeftClose, PanelLeftOpen, Pin, PinOff, Search, Sun } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
-import { ROLE_LABELS } from '../../lib/contract';
+import { isExternalRole, ROLE_LABELS } from '../../lib/contract';
 import { setPref, usePrefs, type Theme } from '../../lib/prefs';
 import { useNavCounts } from '../../lib/approvals';
-import { GROUPS, NAV, navFor, type NavItem } from '../../nav';
+import { GROUPS, HOME_GROUPS, NAV, navFor, type NavItem } from '../../nav';
+import { useAsync } from '../../lib/hooks';
+import { loadMyModules } from '../design/data';
 import { Popover } from '../Popover';
 import { Modal, ConfirmHost } from '../Dialog';
 import { StepUpHost } from '../Mfa';
 import { Toaster } from '../toast';
 import { Notifications } from './Notifications';
+import { HoldStrip } from '../project/HoldStrip';
 
 const CommandPalette = lazy(() => import('./CommandPalette').then((m) => ({ default: m.CommandPalette })));
 
@@ -42,7 +45,11 @@ export function Shell({ children }: { children: ReactNode }) {
   const [help, setHelp] = useState(false);
   const [projOpen, setProjOpen] = useState(false);
   const counts = useNavCounts(auth.projectId, auth.can, auth.profile?.role);
-  const items = navFor(auth.profile?.role, auth.can);
+  // External accounts: the modules the admin granted on this project add their pages (same cache key as App.tsx).
+  const ext = isExternalRole(auth.profile?.role);
+  const me = auth.profile?.id ?? '';
+  const modules = useAsync(() => loadMyModules(auth.projectId ?? '', me), [auth.projectId, me], { key: 'my-modules', enabled: ext && !!auth.projectId && !!me });
+  const items = navFor(auth.profile?.role, auth.can, modules.data ?? []);
   const gPressed = useRef(0);
 
   useEffect(() => { setMenuOpen(false); }, [loc.pathname]);
@@ -83,15 +90,16 @@ export function Shell({ children }: { children: ReactNode }) {
   useEffect(() => {
     const p = readJson<string[]>(`sc.navPins.${uid}`);
     setPins(Array.isArray(p) ? p : []);
-    const c = readJson<string[]>(`sc.navGroups.${uid}`);
-    // First visit with a long menu: start with only Overview and Operations open.
-    setClosed(new Set(Array.isArray(c) ? c : sideItems.length > 26 ? GROUPS.filter((g) => g !== 'Overview' && g !== 'Operations') : []));
+    const c = readJson<string[]>(`sc.navGroups2.${uid}`);
+    // First visit with a long menu: open only the groups this role works in most (Today + its own area).
+    const home: string[] = HOME_GROUPS[auth.profile?.role ?? 'admin'] ?? ['Today'];
+    setClosed(new Set(Array.isArray(c) ? c : sideItems.length > 18 ? GROUPS.filter((g) => !home.includes(g)) : []));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uid]);
   const toggleGroup = (g: string) => setClosed((s) => {
     const n = new Set(s);
     if (n.has(g)) n.delete(g); else n.add(g);
-    writeJson(`sc.navGroups.${uid}`, [...n]);
+    writeJson(`sc.navGroups2.${uid}`, [...n]);
     return n;
   });
   const togglePin = (to: string) => setPins((p) => {
@@ -125,17 +133,17 @@ export function Shell({ children }: { children: ReactNode }) {
 
   return (
     <div className={`shell${prefs.sidebarCollapsed ? ' collapsed' : ''}${menuOpen ? ' menu-open' : ''}`}>
-      <a href="#main" className="sr-only">Skip to content</a>
+      <a href="#main" className="sr-only">{L('Skip to content')}</a>
       <header className="topbar no-print">
-        <button className="icon-btn menu-btn" onClick={() => setMenuOpen((o) => !o)} aria-label="Menu" aria-expanded={menuOpen}><MenuIcon size={18} /></button>
+        <button className="icon-btn menu-btn" onClick={() => setMenuOpen((o) => !o)} aria-label={L('Menu')} aria-expanded={menuOpen}><MenuIcon size={18} /></button>
         <Link to="/" className="brand" title={auth.companyName}>
           <span className="brand-mark" aria-hidden><HardHat size={16} /></span>
           <span className="brand-name">{auth.companyName}</span>
         </Link>
         <span className="topbar-sep" aria-hidden />
         <ProjectSwitcher open={projOpen} onOpenChange={setProjOpen} />
-        <button className="search-trigger" onClick={() => setPalette(true)} aria-label="Search or jump to (Ctrl K)">
-          <Search size={15} aria-hidden /><span className="label">{L('Search or jump to…')}</span><span className="kbd">Ctrl K</span>
+        <button className="search-trigger" onClick={() => setPalette(true)} aria-label={L('Search or jump to (Ctrl K)')}>
+          <Search size={15} aria-hidden /><span className="label">{L('Search or jump to…')}</span><span className="kbd">{L('Ctrl K')}</span>
         </button>
         <div className="spacer" />
         <Notifications />
@@ -143,7 +151,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </header>
 
       <div className="sidebar-backdrop" onClick={() => setMenuOpen(false)} />
-      <nav className="sidebar no-print" aria-label="Main">
+      <nav className="sidebar no-print" aria-label={L('Main')}>
         <div className="sidebar-scroll">
           {pinnedItems.length > 0 && (
             <div className="nav-group">
@@ -175,11 +183,11 @@ export function Shell({ children }: { children: ReactNode }) {
           <button className="icon-btn" onClick={() => setPref('theme', nextTheme(prefs.theme))} aria-label={`Theme: ${prefs.theme}`} title={`Theme: ${prefs.theme}`}>
             <ThemeIcon t={prefs.theme} />
           </button>
-          <button className="icon-btn" onClick={() => setHelp(true)} aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)"><Keyboard size={16} /></button>
+          <button className="icon-btn" onClick={() => setHelp(true)} aria-label={L('Keyboard shortcuts')} title="Keyboard shortcuts (?)"><Keyboard size={16} /></button>
         </div>
       </nav>
 
-      <main className="content" id="main">{children}</main>
+      <main className="content" id="main"><HoldStrip />{children}</main>
 
       {palette && <Suspense fallback={null}><CommandPalette onClose={() => setPalette(false)} onSwitchProject={() => setProjOpen(true)} onShortcuts={() => setHelp(true)} /></Suspense>}
       {help && <ShortcutsHelp onClose={() => setHelp(false)} />}
@@ -217,21 +225,21 @@ function ProjectSwitcher({ open, onOpenChange }: { open: boolean; onOpenChange: 
   );
   return (
     <Popover open={open} onOpenChange={onOpenChange} trigger={(p) => (
-      <button className="project-btn" {...p} aria-label="Switch project (G P)" title="Switch project (G P)">
-        {auth.project ? <><span className="code">{auth.project.code}</span><span className="name">{auth.project.name}</span></> : <span className="muted">No project</span>}
+      <button className="project-btn" {...p} aria-label={L('Switch project (G P)')} title="Switch project (G P)">
+        {auth.project ? <><span className="code">{auth.project.code}</span><span className="name">{auth.project.name}</span></> : <span className="muted">{L('No project')}</span>}
         <ChevronsUpDown size={14} aria-hidden />
       </button>
     )}>
       {() => (
         <div style={{ width: 320 }}>
-          <div className="popover-search"><input autoFocus placeholder="Find project…" value={q} onChange={(e) => setQ(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter' && list[0]) pick(list[0].id); }} aria-label="Find project" /></div>
+          <div className="popover-search"><input autoFocus placeholder={L('Find project…')} value={q} onChange={(e) => setQ(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter' && list[0]) pick(list[0].id); }} aria-label={L('Find project')} /></div>
           <div className="menu popover-scroll">
-            {rec.length > 0 && <><div className="menu-label">Recent</div>{rec.map(row)}<div className="menu-sep" /></>}
-            <div className="menu-label">All projects</div>
+            {rec.length > 0 && <><div className="menu-label">{L('Recent')}</div>{rec.map(row)}<div className="menu-sep" /></>}
+            <div className="menu-label">{L('All projects')}</div>
             {list.map(row)}
-            {!list.length && <div className="muted small-text" style={{ padding: 8 }}>No project matches.</div>}
-            {auth.can('mr.approve') && <><div className="menu-sep" /><button className="menu-item" onClick={() => { onOpenChange(false); nav('/setup'); }}>Manage projects…</button></>}
+            {!list.length && <div className="muted small-text" style={{ padding: 8 }}>{L('No project matches.')}</div>}
+            {auth.can('mr.approve') && <><div className="menu-sep" /><button className="menu-item" onClick={() => { onOpenChange(false); nav('/setup'); }}>{L('Manage projects…')}</button></>}
           </div>
         </div>
       )}
@@ -244,7 +252,7 @@ function UserMenu({ name, onShortcuts }: { name: string; onShortcuts: () => void
   const prefs = usePrefs();
   const themes: { t: Theme; label: string }[] = [{ t: 'system', label: 'System' }, { t: 'light', label: 'Light' }, { t: 'dark', label: 'Dark' }];
   return (
-    <Popover align="right" trigger={(p) => <button className="avatar-btn" aria-label="Account menu" {...p}><span className="avatar">{initials(name)}</span></button>}>
+    <Popover align="right" trigger={(p) => <button className="avatar-btn" aria-label={L('Account menu')} {...p}><span className="avatar">{initials(name)}</span></button>}>
       {(close) => (
         <div style={{ width: 260 }}>
           <div className="menu-head">
@@ -252,21 +260,21 @@ function UserMenu({ name, onShortcuts }: { name: string; onShortcuts: () => void
             <div className="muted small-text">{auth.profile ? ROLE_LABELS[auth.profile.role] : ''}</div>
           </div>
           <div className="menu">
-            <div className="menu-label">Theme</div>
+            <div className="menu-label">{L('Theme')}</div>
             {themes.map((x) => (
               <button key={x.t} className="menu-item" onClick={() => setPref('theme', x.t)}>
                 <ThemeIcon t={x.t} /><span className="grow">{x.label}</span>{prefs.theme === x.t && <Check size={14} />}
               </button>
             ))}
-            <div className="menu-label">Density</div>
+            <div className="menu-label">{L('Density')}</div>
             {(['compact', 'default', 'comfortable'] as const).map((d) => (
               <button key={d} className="menu-item" onClick={() => setPref('density', d)}>
                 <span className="grow" style={{ textTransform: 'capitalize' }}>{d}</span>{prefs.density === d && <Check size={14} />}
               </button>
             ))}
             <div className="menu-sep" />
-            <button className="menu-item" onClick={() => { close(); onShortcuts(); }}><Keyboard size={16} /><span className="grow">Keyboard shortcuts</span><kbd>?</kbd></button>
-            <button className="menu-item" onClick={() => { close(); void auth.signOut(); }}><LogOut size={16} /><span className="grow">Sign out</span></button>
+            <button className="menu-item" onClick={() => { close(); onShortcuts(); }}><Keyboard size={16} /><span className="grow">{L('Keyboard shortcuts')}</span><kbd>?</kbd></button>
+            <button className="menu-item" onClick={() => { close(); void auth.signOut(); }}><LogOut size={16} /><span className="grow">{L('Sign out')}</span></button>
           </div>
         </div>
       )}
@@ -283,16 +291,16 @@ function ShortcutsHelp({ onClose }: { onClose: () => void }) {
   return (
     <Modal title="Keyboard shortcuts" onClose={onClose}>
       <dl className="kbd-list">
-        <K k={['Ctrl', 'K']} /><dd>Command palette — jump to pages, records and actions</dd>
-        <K k={['/']} /><dd>Focus the page search</dd>
+        <K k={['Ctrl', 'K']} /><dd>{L('Command palette — jump to pages, records and actions')}</dd>
+        <K k={['/']} /><dd>{L('Focus the page search')}</dd>
         {goKeys.map((n) => <span key={n.to} style={{ display: 'contents' }}><K k={['G', n.key!.toUpperCase()]} /><dd>Go to {n.label}</dd></span>)}
-        <K k={['G', 'P']} /><dd>Switch project</dd>
+        <K k={['G', 'P']} /><dd>{L('Switch project')}</dd>
         <K k={['↑', '↓']} /><dd>Move between table rows (also J / K)</dd>
-        <K k={['Enter']} /><dd>Open the focused row</dd>
+        <K k={['Enter']} /><dd>{L('Open the focused row')}</dd>
         <K k={['Space']} /><dd>Select the focused row (also X)</dd>
-        <K k={['A']} /><dd>Approvals inbox: approve</dd>
+        <K k={['A']} /><dd>{L('Approvals inbox: approve')}</dd>
         <K k={['R']} /><dd>Approvals inbox: return / reject (asks for a comment)</dd>
-        <K k={['Esc']} /><dd>Close a panel or dialog</dd>
+        <K k={['Esc']} /><dd>{L('Close a panel or dialog')}</dd>
       </dl>
     </Modal>
   );

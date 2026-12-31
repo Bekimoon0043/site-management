@@ -13,6 +13,7 @@ import { BandBadge, evmSummary, metricExplain, metricLabel } from '../../compone
 import { daysBetween, idx, isAm, moneyShort, pct, planRead, tr, useSchedules, usePeriods } from '../../components/evm/data';
 import '../../components/evm/evm.css';
 
+import { L } from '../../lib/i18n';
 const EvmSCurve = lazy(() => import('../../components/evm/EvmCharts').then((m) => ({ default: m.EvmSCurve })));
 const EvmTrend = lazy(() => import('../../components/evm/EvmCharts').then((m) => ({ default: m.EvmTrend })));
 
@@ -179,7 +180,7 @@ export function Evm() {
   const actions = (
     <>
       {closed.length > 0 || schedule ? (
-        <select aria-label="Status date" value={period?.id ?? ''} onChange={(e) => setF('p', e.target.value)}>
+        <select aria-label={L('Status date')} value={period?.id ?? ''} onChange={(e) => setF('p', e.target.value)}>
           <option value="">{tr('Status date', 'የሪፖርት ቀን')} {date(schedule?.status_date) || '—'} ({tr('live', 'ቀጥታ')})</option>
           {closed.map((p) => <option key={p.id} value={p.id}>{tr('Closed', 'የተዘጋ')} #{p.period_no} · {date(p.status_date)}</option>)}
         </select>
@@ -198,19 +199,19 @@ export function Evm() {
     <Page title={tr('Earned value', 'የተገኘ እሴት')} width="dash" actions={actions}
       subtitle={schedule ? `${schedule.code} · ${schedule.name}${statusDate ? ` · ${tr('measured to', 'እስከ')} ${date(statusDate)}` : ''}${period ? ` · ${tr('closed period', 'የተዘጋ ወቅት')} #${period.period_no}` : ''}${!money ? ` · ${tr('progress only (no money)', 'ገንዘብ ሳይጨምር')}` : ''}` : undefined}>
       {(sch.data?.length ?? 0) > 1 && (
-        <Tabs variant="segmented" label="Schedule" value={schedule?.id ?? ''} onChange={(v) => { setF('s', v); setF('node', ''); setF('p', ''); }}
+        <Tabs variant="segmented" label={L('Schedule')} value={schedule?.id ?? ''} onChange={(v) => { setF('s', v); setF('node', ''); setF('p', ''); }}
           tabs={sch.data!.map((s) => ({ key: s.id, label: s.code }))} />
       )}
       <ErrorBanner error={sch.error ?? evm.error ?? ov.error ?? per.error} onRetry={() => { sch.reload(); evm.reload(); ov.reload(); }} />
       {money && kp && kp.ac_coverage_pct != null && kp.ac_coverage_pct < 80 && (
         <Banner tone="warn" action={<Link to="/costs#coverage">{tr('Check costs', 'ወጪዎችን ይመልከቱ')}</Link>}>
-          Only {num(kp.ac_coverage_pct, 0)} % of the actual cost is linked to schedule tasks. Task-level CPI is partial.
+          {L('Only')}{' '}{num(kp.ac_coverage_pct, 0)} {L('% of the actual cost is linked to schedule tasks. Task-level CPI is partial.')}
         </Banner>
       )}
       {money && kp && kp.unbaselined_tasks > 0 && (
-        <Banner tone="info">{kp.unbaselined_tasks} task{kp.unbaselined_tasks === 1 ? '' : 's'} are not in the approved baseline and earn no value until it is re-baselined.</Banner>
+        <Banner tone="info">{kp.unbaselined_tasks} {kp.unbaselined_tasks === 1 ? L('task') : L('tasks')} {L('are not in the approved baseline and earn no value until it is re-baselined.')}</Banner>
       )}
-      {money && evm.data && !kp && !loading && <Banner tone="warn">No approved baseline with budgets yet. Earned value needs an approved baseline (Schedule › Baselines).</Banner>}
+      {money && evm.data && !kp && !loading && <Banner tone="warn">{L('No approved baseline with budgets yet. Earned value needs an approved baseline (Schedule › Baselines).')}</Banner>}
 
       {/* One sentence */}
       <section className="evm-summary" aria-label={tr('In one sentence', 'በአንድ ዓረፍተ ነገር')}>
@@ -224,7 +225,7 @@ export function Evm() {
         ) : !money && ovp ? (
           <>
             <p className="evm-headline"><BandBadge kind="schedule" band={ovp.spi_status} value={ovp.spi} /> <strong>{progressSentence(ovp)}</strong></p>
-            <p className="evm-sentence muted">{ovp.completed_tasks} of {ovp.leaf_tasks} tasks complete · {ovp.in_progress_tasks} in progress · {ovp.late_tasks} late · {ovp.pending_verification} waiting for verification</p>
+            <p className="evm-sentence muted">{ovp.completed_tasks} of {ovp.leaf_tasks} {L('tasks complete ·')}{' '}{ovp.in_progress_tasks} {L('in progress ·')}{' '}{ovp.late_tasks} {L('late ·')}{' '}{ovp.pending_verification} {L('waiting for verification')}</p>
           </>
         ) : <p className="muted mb-0">{tr('No progress measured yet.', 'ገና መረጃ የለም።')}</p>}
       </section>
@@ -245,14 +246,14 @@ export function Evm() {
           </>
         ) : (
           <Kpi label={tr('Late tasks', 'የዘገዩ ሥራዎች')} loading={loading} value={ovp?.late_tasks ?? 0} status={ovp?.late_tasks ? 'warning' : undefined}
-            hint={`${ovp?.critical_tasks ?? 0} critical open · ${ovp?.negative_float_tasks ?? 0} negative float`} />
+            hint={`${ovp?.critical_tasks ?? 0} ${L('critical open')} · ${ovp?.negative_float_tasks ?? 0} ${L('negative float')}`} />
         )}
         <Kpi label={`${tr('% planned', 'የታቀደ %')} / ${tr('% complete', 'የተጠናቀቀ %')}`} loading={loading}
           value={<>{pct(kp?.pct_earned ?? ovp?.pct_earned)}<span className="unit"> / {pct(kp?.pct_planned ?? ovp?.pct_planned)}</span></>}
           hint={tr('Complete (verified) vs should be done by now', 'የተሰራ ከታቀደው ጋር')} />
         <Kpi label={tr('Forecast finish', 'የሚጠበቅ ማጠናቀቂያ')} loading={loading} value={fcFinish ? date(fcFinish) : '—'}
           status={slip != null && slip > 0 ? (slip > 20 ? 'danger' : 'warning') : undefined}
-          hint={<>{slip != null ? `${slip > 0 ? '+' : ''}${slip} d ${tr('vs baseline', 'ከመነሻ')} ${date(blFinish)} · ` : ''}{tr('Earned schedule', 'በተገኘ ጊዜ')} {esFinish ? date(esFinish) : '—'}{(kp?.sv_t_days ?? ovp?.sv_t_days) != null ? ` (${num(kp?.sv_t_days ?? ovp?.sv_t_days, 0)} wd)` : ''}</>} />
+          hint={<>{slip != null ? `${slip > 0 ? '+' : ''}${slip} d ${tr('vs baseline', 'ከመነሻ')} ${date(blFinish)} · ` : ''}{tr('Earned schedule', 'በተገኘ ጊዜ')} {esFinish ? date(esFinish) : '—'}{(kp?.sv_t_days ?? ovp?.sv_t_days) != null ? ` (${num(kp?.sv_t_days ?? ovp?.sv_t_days, 0)} ${L('wd)')}` : ''}</>} />
       </div>
       {money && kp && (
         <p className="muted small-text">
@@ -264,7 +265,7 @@ export function Evm() {
 
       {money && (
         <div className="dash-grid">
-          <Card title={tr('S-curve (cumulative)', 'S-ከርቭ')} sub={currency} actions={<Tabs variant="segmented" label="Grain" value={grain} onChange={(g) => setF('grain', g)}
+          <Card title={tr('S-curve (cumulative)', 'S-ከርቭ')} sub={currency} actions={<Tabs variant="segmented" label={L('Grain')} value={grain} onChange={(g) => setF('grain', g)}
             tabs={[{ key: 'week', label: tr('Weekly', 'ሳምንታዊ') }, { key: 'month', label: tr('Monthly', 'ወርሃዊ') }]} />}>
             <ErrorBanner error={ts.error} onRetry={ts.reload} />
             {!ts.data ? <Loading lines={5} /> : !ts.data.length ? <p className="muted">{tr('No baseline time-phasing yet.', 'መረጃ የለም።')}</p> : (
@@ -280,7 +281,7 @@ export function Evm() {
       )}
 
       <Card flush title={tr('By WBS', 'በሥራ ክፍል')} sub={tr('Click a row to drill down', 'ለዝርዝር ይጫኑ')} actions={crumbs.length > 0 && (
-        <nav className="evm-crumbs" aria-label="WBS path">
+        <nav className="evm-crumbs" aria-label={L('WBS path')}>
           <button className="link-btn" onClick={() => setF('node', '')}>{tr('Project', 'ፕሮጀክት')}</button>
           {crumbs.map((c) => <span key={c.task_id}> › <button className="link-btn" onClick={() => setF('node', c.task_id)}>{c.name}</button></span>)}
         </nav>
@@ -288,24 +289,24 @@ export function Evm() {
         <DataTable rows={tableRows} rowKey={(r) => r.task_id} columns={columns} loading={loading || (money && !!node && !leaves.data && !leaves.error)}
           error={leaves.error} exportName="evm-wbs" maxHeight="520px"
           onRowClick={(r) => { if (r.summary) setF('node', r.task_id); }}
-          empty={{ title: tr('Nothing to show', 'ምንም የለም'), body: node ? 'This WBS node has no tasks with a budget.' : 'The schedule has no summary (WBS) tasks.' }} />
+          empty={{ title: tr('Nothing to show', 'ምንም የለም'), body: node ? L('This WBS node has no tasks with a budget.') : L('The schedule has no summary (WBS) tasks.') }} />
       </Card>
 
       {why && kp && (
         <Drawer title={tr('How the numbers are calculated', 'ቁጥሮቹ እንዴት እንደተሰሉ')} subtitle={`${tr('Status date', 'የሪፖርት ቀን')} ${date(kp.status_date)}`} onClose={() => setWhy(false)} size="lg">
           <DataTable rows={EVM_METRICS} rowKey={(m) => m.key} maxHeight="none" columns={[
-            { key: 'label', label: tr('Metric', 'መለኪያ'), render: (m) => <><strong>{am ? m.label_am : m.label}</strong> <span className="muted">({m.key === 'spi_t' ? 'SPI(t)' : m.key.toUpperCase()})</span></> },
+            { key: 'label', label: tr('Metric', 'መለኪያ'), render: (m) => <><strong>{am ? m.label_am : m.label}</strong> <span className="muted">({m.key === 'spi_t' ? L('SPI(t)') : m.key.toUpperCase()})</span></> },
             { key: 'v', label: tr('Value', 'ዋጋ'), align: 'right', render: (m) => metricValue(m.key, m.money, kp, currency) },
             { key: 'formula', label: tr('Formula', 'ቀመር'), render: (m) => <code className="small-text">{m.formula}</code> },
             { key: 'explain', label: tr('In plain words', 'በቀላል ቋንቋ'), render: (m) => metricExplain(m.key, (kp as unknown as Record<string, number | null>)[m.key]) },
           ]} />
           <h3 className="mt-4">{tr('Which EAC?', 'የትኛው EAC?')}</h3>
           <ul className="small-text">
-            <li><strong>BAC ÷ CPI</strong> ({moneyShort(kp.cpi ? kp.bac / kp.cpi : null, currency)}): the cost efficiency so far continues (typical). This is the default.</li>
-            <li><strong>AC + (BAC − EV)</strong> ({moneyShort(kp.ac + kp.bac - kp.ev, currency)}): the overrun so far was a one-off; the rest goes to budget.</li>
+            <li><strong>{L('BAC ÷ CPI')}</strong> ({moneyShort(kp.cpi ? kp.bac / kp.cpi : null, currency)}{L('): the cost efficiency so far continues (typical). This is the default.')}</li>
+            <li><strong>{L('AC + (BAC − EV)')}</strong> ({moneyShort(kp.ac + kp.bac - kp.ev, currency)}{L('): the overrun so far was a one-off; the rest goes to budget.')}</li>
             <li>TCPI {idx(kp.tcpi)} — {metricExplain('tcpi')}</li>
           </ul>
-          {kp.ac_unallocated ? <p className="muted small-text">{moneyShort(kp.ac_unallocated, currency)} of actual cost is not linked to a task; it counts at project level only.</p> : null}
+          {kp.ac_unallocated ? <p className="muted small-text">{moneyShort(kp.ac_unallocated, currency)} {L('of actual cost is not linked to a task; it counts at project level only.')}</p> : null}
         </Drawer>
       )}
     </Page>
@@ -336,6 +337,6 @@ function progressSentence(o: ProgressOverview): string {
   const p = o.pct_earned == null ? '—' : Number(o.pct_earned).toFixed(1);
   const pl = o.pct_planned == null ? '—' : Number(o.pct_planned).toFixed(1);
   if (am) return `${p}% ሥራ ተጠናቅቆ ተረጋግጧል (የታቀደው ${pl}%)${d ? `፤ ${d} የሥራ ቀን ${Number(o.sv_t_days) < 0 ? 'ወደኋላ' : 'ቀድመናል'}` : ''}።`;
-  return `${p} % of the work is done and verified (planned ${pl} %)${d ? `; we are ${d} working day${d === 1 ? '' : 's'} ${Number(o.sv_t_days) < 0 ? 'behind' : 'ahead'}` : ''}.`;
+  return `${p} % of the work is done and verified (planned ${pl} %)${d ? `; we are ${d} ${d === 1 ? L('working day') : L('working days')} ${Number(o.sv_t_days) < 0 ? 'behind' : 'ahead'}` : ''}.`;
 }
 

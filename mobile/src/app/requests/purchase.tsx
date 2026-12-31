@@ -6,6 +6,7 @@ import React, { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Redirect, Stack, router, useLocalSearchParams, type Href } from 'expo-router';
 import { useData, useSession } from '../../lib/app';
+import { HoldBanner, holdRefusal } from '../../components/HoldBanner';
 import { get } from '../../lib/db';
 import type { MrPriority } from '../../lib/contract';
 import { canFlow } from '../../lib/contract-flows';
@@ -70,6 +71,8 @@ export default function PurchaseRequestForm() {
   }
 
   const save = (submit: boolean) => {
+    const held = holdRefusal(project);
+    if (held) { haptic('reject'); toast.error(held); return; }
     const e: Errors = {};
     if (!requiredDate) e.date = ft('flow.errDate');
     lines.forEach((l, i) => {
@@ -109,6 +112,7 @@ export default function PurchaseRequestForm() {
         primary={{ title: ft('flow.submitPr'), variant: 'hero', onPress: () => save(true) }} />
     }>
       <Stack.Screen options={{ title: editing ? source!.number : ft('flow.newPurchase') }} />
+      <HoldBanner />
       {!editing && canFlow(profile.role, 'sur.create') ? (
         <Banner tone="info" icon="swap-horizontal" text={ft('flow.kindSiteUseHint')}
           actions={[{ label: ft('flow.newSiteUse'), onPress: () => { disable(); router.replace('/requests/new' as Href); } }]} />

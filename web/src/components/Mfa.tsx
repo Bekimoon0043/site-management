@@ -1,3 +1,4 @@
+import { L } from '../lib/i18n';
 // Two-factor sign-in (TOTP authenticator app) — security audit M4.
 //  - TwoFactorCard: set up / remove on the Preferences page.
 //  - MfaGate: roles in app_settings.mfa_roles must set it up and confirm a code after signing in (when enforced).
@@ -58,7 +59,7 @@ function Enroll({ onDone, intro }: { onDone: () => void; intro?: ReactNode }) {
   const confirmCode = async () => {
     if (!f) return;
     setBusy(true); setErr(null);
-    try { await verifyCode(f.id, code); toast.success('Two-factor sign-in is on'); onDone(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+    try { await verifyCode(f.id, code); toast.success(L('Two-factor sign-in is on')); onDone(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
   return (
     <div className="stack">
@@ -67,8 +68,8 @@ function Enroll({ onDone, intro }: { onDone: () => void; intro?: ReactNode }) {
       {f && <>
         <ol className="mb-0" style={{ paddingLeft: '1.2em' }}>
           <li>Install an authenticator app on your phone (Google Authenticator, Microsoft Authenticator or similar).</li>
-          <li>In the app, add an account and scan this code.</li>
-          <li>Type the 6-digit code the app shows.</li>
+          <li>{L('In the app, add an account and scan this code.')}</li>
+          <li>{L('Type the 6-digit code the app shows.')}</li>
         </ol>
         <div className="row" style={{ alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
           <img src={svgSrc(f.qr)} alt="QR code for the authenticator app" width={180} height={180} style={{ background: '#fff', padding: 8, borderRadius: 8 }} />
@@ -149,7 +150,7 @@ export function TwoFactorCard() {
     if (!factor) return;
     try {
       await withStepUp(async () => { const { error } = await supabase.auth.mfa.unenroll({ factorId: factor.id }); if (error) throw new Error(error.message.includes('aal2') ? 'Two-factor verification required' : error.message); });
-      toast.success('Two-factor sign-in removed');
+      toast.success(L('Two-factor sign-in removed'));
       setFactor(null);
     } catch (e) { setErr((e as Error).message); }
   };
@@ -162,8 +163,8 @@ export function TwoFactorCard() {
       {err && <div className="banner error" role="alert">{err.includes('not available') || err.includes('404') ? 'Two-factor sign-in is not available on this server.' : err}</div>}
       {factor === undefined ? null : factor ? (
         <div className="row" style={{ alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <span className="badge success">On</span><span>{factor.friendly_name ?? 'Authenticator app'}</span>
-          {!required && <button className="small" onClick={() => void remove()}>Remove</button>}
+          <span className="badge success">{L('On')}</span><span>{factor.friendly_name ?? 'Authenticator app'}</span>
+          {!required && <button className="small" onClick={() => void remove()}>{L('Remove')}</button>}
         </div>
       ) : mode === 'enroll' ? <Enroll onDone={() => { setMode(null); void load(); }} />
         : <div><button className="primary" onClick={() => { setErr(null); setMode('enroll'); }}>Set up two-factor sign-in</button></div>}
@@ -191,7 +192,7 @@ export function MfaGate({ children }: { children: ReactNode }) {
         <h2 className="mt-0">{state.factorId ? 'Enter your code' : 'Set up two-factor sign-in'}</h2>
         <p className="muted">Your role ({auth.profile?.role.replace('_', ' ')}) approves or pays money, so a code from your phone is needed as well as your password.</p>
         {state.factorId ? <Challenge factorId={state.factorId} action="Continue" onDone={() => void check()} /> : <Enroll onDone={() => void check()} />}
-        <p className="mt-3 mb-0"><button className="link" onClick={() => void auth.signOut()}>Sign out</button></p>
+        <p className="mt-3 mb-0"><button className="link" onClick={() => void auth.signOut()}>{L('Sign out')}</button></p>
       </div>
     </div>
   );

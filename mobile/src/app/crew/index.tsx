@@ -9,6 +9,8 @@ import { useLocale } from '../../lib/i18n';
 import { personName } from '../../lib/queries';
 import { canWorkforce, type Crew, type CrewMember, type RosterWorker, type TimeCard, type TimeCardStatus } from '../../lib/contract-workforce';
 import { wt } from '../../lib/workforce-i18n';
+import { lt } from '../../lib/labour-i18n';
+import { canLabour } from '../../lib/contract-labour';
 import { space } from '../../theme';
 import { Card, EmptyState, Grid, HeroAction, KpiTile, ListRow, Screen, Section } from '../../components/ui';
 import type { Tone } from '../../theme/tokens';
@@ -64,6 +66,12 @@ export default function CrewTimeCards() {
         {todays.length ? <Card flush>{todays.map(row)}</Card>
           : <EmptyState compact icon="account-clock-outline" title={wt('wf.none')} body={wt('wf.none.body')} />}
       </Section>
+      {canLabour(role, 'roster.plan') ? (
+        <Card flush>
+          <ListRow id="roster" title={lt('lb.roster')} subtitle={lt('lb.roster.hint')} icon="calendar-check-outline" chevron onPress={() => router.push('/crew/roster' as Href)} />
+          <ListRow id="leave" title={lt('lb.leave')} subtitle={lt('lb.leave.hint')} icon="calendar-alert" chevron onPress={() => router.push('/crew/leave' as Href)} />
+        </Card>
+      ) : null}
       <Section title={wt('wf.crews')} action={canWorkforce(role, 'timecard.record') ? wt('wf.crew.new') : undefined} onAction={() => router.push('/crew/crew' as Href)}>
         {d.crews.length ? <Card flush>{d.crews.map((c) => (
           <ListRow key={c.id} id={c.id} title={c.name} subtitle={`${d.size(c.id)} ${wt('wf.crew.members').toLowerCase()}`} icon="account-group-outline"

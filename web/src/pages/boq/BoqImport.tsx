@@ -17,6 +17,7 @@ import {
 } from '../../components/schedule/EmbeddedBoq';
 import { ElementsFromSchedule } from '../../components/schedule/ElementsFromSchedule';
 import '../../components/schedule/schedule.css';
+import { L } from '../../lib/i18n';
 
 type SourceKind = 'schedule' | 'excel';
 
@@ -29,22 +30,22 @@ export function BoqImport() {
   const schedules = sq.data?.schedules ?? [];
 
   if (!canEditSchedule(auth.profile?.role)) {
-    return <Page title="Import BoQ"><Empty title="No access">Only office engineers, coordinators and managers import the BoQ. You can view it under Elements &amp; BoQ.</Empty></Page>;
+    return <Page title={L('Import BoQ')}><Empty title={L('No access')}>Only office engineers, coordinators and managers import the BoQ. You can view it under Elements &amp; BoQ.</Empty></Page>;
   }
   const kind: SourceKind = from === 'excel' || from === 'schedule' ? from : sq.data && !schedules.length ? 'excel' : 'schedule';
   const kinds: { key: SourceKind; icon: ReactNode; title: string; body: string }[] = [
-    { key: 'schedule', icon: <CalendarRange size={16} aria-hidden />, title: 'From the imported schedule',
-      body: 'Your MS Project file has Unit, Qty, Rate and Amount columns. Each task with a quantity becomes a BoQ item, linked to its task.' },
-    { key: 'excel', icon: <FileSpreadsheet size={16} aria-hidden />, title: 'From an Excel file',
-      body: 'A sheet with Item no, Description, Unit, Quantity and Rate. Link the items to tasks later on Import schedule.' },
+    { key: 'schedule', icon: <CalendarRange size={16} aria-hidden />, title: L('From the imported schedule'),
+      body: L('Your MS Project file has Unit, Qty, Rate and Amount columns. Each task with a quantity becomes a BoQ item, linked to its task.') },
+    { key: 'excel', icon: <FileSpreadsheet size={16} aria-hidden />, title: L('From an Excel file'),
+      body: L('A sheet with Item no, Description, Unit, Quantity and Rate. Link the items to tasks later on Import schedule.') },
   ];
 
   return (
-    <Page title="Import BoQ" width="form" breadcrumbs={[{ label: 'Elements & BoQ', to: '/elements#boq' }, { label: 'Import BoQ' }]}
-      subtitle="Bring in the bill of quantities. Re-importing updates items with the same item number."
-      actions={<button onClick={() => nav('/elements#boq')}>Close</button>}>
+    <Page title={L('Import BoQ')} width="form" breadcrumbs={[{ label: L('Elements & BoQ'), to: '/elements#boq' }, { label: L('Import BoQ') }]}
+      subtitle={L('Bring in the bill of quantities. Re-importing updates items with the same item number.')}
+      actions={<button onClick={() => nav('/elements#boq')}>{L('Close')}</button>}>
       <div className="stack">
-        <Card title="Where is your BoQ?">
+        <Card title={L('Where is your BoQ?')}>
           <div className="choice-cards">
             {kinds.map((k) => (
               <button key={k.key} className={`choice-card${kind === k.key ? ' active' : ''}`} aria-pressed={kind === k.key} onClick={() => setFrom(k.key)}>
@@ -57,7 +58,7 @@ export function BoqImport() {
           : sq.error ? <ErrorBanner error={sq.error} onRetry={sq.reload} />
           : !sq.data ? <Loading lines={4} />
           : !schedules.length ? (
-            <Empty title="No schedule imported yet" action={<button className="primary" onClick={() => nav('/schedule/import')}>Import schedule</button>}>
+            <Empty title={L('No schedule imported yet')} action={<button className="primary" onClick={() => nav('/schedule/import')}>{L('Import schedule')}</button>}>
               Import the MS Project schedule first, then come back here to create the BoQ from its columns.
             </Empty>
           ) : <FromSchedule projectId={projectId} schedules={schedules} canSeePrices={auth.canSeePrices} />}
@@ -94,7 +95,7 @@ function FromSchedule({ projectId, schedules, canSeePrices }: { projectId: strin
     <>
       {schedules.length > 1 && (
         <Card>
-          <Field label="Schedule">
+          <Field label={L('Schedule')}>
             <select value={schedule.id} onChange={(e) => setSid(e.target.value)}>
               {schedules.map((s) => <option key={s.id} value={s.id}>{s.code} · {s.name}</option>)}
             </select>
@@ -130,26 +131,26 @@ function FromScheduleWizard({ src, schedule, projectId, canSeePrices }: { src: B
       {step === 0 ? (
         <>
           {state.det.confidence === 'none' && (
-            <Banner tone="warn">No Unit / Qty columns were found automatically in “{schedule.name}” ({leaves} work tasks). Pick the column that holds the quantity, or import the BoQ from Excel instead.</Banner>
+            <Banner tone="warn">{L('No Unit / Qty columns were found automatically in “')}{schedule.name}” ({leaves} {L('work tasks). Pick the column that holds the quantity, or import the BoQ from Excel instead.')}</Banner>
           )}
           <EmbeddedBoqCard s={src} state={state} setCfg={setCfg} canSeePrices={canSeePrices} standalone />
           <div className="imp-actions"><span />
-            <button className="primary" disabled={!cfg.qtyField} onClick={() => setStep(1)}>Next: Preview ›</button>
+            <button className="primary" disabled={!cfg.qtyField} onClick={() => setStep(1)}>{L('Next: Preview ›')}</button>
           </div>
         </>
       ) : step === 1 ? (
         <>
           {run?.error && <BoqResult st={run} onRetry={start} />}
           <EmbeddedBoqStep s={src} cfg={cfg} projectId={projectId} canSeePrices={canSeePrices} onBack={() => setStep(0)} onNext={start}
-            nextLabel={running ? 'Creating BoQ items…' : 'Create BoQ items'} busy={running} />
+            nextLabel={running ? L('Creating BoQ items…') : L('Create BoQ items')} busy={running} />
         </>
       ) : run?.res ? (
         <>
           <BoqResult st={run} onRetry={start} />
           <div className="row" style={{ flexWrap: 'wrap' }}>
-            <button className="primary" onClick={() => nav('/elements#boq')}>Open the BoQ</button>
-            <button onClick={() => nav('/schedule#boq')}>BoQ progress on the schedule</button>
-            <button onClick={() => { setRun(null); setStep(0); }}>Run again with other columns</button>
+            <button className="primary" onClick={() => nav('/elements#boq')}>{L('Open the BoQ')}</button>
+            <button onClick={() => nav('/schedule#boq')}>{L('BoQ progress on the schedule')}</button>
+            <button onClick={() => { setRun(null); setStep(0); }}>{L('Run again with other columns')}</button>
           </div>
           {!schedule.approved_baseline_id && <BaselineOffer scheduleId={schedule.id} canSeePrices={canSeePrices} hasBoq />}
           <ElementsFromSchedule key={`els-${schedule.id}`} scheduleId={schedule.id} scheduleName={schedule.name} compact />

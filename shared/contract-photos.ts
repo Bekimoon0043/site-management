@@ -48,6 +48,7 @@ export const ENTITY_LABELS: Record<string, string> = {
   payroll: 'Labour payroll', client_ipc: 'Client payment certificate', variation: 'Variation', supplier_invoice: 'Supplier invoice',
   document: 'Office document', submittal: 'Submittal', rfi: 'RFI', plant_log: 'Plant log', hse_incident: 'Safety incident',
   work_permit: 'Work permit', toolbox_talk: 'Toolbox talk',
+  stop_work: 'Stop-work order', hse_action: 'Corrective action', safety_observation: 'Safety observation', safety_walk: 'Safety walk',
 };
 
 export const ACCEPT_FILES = 'image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf';

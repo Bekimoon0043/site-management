@@ -13,6 +13,7 @@ import { ErrorBanner, Banner } from '../Page';
 import { Field, QtyInput, useBusy } from '../Form';
 import { toast } from '../toast';
 import './flows.css';
+import { L as tx } from '../../lib/i18n';
 
 interface Line { id: string; material_spec_id: string; qty: string; required_date: string; remarks: string; element_id: string; elementSplitId: string }
 export interface PrFormInitial {
@@ -61,7 +62,7 @@ export function PurchaseRequestForm({ projectId, L, initial, onClose, onSaved, t
 
   const save = (submit: boolean) => run(async () => {
     if (!h.required_date) throw new Error('Required date is required');
-    if (!h.store_id && !h.delivery_location.trim()) throw new Error(site ? 'Choose the store to issue from' : 'Choose the delivery store');
+    if (!h.store_id && !h.delivery_location.trim()) throw new Error(site ? tx('Choose the store to issue from') : tx('Choose the delivery store'));
     if (site && !h.block_id) throw new Error('Choose the block the material is for');
     const ls = lines.filter((l) => l.material_spec_id || l.qty);
     if (!ls.length) throw new Error('Add at least one line');
@@ -88,47 +89,47 @@ export function PurchaseRequestForm({ projectId, L, initial, onClose, onSaved, t
   });
 
   return (
-    <Drawer size="lg" title={initial ? `Edit ${initial.number}` : site ? 'New site-use request' : 'New purchase request'}
-      subtitle={site ? 'Materials from the store for site work — Office engineer review → Coordinator store order → Store keeper issues'
-        : 'Materials to buy from a supplier — Coordinator review → Management approval → Procurement'}
+    <Drawer size="lg" title={initial ? `Edit ${initial.number}` : site ? tx('New site-use request') : tx('New purchase request')}
+      subtitle={site ? tx('Materials from the store for site work — Office engineer review → Coordinator store order → Store keeper issues')
+        : tx('Materials to buy from a supplier — Coordinator review → Management approval → Procurement')}
       onClose={onClose} footer={<>
-        <span className="grow muted small-text">{auth.canSeePrices && est > 0 ? <>Estimate {money(est, auth.project?.currency)}{unpriced ? ` · ${unpriced} line${unpriced === 1 ? '' : 's'} unpriced` : ''}</> : null}</span>
-        <button onClick={onClose} disabled={busy}>Cancel</button>
-        <button disabled={busy} onClick={() => void save(false)}>Save draft</button>
-        <button className="primary" disabled={busy} onClick={() => void save(true)}>{busy && <span className="spinner" />}Submit</button>
+        <span className="grow muted small-text">{auth.canSeePrices && est > 0 ? <>{tx('Estimate')} {money(est, auth.project?.currency)}{unpriced ? ` · ${unpriced} line${unpriced === 1 ? '' : 's'} unpriced` : ''}</> : null}</span>
+        <button onClick={onClose} disabled={busy}>{tx('Cancel')}</button>
+        <button disabled={busy} onClick={() => void save(false)}>{tx('Save draft')}</button>
+        <button className="primary" disabled={busy} onClick={() => void save(true)}>{busy && <span className="spinner" />}{tx('Submit')}</button>
       </>}>
       <div className="stack">
         <ErrorBanner error={error} />
         <div className="form-grid">
-          <Field label="Required on site by" required><input type="date" min={today()} value={h.required_date} onChange={(e) => setH({ ...h, required_date: e.target.value })} /></Field>
-          <Field label="Priority">
+          <Field label={tx('Required on site by')} required><input type="date" min={today()} value={h.required_date} onChange={(e) => setH({ ...h, required_date: e.target.value })} /></Field>
+          <Field label={tx('Priority')}>
             <select value={h.priority} onChange={(e) => setH({ ...h, priority: e.target.value as MrPriority })}>
-              <option value="normal">Normal</option><option value="urgent">Urgent</option><option value="critical">Critical</option>
+              <option value="normal">{tx('Normal')}</option><option value="urgent">{tx('Urgent')}</option><option value="critical">{tx('Critical')}</option>
             </select>
           </Field>
-          <Field label={site ? 'Issue from store' : 'Deliver to store'} required>
+          <Field label={site ? tx('Issue from store') : tx('Deliver to store')} required>
             <select value={h.store_id} onChange={(e) => setH({ ...h, store_id: e.target.value })}>
-              <option value="">Choose…</option>
+              <option value="">{tx('Choose…')}</option>
               {L.stores.map((st) => <option key={st.id} value={st.id}>{st.name}</option>)}
             </select>
           </Field>
-          <Field label={site ? 'Block' : 'Block (optional)'} required={site}>
+          <Field label={site ? tx('Block') : tx('Block (optional)')} required={site}>
             <select value={h.block_id} onChange={(e) => setH({ ...h, block_id: e.target.value })}>
-              <option value="">{site ? 'Choose…' : 'Whole site / stock'}</option>
+              <option value="">{site ? tx('Choose…') : tx('Whole site / stock')}</option>
               {L.blocks.map((b) => <option key={b.id} value={b.id}>{b.code} — {b.name}</option>)}
             </select>
           </Field>
-          <Field label="Look-ahead plan (optional)" hint={`Link to the monthly look-ahead this ${site ? 'request' : 'purchase'} serves`}>
+          <Field label={tx('Look-ahead plan (optional)')} hint={`Link to the monthly look-ahead this ${site ? 'request' : 'purchase'} serves`}>
             <select value={h.lookahead_plan_id} onChange={(e) => setH({ ...h, lookahead_plan_id: e.target.value })}>
-              <option value="">None</option>
+              <option value="">{tx('None')}</option>
               {(plans.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.period_label} ({p.status})</option>)}
             </select>
           </Field>
-          <Field label="Drawing / spec reference"><input value={h.drawing_ref} onChange={(e) => setH({ ...h, drawing_ref: e.target.value })} /></Field>
-          <Field label="Purpose" wide><textarea rows={2} value={h.purpose} placeholder="e.g. Slab L3 pour, week 46" onChange={(e) => setH({ ...h, purpose: e.target.value })} /></Field>
+          <Field label={tx('Drawing / spec reference')}><input value={h.drawing_ref} onChange={(e) => setH({ ...h, drawing_ref: e.target.value })} /></Field>
+          <Field label={tx('Purpose')} wide><textarea rows={2} value={h.purpose} placeholder={tx('e.g. Slab L3 pour, week 46')} onChange={(e) => setH({ ...h, purpose: e.target.value })} /></Field>
         </div>
-        <h3 className="mb-0">Lines</h3>
-        {reqEl && <Banner tone="info">{site ? 'Choose the structural element each material is for (BoQ traceability).' : 'This project requires a structural element (BoQ link) on every purchase line.'}</Banner>}
+        <h3 className="mb-0">{tx('Lines')}</h3>
+        {reqEl && <Banner tone="info">{site ? tx('Choose the structural element each material is for (BoQ traceability).') : tx('This project requires a structural element (BoQ link) on every purchase line.')}</Banner>}
         <div className="flow-form-lines">
           {lines.map((l, i) => {
             const uom = L.specUom(l.material_spec_id);
@@ -137,27 +138,27 @@ export function PurchaseRequestForm({ projectId, L, initial, onClose, onSaved, t
               <div className="flow-form-line" key={l.id}>
                 <Field label={`${i + 1}. Material / grade`} required>
                   <select value={l.material_spec_id} onChange={(e) => upd(i, { material_spec_id: e.target.value })}>
-                    <option value="">Choose…</option>
+                    <option value="">{tx('Choose…')}</option>
                     {L.specs.filter((x) => x.is_active).map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
                   </select>
                 </Field>
-                <Field label="Quantity" required><QtyInput width={110} value={l.qty} unit={uom} min={0} onChange={(v) => upd(i, { qty: v })} aria-label={`Line ${i + 1} quantity`} /></Field>
-                <Field label="Required date"><input type="date" value={l.required_date} onChange={(e) => upd(i, { required_date: e.target.value })} /></Field>
-                <Field label={auth.canSeePrices ? 'Estimate' : 'BoQ element'} required={!auth.canSeePrices && reqEl}>
+                <Field label={tx('Quantity')} required><QtyInput width={110} value={l.qty} unit={uom} min={0} onChange={(v) => upd(i, { qty: v })} aria-label={`Line ${i + 1} quantity`} /></Field>
+                <Field label={tx('Required date')}><input type="date" value={l.required_date} onChange={(e) => upd(i, { required_date: e.target.value })} /></Field>
+                <Field label={auth.canSeePrices ? tx('Estimate') : tx('BoQ element')} required={!auth.canSeePrices && reqEl}>
                   {auth.canSeePrices
-                    ? <span className="muted small-text" style={{ lineHeight: 'var(--control-h)' }}>{p === null ? (l.material_spec_id ? 'No price' : '—') : `${num(p)} × ${num(Number(l.qty) || 0, 3)} = ${money(p * (Number(l.qty) || 0), auth.project?.currency)}`}</span>
+                    ? <span className="muted small-text" style={{ lineHeight: 'var(--control-h)' }}>{p === null ? (l.material_spec_id ? tx('No price') : '—') : `${num(p)} × ${num(Number(l.qty) || 0, 3)} = ${money(p * (Number(l.qty) || 0), auth.project?.currency)}`}</span>
                     : <ElementSelect L={L} value={l.element_id} onChange={(v) => upd(i, { element_id: v })} />}
                 </Field>
                 <button className="icon-btn sm" aria-label={`Remove line ${i + 1}`} disabled={lines.length === 1} onClick={() => setLines(lines.filter((_, j) => j !== i))}><Trash2 size={14} /></button>
                 <div className="wide2 form-grid">
-                  <Field label="Purpose / remarks"><input value={l.remarks} onChange={(e) => upd(i, { remarks: e.target.value })} /></Field>
+                  <Field label={tx('Purpose / remarks')}><input value={l.remarks} onChange={(e) => upd(i, { remarks: e.target.value })} /></Field>
                   {auth.canSeePrices && <Field label={`BoQ element${reqEl ? ' *' : ' (optional)'}`}><ElementSelect L={L} value={l.element_id} onChange={(v) => upd(i, { element_id: v })} /></Field>}
                 </div>
               </div>
             );
           })}
         </div>
-        <div><button className="small" onClick={() => setLines([...lines, newLine(h.required_date)])}><Plus size={14} aria-hidden />Add line</button></div>
+        <div><button className="small" onClick={() => setLines([...lines, newLine(h.required_date)])}><Plus size={14} aria-hidden />{tx('Add line')}</button></div>
       </div>
     </Drawer>
   );
@@ -166,7 +167,7 @@ export function PurchaseRequestForm({ projectId, L, initial, onClose, onSaved, t
 function ElementSelect({ L, value, onChange }: { L: Lookups; value: string; onChange: (v: string) => void }) {
   return (
     <select value={value} onChange={(e) => onChange(e.target.value)}>
-      <option value="">Not linked</option>
+      <option value="">{tx('Not linked')}</option>
       {L.elements.map((e) => <option key={e.id} value={e.id}>{L.element(e.id)}</option>)}
     </select>
   );

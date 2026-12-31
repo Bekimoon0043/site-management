@@ -7,6 +7,7 @@ import type { RfqSentVia } from '../../lib/contract-procurement';
 import { nextDocNumber } from '../../lib/device-numbers';
 import { procRpc } from '../../lib/procurement';
 import { Drawer, ErrorBanner, Field, QtyInput, toast, useBusy } from '../ui';
+import { L as tx } from '../../lib/i18n';
 
 export interface RfqDraftLine { id: string; material_spec_id: string; qty: string; required_date: string; remarks: string; mr_line_id?: string | null; source?: string }
 export interface RfqDraft {
@@ -15,8 +16,8 @@ export interface RfqDraft {
 }
 
 const VIA: { value: RfqSentVia; label: string }[] = [
-  { value: 'telegram', label: 'Telegram' }, { value: 'whatsapp', label: 'WhatsApp' }, { value: 'email', label: 'Email' },
-  { value: 'sms', label: 'SMS' }, { value: 'phone', label: 'Phone' }, { value: 'in_person', label: 'In person' },
+  { value: 'telegram', label: tx('Telegram') }, { value: 'whatsapp', label: tx('WhatsApp') }, { value: 'email', label: tx('Email') },
+  { value: 'sms', label: tx('SMS') }, { value: 'phone', label: tx('Phone') }, { value: 'in_person', label: tx('In person') },
 ];
 
 export const newRfqLine = (p: Partial<RfqDraftLine> = {}): RfqDraftLine => ({ id: crypto.randomUUID(), material_spec_id: '', qty: '', required_date: '', remarks: '', ...p });
@@ -66,38 +67,38 @@ export function RfqEditor({ initial, L, projectId, onClose }: { initial: RfqDraf
   });
 
   return (
-    <Drawer size="lg" title={f.number ? `Edit ${f.number}` : 'New request for quotation'} subtitle="Lines × invited suppliers. Quotations are recorded once the RFQ is sent." onClose={onClose}
+    <Drawer size="lg" title={f.number ? `Edit ${f.number}` : tx('New request for quotation')} subtitle={tx('Lines × invited suppliers. Quotations are recorded once the RFQ is sent.')} onClose={onClose}
       footer={<>
-        <button onClick={onClose} disabled={busy}>Cancel</button>
-        <button disabled={busy} onClick={() => void save(false)}>Save draft</button>
+        <button onClick={onClose} disabled={busy}>{tx('Cancel')}</button>
+        <button disabled={busy} onClick={() => void save(false)}>{tx('Save draft')}</button>
         <button className="primary" disabled={busy} onClick={() => void save(true)}>{busy && <span className="spinner" />}Save &amp; send</button>
       </>}>
       <div className="stack">
         <ErrorBanner error={error} />
         <div className="form-grid">
-          <Field label="Title" required wide><input value={f.title} onChange={(e) => set('title', e.target.value)} placeholder="e.g. Cement & rebar for Block B slab" data-autofocus /></Field>
-          <Field label="Required by"><input type="date" value={f.required_by} onChange={(e) => set('required_by', e.target.value)} /></Field>
-          <Field label="Delivery store" hint="Needed to create POs from the award">
+          <Field label={tx('Title')} required wide><input value={f.title} onChange={(e) => set('title', e.target.value)} placeholder={tx('e.g. Cement & rebar for Block B slab')} data-autofocus /></Field>
+          <Field label={tx('Required by')}><input type="date" value={f.required_by} onChange={(e) => set('required_by', e.target.value)} /></Field>
+          <Field label={tx('Delivery store')} hint={tx('Needed to create POs from the award')}>
             <select value={f.delivery_store_id} onChange={(e) => set('delivery_store_id', e.target.value)}>
-              <option value="">Choose…</option>
+              <option value="">{tx('Choose…')}</option>
               {L.stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           </Field>
-          <Field label="Minimum quotations"><QtyInput value={f.min_quotes} onChange={(v) => set('min_quotes', v)} min={1} width={100} /></Field>
-          <Field label="Notes to suppliers" wide><textarea rows={2} value={f.notes} onChange={(e) => set('notes', e.target.value)} /></Field>
+          <Field label={tx('Minimum quotations')}><QtyInput value={f.min_quotes} onChange={(v) => set('min_quotes', v)} min={1} width={100} /></Field>
+          <Field label={tx('Notes to suppliers')} wide><textarea rows={2} value={f.notes} onChange={(e) => set('notes', e.target.value)} /></Field>
         </div>
 
         <div>
-          <h3 className="strong">Lines</h3>
+          <h3 className="strong">{tx('Lines')}</h3>
           <div className="table-wrap"><table>
-            <thead><tr><th>#</th><th>Material / grade</th><th className="right">Qty</th><th>Required</th><th>Remarks</th><th /></tr></thead>
+            <thead><tr><th>#</th><th>{tx('Material / grade')}</th><th className="right">{tx('Qty')}</th><th>{tx('Required')}</th><th>{tx('Remarks')}</th><th /></tr></thead>
             <tbody>
               {f.lines.map((l, i) => (
                 <tr key={l.id}>
                   <td className="right">{i + 1}</td>
                   <td>
                     <select value={l.material_spec_id} onChange={(e) => setLine(l.id, { material_spec_id: e.target.value })} aria-label={`Line ${i + 1} material`} disabled={!!l.mr_line_id}>
-                      <option value="">Choose…</option>
+                      <option value="">{tx('Choose…')}</option>
                       {L.specs.filter((s) => s.is_active || s.id === l.material_spec_id).map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
                     </select>
                     {l.source && <div className="xs-text muted">{l.source}</div>}
@@ -110,19 +111,19 @@ export function RfqEditor({ initial, L, projectId, onClose }: { initial: RfqDraf
               ))}
             </tbody>
           </table></div>
-          <button className="small mt-2" onClick={() => set('lines', [...f.lines, newRfqLine({ required_date: f.required_by })])}><Plus size={14} aria-hidden />Add line</button>
+          <button className="small mt-2" onClick={() => set('lines', [...f.lines, newRfqLine({ required_date: f.required_by })])}><Plus size={14} aria-hidden />{tx('Add line')}</button>
         </div>
 
         <div>
-          <div className="row"><h3 className="strong grow">Invite suppliers <span className="muted small-text">({f.suppliers.length} chosen)</span></h3>
-            <input type="search" placeholder="Find supplier…" value={supQ} onChange={(e) => setSupQ(e.target.value)} aria-label="Find supplier" style={{ width: 200 }} /></div>
+          <div className="row"><h3 className="strong grow">{tx('Invite suppliers')} <span className="muted small-text">({f.suppliers.length} {tx('chosen)')}</span></h3>
+            <input type="search" placeholder={tx('Find supplier…')} value={supQ} onChange={(e) => setSupQ(e.target.value)} aria-label={tx('Find supplier')} style={{ width: 200 }} /></div>
           <div className="table-wrap mt-2"><table>
-            <thead><tr><th /><th>Supplier</th><th>Contact</th><th>Send via</th></tr></thead>
+            <thead><tr><th /><th>{tx('Supplier')}</th><th>{tx('Contact')}</th><th>{tx('Send via')}</th></tr></thead>
             <tbody>
               {suppliers.slice(0, 60).map(({ s, match }) => (
                 <tr key={s.id}>
                   <td><input type="checkbox" checked={chosen.has(s.id)} onChange={() => toggleSup(s.id)} aria-label={`Invite ${s.name}`} /></td>
-                  <td>{s.name}{match && <span className="xs-text ok-text"> · supplies this category</span>}</td>
+                  <td>{s.name}{match && <span className="xs-text ok-text"> {tx('· supplies this category')}</span>}</td>
                   <td className="muted small-text">{[s.contact_person, s.phone].filter(Boolean).join(' · ')}</td>
                   <td>{chosen.has(s.id) && (
                     <select value={chosen.get(s.id)!.sent_via} aria-label={`Send ${s.name} via`}
@@ -134,7 +135,7 @@ export function RfqEditor({ initial, L, projectId, onClose }: { initial: RfqDraf
               ))}
             </tbody>
           </table></div>
-          {!L.suppliers.length && <p className="muted small-text">No suppliers yet — add them under Materials › Suppliers.</p>}
+          {!L.suppliers.length && <p className="muted small-text">{tx('No suppliers yet — add them under Materials › Suppliers.')}</p>}
         </div>
       </div>
     </Drawer>

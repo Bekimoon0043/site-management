@@ -11,6 +11,7 @@ import {
 } from '../../lib/contract-store';
 import { Badge, Banner, DataTable, Drawer, ErrorBanner, Field, FilterBar, FilterSelect, Kpi, Loading, SearchInput, toast, useBusy, type Tone } from '../ui';
 import { loadToolMovements, loadTools, storeRpc } from './data';
+import { L as tx } from '../../lib/i18n';
 
 const STATUS_TONE: Record<ToolStatus, Tone> = { in_store: 'success', issued: 'info', repair: 'warning', lost: 'danger', disposed: 'neutral' };
 const COND_TONE: Record<ToolCondition, Tone> = { good: 'success', fair: 'warning', damaged: 'danger' };
@@ -36,35 +37,35 @@ export function ToolsTab({ L, projectId }: { L: Lookups; projectId: string }) {
   return (
     <div className="stack">
       <div className="kpis">
-        <Kpi label="In store" value={n('in_store')} compact />
-        <Kpi label="Issued" value={n('issued')} compact />
-        <Kpi label="Overdue returns" value={overdue} status={overdue ? 'danger' : 'ok'} compact />
-        <Kpi label="Under repair" value={n('repair')} status={n('repair') ? 'warning' : undefined} compact />
-        <Kpi label="Lost" value={n('lost')} status={n('lost') ? 'danger' : undefined} compact />
+        <Kpi label={tx('In store')} value={n('in_store')} compact />
+        <Kpi label={tx('Issued')} value={n('issued')} compact />
+        <Kpi label={tx('Overdue returns')} value={overdue} status={overdue ? 'danger' : 'ok'} compact />
+        <Kpi label={tx('Under repair')} value={n('repair')} status={n('repair') ? 'warning' : undefined} compact />
+        <Kpi label={tx('Lost')} value={n('lost')} status={n('lost') ? 'danger' : undefined} compact />
       </div>
-      {overdue > 0 && <Banner tone="warn" action={<button className="link-btn" onClick={() => setStatus('overdue')}>Show them</button>}>
-        {overdue} tool{overdue === 1 ? ' is' : 's are'} past the agreed return date.</Banner>}
+      {overdue > 0 && <Banner tone="warn" action={<button className="link-btn" onClick={() => setStatus('overdue')}>{tx('Show them')}</button>}>
+        {overdue} {tx('tool')}{overdue === 1 ? ' is' : 's are'} past the agreed return date.</Banner>}
       <ErrorBanner error={q.error} onRetry={q.reload} />
       <DataTable rows={shown} loading={!q.data} rowKey={(r) => r.id} onRowClick={(r) => setOpenId(r.id)} activeKey={openId} exportName="tools-register"
         rowClass={(r) => (r.is_overdue ? 'row-error' : undefined)}
         toolbar={(
-          <FilterBar right={canManage ? <button className="primary small" onClick={() => setAdding(true)}><Plus size={14} aria-hidden />Register tool</button> : undefined}>
-            <SearchInput value={term} onChange={setTerm} placeholder="Tag, name, holder, serial" />
-            <FilterSelect label="Status" value={(status ?? '') as ToolStatus | 'overdue' | ''} onChange={(v) => setStatus(v || null)}
-              options={[...(Object.keys(TOOL_STATUS_LABELS) as ToolStatus[]).map((s) => ({ value: s as ToolStatus | 'overdue', label: TOOL_STATUS_LABELS[s] })), { value: 'overdue', label: 'Overdue' }]} />
+          <FilterBar right={canManage ? <button className="primary small" onClick={() => setAdding(true)}><Plus size={14} aria-hidden />{tx('Register tool')}</button> : undefined}>
+            <SearchInput value={term} onChange={setTerm} placeholder={tx('Tag, name, holder, serial')} />
+            <FilterSelect label={tx('Status')} value={(status ?? '') as ToolStatus | 'overdue' | ''} onChange={(v) => setStatus(v || null)}
+              options={[...(Object.keys(TOOL_STATUS_LABELS) as ToolStatus[]).map((s) => ({ value: s as ToolStatus | 'overdue', label: TOOL_STATUS_LABELS[s] })), { value: 'overdue', label: tx('Overdue') }]} />
           </FilterBar>
         )}
-        empty={{ title: 'No tools registered', body: 'Register drills, vibrators, levels, harnesses and other returnable items to track who has them.' }}
+        empty={{ title: tx('No tools registered'), body: tx('Register drills, vibrators, levels, harnesses and other returnable items to track who has them.') }}
         columns={[
-          { key: 'tag', label: 'Tag', id: true },
-          { key: 'name', label: 'Tool', render: (r) => <span className="strong">{r.name}</span> },
-          { key: 'category', label: 'Type', value: (r) => TOOL_CATEGORY_LABELS[r.category] },
-          { key: 'status', label: 'Status', value: (r) => TOOL_STATUS_LABELS[r.status], render: (r) => <Badge tone={STATUS_TONE[r.status]} label={TOOL_STATUS_LABELS[r.status]} icon={null} /> },
-          { key: 'condition', label: 'Condition', value: (r) => r.condition, render: (r) => <Badge tone={COND_TONE[r.condition]} label={humanize(r.condition)} icon={null} outline /> },
-          { key: 'holder', label: 'With', value: (r) => r.holder ?? '' },
-          { key: 'due_on', label: 'Return by', value: (r) => r.due_on ?? '', render: (r) => (r.due_on ? <span className={r.is_overdue ? 'danger-text strong' : undefined}>{shortDate(r.due_on)}{r.is_overdue ? ` · ${r.days_overdue} d late` : ''}</span> : '') },
-          { key: 'store_name', label: 'Store', value: (r) => r.store_name ?? '' },
-          { key: 'serial_no', label: 'Serial no.', hidden: true },
+          { key: 'tag', label: tx('Tag'), id: true },
+          { key: 'name', label: tx('Tool'), render: (r) => <span className="strong">{r.name}</span> },
+          { key: 'category', label: tx('Type'), value: (r) => TOOL_CATEGORY_LABELS[r.category] },
+          { key: 'status', label: tx('Status'), value: (r) => TOOL_STATUS_LABELS[r.status], render: (r) => <Badge tone={STATUS_TONE[r.status]} label={TOOL_STATUS_LABELS[r.status]} icon={null} /> },
+          { key: 'condition', label: tx('Condition'), value: (r) => r.condition, render: (r) => <Badge tone={COND_TONE[r.condition]} label={humanize(r.condition)} icon={null} outline /> },
+          { key: 'holder', label: tx('With'), value: (r) => r.holder ?? '' },
+          { key: 'due_on', label: tx('Return by'), value: (r) => r.due_on ?? '', render: (r) => (r.due_on ? <span className={r.is_overdue ? 'danger-text strong' : undefined}>{shortDate(r.due_on)}{r.is_overdue ? ` · ${r.days_overdue} d late` : ''}</span> : '') },
+          { key: 'store_name', label: tx('Store'), value: (r) => r.store_name ?? '' },
+          { key: 'serial_no', label: tx('Serial no.'), hidden: true },
         ]} />
       {adding && <ToolForm L={L} projectId={projectId} onClose={() => setAdding(false)} onSaved={() => { setAdding(false); q.reload(); }} />}
       {open && <ToolDrawer key={open.id} tool={open} L={L} projectId={projectId} canManage={canManage} canDispose={(TOOL_ROLES.dispose as readonly string[]).includes(role)}
@@ -84,24 +85,24 @@ function ToolForm({ L, projectId, tool, onClose, onSaved }: { L: Lookups; projec
     onSaved();
   });
   return (
-    <Drawer title={tool ? `Edit ${tool.tag}` : 'Register a tool'} onClose={onClose}
-      footer={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || !f.name.trim()} onClick={save}>{busy && <span className="spinner" />}Save</button></>}>
+    <Drawer title={tool ? `Edit ${tool.tag}` : tx('Register a tool')} onClose={onClose}
+      footer={<><button onClick={onClose}>{tx('Cancel')}</button><button className="primary" disabled={busy || !f.name.trim()} onClick={save}>{busy && <span className="spinner" />}{tx('Save')}</button></>}>
       <ErrorBanner error={error} />
       <div className="form-grid">
-        <Field label="Name" required wide><input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="e.g. Poker vibrator 38 mm" /></Field>
-        <Field label="Tag no." hint="Empty = next number (T-0001 …). Paint or label it on the tool."><input value={f.tag} onChange={(e) => setF({ ...f, tag: e.target.value })} /></Field>
-        <Field label="Type">
+        <Field label={tx('Name')} required wide><input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder={tx('e.g. Poker vibrator 38 mm')} /></Field>
+        <Field label={tx('Tag no.')} hint={tx('Empty = next number (T-0001 …). Paint or label it on the tool.')}><input value={f.tag} onChange={(e) => setF({ ...f, tag: e.target.value })} /></Field>
+        <Field label={tx('Type')}>
           <select value={f.category} onChange={(e) => setF({ ...f, category: e.target.value as ToolCategory })}>
             {(Object.keys(TOOL_CATEGORY_LABELS) as ToolCategory[]).map((c) => <option key={c} value={c}>{TOOL_CATEGORY_LABELS[c]}</option>)}
           </select>
         </Field>
-        <Field label="Store">
+        <Field label={tx('Store')}>
           <select value={f.store_id} onChange={(e) => setF({ ...f, store_id: e.target.value })}>
             <option value="">—</option>{L.stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         </Field>
-        <Field label="Serial no."><input value={f.serial_no} onChange={(e) => setF({ ...f, serial_no: e.target.value })} /></Field>
-        <Field label="Notes" wide><input value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></Field>
+        <Field label={tx('Serial no.')}><input value={f.serial_no} onChange={(e) => setF({ ...f, serial_no: e.target.value })} /></Field>
+        <Field label={tx('Notes')} wide><input value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></Field>
       </div>
     </Drawer>
   );
@@ -121,7 +122,7 @@ function ToolDrawer({ tool, L, projectId, canManage, canDispose, onClose, onChan
   const act = (action: ToolActionName) => void run(async () => {
     await storeRpc('tool_action', { tool_id: tool.id, action, holder_id: holder.id || undefined, holder_name: holder.id ? undefined : holder.name || undefined,
       due_on: due || undefined, condition: ['return', 'repaired', 'found'].includes(action) ? cond : undefined, note: note || undefined });
-    toast.success({ issue: 'Issued', return: cond === 'damaged' ? 'Returned — sent for repair' : 'Returned to store', repair: 'Sent for repair', repaired: 'Back in store',
+    toast.success({ issue: 'Issued', return: cond === 'damaged' ? tx('Returned — sent for repair') : tx('Returned to store'), repair: 'Sent for repair', repaired: 'Back in store',
       lost: 'Reported lost', found: 'Back in store', dispose: 'Written off' }[action]);
     setMode(null); setNote('');
     onChanged();
@@ -138,12 +139,12 @@ function ToolDrawer({ tool, L, projectId, canManage, canDispose, onClose, onChan
     <Drawer title={`${tool.tag} · ${tool.name}`} subtitle={<><Badge tone={STATUS_TONE[tool.status]} label={TOOL_STATUS_LABELS[tool.status]} icon={null} /> {TOOL_CATEGORY_LABELS[tool.category]}</>} onClose={onClose}>
       <ErrorBanner error={error} />
       <dl className="kv">
-        <dt>Condition</dt><dd>{humanize(tool.condition)}</dd>
-        <dt>With</dt><dd>{tool.holder ?? '—'}{tool.issued_at ? ` · since ${dateTime(tool.issued_at)}` : ''}</dd>
-        <dt>Return by</dt><dd className={tool.is_overdue ? 'danger-text strong' : undefined}>{tool.due_on ? `${shortDate(tool.due_on)}${tool.is_overdue ? ` · ${tool.days_overdue} days late` : ''}` : '—'}</dd>
-        <dt>Store</dt><dd>{tool.store_name ?? '—'}</dd>
-        <dt>Serial no.</dt><dd>{tool.serial_no ?? '—'}</dd>
-        {tool.notes && <><dt>Notes</dt><dd>{tool.notes}</dd></>}
+        <dt>{tx('Condition')}</dt><dd>{humanize(tool.condition)}</dd>
+        <dt>{tx('With')}</dt><dd>{tool.holder ?? '—'}{tool.issued_at ? ` · since ${dateTime(tool.issued_at)}` : ''}</dd>
+        <dt>{tx('Return by')}</dt><dd className={tool.is_overdue ? 'danger-text strong' : undefined}>{tool.due_on ? `${shortDate(tool.due_on)}${tool.is_overdue ? ` · ${tool.days_overdue} days late` : ''}` : '—'}</dd>
+        <dt>{tx('Store')}</dt><dd>{tool.store_name ?? '—'}</dd>
+        <dt>{tx('Serial no.')}</dt><dd>{tool.serial_no ?? '—'}</dd>
+        {tool.notes && <><dt>{tx('Notes')}</dt><dd>{tool.notes}</dd></>}
       </dl>
       {canManage && !mode && (
         <div className="row mt-3" style={{ flexWrap: 'wrap' }}>
@@ -151,40 +152,40 @@ function ToolDrawer({ tool, L, projectId, canManage, canDispose, onClose, onChan
             <button key={a} className={a === 'issue' || a === 'return' ? 'primary' : a === 'lost' || a === 'dispose' ? 'danger' : undefined} disabled={busy}
               onClick={() => (a === 'repair' ? act('repair') : setMode(a))}>{LABEL[a]}</button>
           ))}
-          <button disabled={busy} onClick={() => setMode('edit')}><Wrench size={14} aria-hidden />Edit details</button>
+          <button disabled={busy} onClick={() => setMode('edit')}><Wrench size={14} aria-hidden />{tx('Edit details')}</button>
         </div>
       )}
       {mode && (
         <div className="card mt-3 stack" style={{ padding: 'var(--sp-3)' }}>
           {mode === 'issue' && <>
-            <Field label="Issue to (staff)">
+            <Field label={tx('Issue to (staff)')}>
               <select value={holder.id} onChange={(e) => setHolder({ id: e.target.value, name: '' })}>
-                <option value="">— a crew / worker (type below) —</option>
+                <option value="">{tx('— a crew / worker (type below) —')}</option>
                 {members.map((p) => <option key={p.id} value={p.id}>{p.full_name} · {humanize(p.role)}</option>)}
               </select>
             </Field>
-            {!holder.id && <Field label="Crew / worker name" required><input value={holder.name} onChange={(e) => setHolder({ id: '', name: e.target.value })} placeholder="e.g. Concrete gang (Abebe)" /></Field>}
-            <Field label="Return by"><input type="date" min={today()} value={due} onChange={(e) => setDue(e.target.value)} /></Field>
+            {!holder.id && <Field label={tx('Crew / worker name')} required><input value={holder.name} onChange={(e) => setHolder({ id: '', name: e.target.value })} placeholder={tx('e.g. Concrete gang (Abebe)')} /></Field>}
+            <Field label={tx('Return by')}><input type="date" min={today()} value={due} onChange={(e) => setDue(e.target.value)} /></Field>
           </>}
           {['return', 'repaired', 'found'].includes(mode) && (
-            <Field label="Condition now" required>
+            <Field label={tx('Condition now')} required>
               <select value={cond} onChange={(e) => setCond(e.target.value as ToolCondition)}>
-                <option value="good">Good</option><option value="fair">Fair (usable, worn)</option>{mode === 'return' && <option value="damaged">Damaged → repair</option>}
+                <option value="good">{tx('Good')}</option><option value="fair">{tx('Fair (usable, worn)')}</option>{mode === 'return' && <option value="damaged">{tx('Damaged → repair')}</option>}
               </select>
             </Field>
           )}
-          <Field label={mode === 'lost' ? 'How was it lost?' : mode === 'dispose' ? 'Reason for write-off' : cond === 'damaged' && mode === 'return' ? 'Describe the damage' : 'Note'}
+          <Field label={mode === 'lost' ? tx('How was it lost?') : mode === 'dispose' ? tx('Reason for write-off') : cond === 'damaged' && mode === 'return' ? tx('Describe the damage') : tx('Note')}
             required={mode === 'lost' || mode === 'dispose' || (mode === 'return' && cond === 'damaged')}>
             <input value={note} onChange={(e) => setNote(e.target.value)} />
           </Field>
           <div className="row">
-            <button className="primary" disabled={busy || (mode === 'issue' && !holder.id && !holder.name.trim())} onClick={() => act(mode)}>{busy && <span className="spinner" />}Confirm</button>
-            <button onClick={() => setMode(null)}>Cancel</button>
+            <button className="primary" disabled={busy || (mode === 'issue' && !holder.id && !holder.name.trim())} onClick={() => act(mode)}>{busy && <span className="spinner" />}{tx('Confirm')}</button>
+            <button onClick={() => setMode(null)}>{tx('Cancel')}</button>
           </div>
         </div>
       )}
-      <h3 className="mt-4">History</h3>
-      {!hist.data ? <Loading lines={3} /> : !hist.data.length ? <p className="muted">No movements yet.</p> : (
+      <h3 className="mt-4">{tx('History')}</h3>
+      {!hist.data ? <Loading lines={3} /> : !hist.data.length ? <p className="muted">{tx('No movements yet.')}</p> : (
         <ul className="timeline">
           {hist.data.map((m) => (
             <li key={m.id}>

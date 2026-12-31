@@ -5,6 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useData, useSession } from '../../lib/app';
+import { HoldBanner, holdRefusal } from '../../components/HoldBanner';
 import { get } from '../../lib/db';
 import type { MaterialRequest } from '../../lib/contract';
 import { issuedForLine, lineElements, mrLines, requests, specLabel, specUom, stockQty, stores } from '../../lib/queries';
@@ -80,6 +81,8 @@ export default function Issue() {
   const emergencyReason = [reasonPick === '__other' ? '' : reasonPick, reason.trim()].filter(Boolean).join(' · ');
 
   const post = () => {
+    const held = holdRefusal(project);
+    if (held) { showError(new Error(held)); return; }
     const e: Errors = {};
     if (!storeId) e.store = 'Select the store';
     if (!receiver) e.receiver = 'Select who receives the materials';
@@ -141,6 +144,7 @@ export default function Issue() {
         primary={{ title: t('act.issue'), onPress: post }} />
     }>
       <Stack.Screen options={{ title: mode === 'emergency' ? t('issue.emergency') : mrNumber ? `${t('act.issue')} · ${mrNumber}` : t('issue.title') }} />
+      <HoldBanner />
       {mode === 'emergency' ? (
         <Banner tone="danger" title={t('issue.emergencyBanner')} text="Emergency issues must be regularised against an approved request within 24 hours (BR-01). Management is notified." />
       ) : null}

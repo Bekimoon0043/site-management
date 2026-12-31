@@ -1,0 +1,30 @@
+# Build context for local-server/Dockerfile (the "api" image is built from the repo root).
+# Secrets and local data must never enter an image.
+.git
+**/node_modules
+**/.env
+**/.env.*
+!**/.env.example
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/credentials.json
+**/service-account*.json
+**/secrets
+**/.secrets
+
+# Local databases / storage / logs
+local-server/data
+local-server/data-*
+**/*.log
+supabase/.temp
+
+# Not part of the API image
+web
+mobile
+docs
+tools
+supabase/tests
+**/dist
+**/.expo

@@ -9,6 +9,8 @@ import { get, list } from '../../lib/db';
 import { canControl, type GateEvent, type GatePass } from '../../lib/contract-control';
 import { gatePassLines, isOverdue, normPlate, storeName } from '../../lib/pc';
 import { outstandingReturn } from '../../lib/optimistic-pc';
+import { passRefusalKind } from '../../lib/optimistic-gate';
+import { gt } from '../../lib/gate-i18n';
 import { personName, specLabel } from '../../lib/queries';
 import { enqueue, uuid } from '../../lib/sync';
 import { fmtDate, fmtDateTime, fmtQty, num } from '../../lib/format';
@@ -41,6 +43,19 @@ export default function GatePassDetail() {
   const canCancel = (g.requested_by === profile.id || canControl(role, 'gatepass.approve')) && ['draft', 'pending', 'approved', 'rejected'].includes(g.status);
   const plateMatch = !g.vehicle_plate || !plate.trim() || normPlate(plate) === normPlate(g.vehicle_plate);
   const overdue = isOverdue(g);
+  // Single use + validity window: an expired / not-yet-valid / already-used pass is refused and the attempt recorded.
+  const refusal = passRefusalKind(g);
+  const mayVerifyRole = canControl(role, 'gatepass.verify');
+  const showRefusal = !!refusal && (refusal !== 'used' || !!scanned);
+  const refusalText = refusal === 'used' ? gt('gt.refused.used')
+    : refusal === 'early' ? gt('gt.refused.early', { x: fmtDateTime(g.valid_from) }) : gt('gt.refused.expired', { x: fmtDateTime(g.valid_until) });
+  const recordRefusal = () => {
+    enqueue('verify_gate_pass', { id: uuid(), gate_pass_id: g.id, plate_seen: plate.trim() || undefined, matches: false, note: undefined, at: new Date().toISOString() },
+      { entityType: 'gate_pass', entityId: g.id, label: `${g.number} exit refused` });
+    haptic('reject');
+    toast.show({ text: gt('gt.refusalSaved', { x: g.number }), tone: 'danger' });
+    router.back();
+  };
 
   const verify = (matches: boolean, note?: string) => {
     if (matches && g.vehicle_plate && !plate.trim()) { setPlateErr('Enter the plate you see on the vehicle'); return; }
@@ -77,7 +92,9 @@ export default function GatePassDetail() {
 
   let primary: BarAction | undefined;
   let secondary: BarAction | undefined;
-  if (canVerify) {
+  if (showRefusal && mayVerifyRole) {
+    primary = { title: gt('gt.recordRefusal'), icon: 'shield-alert-outline', variant: 'danger', onPress: recordRefusal };
+  } else if (canVerify) {
     primary = plateMatch ? { title: t('gate.verify'), icon: 'check', variant: 'hero', onPress: () => verify(true) }
       : { title: t('gate.mismatch'), icon: 'shield-alert-outline', variant: 'danger', onPress: () => setSheet('mismatch') };
     secondary = plateMatch ? { title: t('gate.mismatch'), variant: 'dangerOutline', onPress: () => setSheet('mismatch') } : undefined;
@@ -93,6 +110,7 @@ export default function GatePassDetail() {
       <Stack.Screen options={{ title: g.number }} />
       <SyncError entityId={g.id} />
       {scanned ? <Banner tone="success" icon="shield-check-outline" title="QR code verified" text={scanned === 'online' ? 'Checked with the server.' : 'Checked on this phone (offline).'} /> : null}
+      {showRefusal ? <Banner tone="danger" icon="shield-alert-outline" title={gt('gt.refused')} text={refusalText} /> : null}
       {overdue ? <Banner tone="danger" icon="clock-alert-outline" title={t('gate.overdue')} text={`${t('gate.expectedReturn')} ${fmtDate(g.expected_return)}`} /> : null}
       <Card stripe={overdue ? 'danger' : g.status === 'approved' ? 'info' : null}>
         <Row wrap gap={6}>
@@ -108,6 +126,7 @@ export default function GatePassDetail() {
         {g.expected_return ? <InfoRow label={t('gate.expectedReturn')} value={fmtDate(g.expected_return)} tone={overdue ? 'danger' : undefined} /> : null}
         <InfoRow label="Requested by" value={personName(g.requested_by)} />
         {g.approved_by ? <InfoRow label="Approved by" value={`${personName(g.approved_by)} · ${fmtDateTime(g.approved_at)}`} /> : null}
+        {g.status === 'approved' && g.valid_until ? <InfoRow label={t('gate.passes')} value={gt('gt.validUntil', { x: fmtDateTime(g.valid_until) })} tone={refusal ? 'danger' : undefined} /> : null}
         {g.decision_comment ? <Text variant="bodySm" tone="muted">{g.decision_comment}</Text> : null}
       </Card>
 
@@ -140,8 +159,9 @@ export default function GatePassDetail() {
           <Card>
             {events.map((e) => (
               <InfoRow key={e.id} label={`${fmtDateTime(e.at)} · ${personName(e.actor)}`}
-                value={e.event === 'exit_verified' ? 'Exit verified' : e.event === 'return_in' ? 'Returned in' : `Mismatch${e.plate_seen ? ` · ${e.plate_seen}` : ''}`}
-                tone={e.event === 'exit_mismatch' ? 'danger' : 'success'} />
+                value={e.event === 'exit_verified' ? 'Exit verified' : e.event === 'return_in' ? 'Returned in' : e.event === 'exit_refused' ? gt('gt.refused')
+                  : `Mismatch${e.plate_seen ? ` · ${e.plate_seen}` : ''}`}
+                tone={e.event === 'exit_mismatch' || e.event === 'exit_refused' ? 'danger' : 'success'} />
             ))}
           </Card>
         </Section>

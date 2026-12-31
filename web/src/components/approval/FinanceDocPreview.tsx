@@ -1,3 +1,4 @@
+import { L } from '../../lib/i18n';
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import type { PlanQueueRow } from '../../lib/approvals';
@@ -6,6 +7,7 @@ import { useAsync } from '../../lib/hooks';
 import { date, num } from '../../lib/format';
 import type { PettyClaim, SupplierInvoice } from '../../lib/contract-finance';
 import { ErrorBanner, Loading } from '../Page';
+import { InvoiceCurrencyNote } from '../setupdata/CurrencyNotes';
 import { Banner } from '../ui';
 import { PaymentStatusBadge } from '../payments/PaymentActions';
 import { etb } from '../payments/data';
@@ -36,17 +38,18 @@ export function FinanceDocPreview({ row, onDone, onActions }: {
       <>
         <div className="inbox-preview-head">
           <h2>{inv.number} <PaymentStatusBadge status={inv.status} /></h2>
-          <div className="meta">Supplier invoice · {inv.supplier_name} · PO {inv.po_number} · <Link to="/payments/invoices">Open supplier invoices</Link></div>
+          <div className="meta">Supplier invoice · {inv.supplier_name} · PO {inv.po_number} · <Link to="/payments/invoices">{L('Open supplier invoices')}</Link></div>
         </div>
         <div className="inbox-preview-body stack">
-          {inv.match_status === 'variance' && <Banner tone="warn"><b>PO–receipt–invoice variance.</b> {inv.match_notes.join(' ')}</Banner>}
+          <InvoiceCurrencyNote invoiceId={inv.id} />
+          {inv.match_status === 'variance' && <Banner tone="warn"><b>{L('PO–receipt–invoice variance.')}</b> {inv.match_notes.join(' ')}</Banner>}
           <dl className="pay-summary">
-            <dt>Supplier invoice</dt><dd>{inv.invoice_no} · {date(inv.invoice_date)}</dd>
-            <dt>Due</dt><dd>{date(inv.due_date)}</dd>
-            <dt>Subtotal</dt><dd>{etb(inv.subtotal)}</dd>
-            <dt>VAT</dt><dd>+ {etb(inv.vat)}</dd>
+            <dt>{L('Supplier invoice')}</dt><dd>{inv.invoice_no} · {date(inv.invoice_date)}</dd>
+            <dt>{L('Due')}</dt><dd>{date(inv.due_date)}</dd>
+            <dt>{L('Subtotal')}</dt><dd>{etb(inv.subtotal)}</dd>
+            <dt>{L('VAT')}</dt><dd>+ {etb(inv.vat)}</dd>
             <dt>Withholding ({num(inv.withholding_rate, 0)} %)</dt><dd className="minus">− {etb(inv.withholding)}</dd>
-            <dt className="total">Net payable</dt><dd className="total">{etb(inv.net_payable)}</dd>
+            <dt className="total">{L('Net payable')}</dt><dd className="total">{etb(inv.net_payable)}</dd>
           </dl>
           <FinanceActions docType="supplier_invoice" id={inv.id} number={inv.number} status={inv.status} preparedBy={inv.prepared_by}
             checkedBy={inv.checked_by} net={Number(inv.net_payable)} variance={inv.match_status === 'variance'} onDone={done} />
@@ -60,11 +63,11 @@ export function FinanceDocPreview({ row, onDone, onActions }: {
     <>
       <div className="inbox-preview-head">
         <h2>{claim.number} <PaymentStatusBadge status={claim.status} /></h2>
-        <div className="meta">Petty cash replenishment · {claim.entries} receipts · <Link to="/payments/petty-cash">Open petty cash</Link></div>
+        <div className="meta">Petty cash replenishment · {claim.entries} receipts · <Link to="/payments/petty-cash">{L('Open petty cash')}</Link></div>
       </div>
       <div className="inbox-preview-body stack">
         {claim.return_comment && <Banner tone="warn">{claim.return_comment}</Banner>}
-        <dl className="pay-summary"><dt>Receipts</dt><dd>{claim.entries}</dd><dt className="total">Replenishment</dt><dd className="total">{etb(claim.total)}</dd></dl>
+        <dl className="pay-summary"><dt>{L('Receipts')}</dt><dd>{claim.entries}</dd><dt className="total">{L('Replenishment')}</dt><dd className="total">{etb(claim.total)}</dd></dl>
         <FinanceActions docType="petty_cash" id={claim.id} number={claim.number} status={claim.status} preparedBy={claim.prepared_by}
           checkedBy={claim.checked_by} net={Number(claim.total)} onDone={done} />
       </div>

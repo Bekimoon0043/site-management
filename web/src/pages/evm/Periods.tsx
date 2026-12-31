@@ -11,6 +11,7 @@ import { PeriodPanel, PeriodStatusBadge } from '../../components/evm/PeriodPanel
 import { addDays, has, idx, moneyShort, PERIOD_OPEN_ROLES, planRpc, tr, useSchedules, usePeriods, type PeriodRow } from '../../components/evm/data';
 import '../../components/evm/evm.css';
 
+import { L } from '../../lib/i18n';
 type Hist = { period_id: string; pct_planned: number | null; pct_earned: number | null; spi: number | null; spi_t: number | null; sv_t_days: number | null; forecast_finish: string | null };
 type HistMoney = { period_id: string; bac: number; ev: number; ac: number; cpi: number | null; eac: number | null; vac: number | null };
 
@@ -48,15 +49,15 @@ export function EvmPeriods() {
 
   return (
     <Page title={tr('Progress periods', 'የሂደት ወቅቶች')} breadcrumbs={[{ label: tr('Earned value', 'የተገኘ እሴት'), to: '/evm' }, { label: tr('Periods', 'ወቅቶች') }]}
-      subtitle={schedule ? `${schedule.code} · ${schedule.name} · Close each month so the numbers are frozen for reporting` : undefined}
+      subtitle={schedule ? `${schedule.code} · ${schedule.name} · ${L('Close each month so the numbers are frozen for reporting')}` : undefined}
       actions={has(PERIOD_OPEN_ROLES, role) && schedule && <button className="primary" onClick={() => setCreating(true)} disabled={openKinds.has('monthly') && openKinds.has('weekly')}><Plus size={14} aria-hidden />{tr('Open period', 'ወቅት ክፈት')}</button>}>
-      {(sch.data?.length ?? 0) > 1 && <Tabs variant="segmented" label="Schedule" value={schedule?.id ?? ''} onChange={(v) => setF('s', v)} tabs={sch.data!.map((s) => ({ key: s.id, label: s.code }))} />}
+      {(sch.data?.length ?? 0) > 1 && <Tabs variant="segmented" label={L('Schedule')} value={schedule?.id ?? ''} onChange={(v) => setF('s', v)} tabs={sch.data!.map((s) => ({ key: s.id, label: s.code }))} />}
       <ErrorBanner error={sch.error ?? per.error} onRetry={per.reload} />
       {sch.data && !sch.data.length ? <NoSchedule /> : (
         <>
           <Card flush title={tr('Periods', 'ወቅቶች')}>
             <DataTable rows={periods} loading={!per.data && !per.error} rowKey={(r) => r.id} activeKey={openId} onRowClick={(r) => setOpenId(r.id, true)} exportName="evm-periods"
-              empty={{ title: 'No periods yet', body: 'Open the first monthly period with its cut-off (status) date.', action: has(PERIOD_OPEN_ROLES, role) ? <button onClick={() => setCreating(true)}>Open period</button> : undefined }}
+              empty={{ title: L('No periods yet'), body: L('Open the first monthly period with its cut-off (status) date.'), action: has(PERIOD_OPEN_ROLES, role) ? <button onClick={() => setCreating(true)}>{L('Open period')}</button> : undefined }}
               columns={[
                 { key: 'period_no', label: '#', id: true, render: (r) => `${r.kind === 'weekly' ? 'W' : 'M'}-${r.period_no}` },
                 { key: 'period_start', label: tr('From', 'ከ'), render: (r) => date(r.period_start) },
@@ -94,7 +95,7 @@ export function EvmPeriods() {
       )}
 
       {current && (
-        <Drawer title={`${current.kind === 'weekly' ? 'Week' : 'Period'} ${current.period_no}`} subtitle={`${date(current.period_start)} – ${date(current.status_date)}`} onClose={() => setOpenId(null)} size="lg">
+        <Drawer title={`${current.kind === 'weekly' ? L('Week') : L('Period')} ${current.period_no}`} subtitle={`${date(current.period_start)} – ${date(current.status_date)}`} onClose={() => setOpenId(null)} size="lg">
           {lk.data ? <PeriodPanel period={current} L={lk.data} latestClosedId={latestClosed?.id ?? null} /> : <Loading lines={6} />}
         </Drawer>
       )}
@@ -116,21 +117,21 @@ function OpenPeriodModal({ scheduleId, periods, defaultStart, onClose, onOpened 
   const save = () => run(async () => {
     const id = crypto.randomUUID();
     const r = await planRpc('open_period', { id, schedule_id: scheduleId, kind, status_date: cut });
-    toast.success(`Period ${String(r.period_no ?? '')} opened (cut-off ${date(cut)})`);
+    toast.success(`${L('Period')} ${String(r.period_no ?? '')} ${L('opened (cut-off')} ${date(cut)})`);
     onClose(); onOpened(id);
   });
   return (
-    <Modal title="Open progress period" onClose={onClose} footer={<>
-      <button onClick={onClose}>Cancel</button>
-      <button className="primary" disabled={busy || !cut || blocked} onClick={() => void save()}>{busy && <span className="spinner" />}Open period</button>
+    <Modal title={L('Open progress period')} onClose={onClose} footer={<>
+      <button onClick={onClose}>{L('Cancel')}</button>
+      <button className="primary" disabled={busy || !cut || blocked} onClick={() => void save()}>{busy && <span className="spinner" />}{L('Open period')}</button>
     </>}>
-      <ErrorBanner error={error ?? (blocked ? `Close the current ${kind} period before opening the next one.` : null)} />
+      <ErrorBanner error={error ?? (blocked ? `${L('Close the current')} ${kind} ${L('period before opening the next one.')}` : null)} />
       <div className="form-grid">
-        <Field label="Kind"><select value={kind} onChange={(e) => { const k = e.target.value as 'monthly' | 'weekly'; setKind(k); setCut(''); }}>
-          <option value="monthly">Monthly</option><option value="weekly">Weekly</option>
+        <Field label={L('Kind')}><select value={kind} onChange={(e) => { const k = e.target.value as 'monthly' | 'weekly'; setKind(k); setCut(''); }}>
+          <option value="monthly">{L('Monthly')}</option><option value="weekly">{L('Weekly')}</option>
         </select></Field>
-        <Field label="Starts" hint={last ? 'Periods are contiguous' : 'First period starts at the schedule start'}><input value={start ? date(start) : '—'} disabled /></Field>
-        <Field label="Cut-off (status) date" required hint="Progress and costs are measured up to this day."><input type="date" value={cut} min={start || undefined} data-autofocus onChange={(e) => setCut(e.target.value)} /></Field>
+        <Field label={L('Starts')} hint={last ? L('Periods are contiguous') : L('First period starts at the schedule start')}><input value={start ? date(start) : '—'} disabled /></Field>
+        <Field label={L('Cut-off (status) date')} required hint={L('Progress and costs are measured up to this day.')}><input type="date" value={cut} min={start || undefined} data-autofocus onChange={(e) => setCut(e.target.value)} /></Field>
       </div>
     </Modal>
   );

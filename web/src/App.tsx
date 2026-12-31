@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from
 import { QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from './lib/auth';
 import { configured } from './lib/supabase';
+import { L } from './lib/i18n';
 import { queryClient } from './lib/query';
 import { isExternalRole, type Action } from './lib/contract';
 import { useAsync } from './lib/hooks';
@@ -40,6 +41,10 @@ const Preferences = lazyNamed(loaders.Preferences, 'Preferences');
 const Schedule = lazyNamed(loaders.Schedule, 'Schedule');
 const ScheduleImport = lazyNamed(loaders.ScheduleImport, 'ScheduleImport');
 const BoqImport = lazyNamed(loaders.BoqImport, 'BoqImport');
+const Estimating = lazyNamed(loaders.Estimating, 'Estimating');
+const EstimateDetail = lazyNamed(loaders.EstimateDetail, 'EstimateDetail');
+const CostCodes = lazyNamed(loaders.CostCodes, 'CostCodes');
+const ExchangeRates = lazyNamed(loaders.ExchangeRates, 'ExchangeRates');
 const Evm = lazyNamed(loaders.Evm, 'Evm');
 const EvmPeriods = lazyNamed(loaders.EvmPeriods, 'EvmPeriods');
 const Costs = lazyNamed(loaders.Costs, 'Costs');
@@ -49,6 +54,9 @@ const CertificateDetail = lazyNamed(loaders.CertificateDetail, 'CertificateDetai
 const Payroll = lazyNamed(loaders.Payroll, 'Payroll');
 const PayrollDetail = lazyNamed(loaders.PayrollDetail, 'PayrollDetail');
 const Finance = lazyNamed(loaders.Finance, 'Finance');
+const PaymentBatches = lazyNamed(loaders.PaymentBatches, 'PaymentBatches');
+const Advances = lazyNamed(loaders.Advances, 'Advances');
+const MonthClose = lazyNamed(loaders.MonthClose, 'MonthClose');
 const SupplierInvoices = lazyNamed(loaders.SupplierInvoices, 'SupplierInvoices');
 const PettyCash = lazyNamed(loaders.PettyCash, 'PettyCash');
 const IpcDetail = lazyNamed(loaders.IpcDetail, 'IpcDetail');
@@ -62,11 +70,17 @@ const Plant = lazyNamed(loaders.Plant, 'Plant');
 const Workers = lazyNamed(loaders.Workers, 'Workers');
 const TimeCards = lazyNamed(loaders.TimeCards, 'TimeCards');
 const WorkerCheck = lazyNamed(loaders.WorkerCheck, 'WorkerCheck');
+const SiteCustody = lazyNamed(loaders.SiteCustody, 'SiteCustody');
+const LabourAdmin = lazyNamed(loaders.LabourAdmin, 'LabourAdmin');
+const ProjectStage = lazyNamed(loaders.ProjectStage, 'ProjectStage');
 const Photos = lazyNamed(loaders.Photos, 'Photos');
 const Drawings = lazyNamed(loaders.Drawings, 'Drawings');
 const DrawingSheet = lazyNamed(loaders.Drawings, 'DrawingSheet');
+const QualityExternal = lazyNamed(loaders.QualityExternal, 'QualityExternal');
+const QualityExternalNcr = lazyNamed(loaders.QualityExternal, 'QualityExternalNcr');
 const ProjectCalendar = lazyNamed(loaders.ProjectCalendar, 'ProjectCalendar');
 const ContractAdmin = lazyNamed(loaders.ContractAdmin, 'ContractAdmin');
+const Notices = lazyNamed(loaders.Notices, 'Notices');
 const Receivables = lazyNamed(loaders.Receivables, 'Receivables');
 const OfficePortfolio = lazyNamed(loaders.OfficePortfolio, 'OfficePortfolio');
 const MonthlyReports = lazyNamed(loaders.MonthlyReports, 'MonthlyReports');
@@ -79,9 +93,10 @@ const DesignAccess = lazyNamed(loaders.DesignAccess, 'DesignAccess');
 /** Field & control routes: [path, nav entry that gates it, page]. Named export = loader key unless given. */
 const FIELD_CONTROL_ROUTES = ([
   ['/diary', '/diary', 'SiteDiaries'], ['/diary/:id', '/diary', 'SiteDiaries', 'SiteDiaryDetail'],
-  ['/quality', '/quality', 'Quality'], ['/quality/inspections/:id', '/quality', 'InspectionDetail'],
+  ['/quality', '/quality', 'Quality'], ['/quality/inspections/:id', '/quality', 'InspectionDetail'], ['/quality/ncr/:id', '/quality', 'NcrDetail'],
   ['/concrete', '/concrete', 'Concrete'], ['/concrete/pours/:id', '/concrete', 'PourDetail'], ['/rebar', '/rebar', 'Rebar'],
   ['/gate', '/gate', 'Gate'], ['/gate/:id', '/gate', 'GatePassDetail'], ['/alerts', '/alerts', 'Alerts'], ['/qr-labels', '/qr-labels', 'QrLabels'],
+  ['/handover', '/handover', 'Handover'],
 ] as [string, string, keyof typeof loaders, string?][]).map(([path, gateTo, key, name]) => ({ path, gateTo, Page: lazyNamed(loaders[key] as () => Promise<Record<string, unknown>>, name ?? key) }));
 
 function PageFallback() {
@@ -129,6 +144,8 @@ function ExternalSurface({ needProject }: { needProject: (el: ReactNode) => Reac
             <Route path="/preferences" element={<Preferences />} />
             {drawings && <Route path="/drawings" element={needProject(<Drawings />)} />}
             {drawings && <Route path="/drawings/:revisionId" element={needProject(<DrawingSheet />)} />}
+            {modules.data?.includes('quality') && <Route path="/quality-review" element={needProject(<QualityExternal />)} />}
+            {modules.data?.includes('quality') && <Route path="/quality-review/ncr/:id" element={needProject(<QualityExternalNcr />)} />}
             <Route path="*" element={modules.loading && !modules.data ? <PageFallback /> : <Navigate to="/design" replace />} />
           </Routes>
         </Suspense>
@@ -153,10 +170,10 @@ function Routed() {
       {auth.can('master.edit') ? 'Create one under Project setup.' : 'Ask a coordinator to assign you to a project.'}
     </Empty></div>
   ));
-  const gate = (action: Action, el: ReactNode) => (auth.can(action) ? el : <div className="page"><Empty title="No access">You don't have access to this page.</Empty></div>);
+  const gate = (action: Action, el: ReactNode) => (auth.can(action) ? el : <div className="page"><Empty title="No access">{L("You don't have access to this page.")}</Empty></div>);
   /** Same role gating as the sidebar entry for `to` (field/control pages use canField/canControl role lists). */
   const inNav = (to: string) => navFor(auth.profile?.role, auth.can).some((n) => n.to === to);
-  const noAccess = <div className="page"><Empty title="No access">You don't have access to this page.</Empty></div>;
+  const noAccess = <div className="page"><Empty title="No access">{L("You don't have access to this page.")}</Empty></div>;
   const byNav = (to: string, el: ReactNode) => (inNav(to) ? needProject(el) : noAccess);
   /** Like byNav for pages that work without a project (company-wide master data, project setup). */
   const navOnly = (to: string, el: ReactNode) => (inNav(to) ? el : noAccess);
@@ -175,6 +192,9 @@ function Routed() {
             <Routes>
               <Route path="/client" element={needProject(<ClientPortal />)} />
               <Route path="/messages" element={needProject(<Messages />)} />
+              {/* Issued monthly reports published to the client (nav lists the page for the client role). */}
+              <Route path="/reports/monthly" element={needProject(<MonthlyReports />)} />
+              <Route path="/reports/monthly/:id" element={needProject(<MonthlyReportDetail />)} />
               <Route path="*" element={<Navigate to="/client" replace />} />
             </Routes>
           </Suspense>
@@ -197,6 +217,7 @@ function Routed() {
           <Route path="/requests/:id" element={needProject(<RequestDetail />)} />
           <Route path="/deliveries" element={byNav('/deliveries', <Deliveries />)} />
           <Route path="/store" element={needProject(<StorePage />)} />
+          <Route path="/custody" element={byNav('/custody', <SiteCustody />)} />
           <Route path="/progress" element={byNav('/progress', <Progress />)} />
           <Route path="/reports" element={byNav('/reports', <Reports />)} />
           <Route path="/elements" element={byNav('/elements', <Elements />)} />
@@ -204,6 +225,8 @@ function Routed() {
           <Route path="/setup" element={navOnly('/setup', <Setup />)} />
           <Route path="/users" element={gate('users.manage', <Users />)} />
           <Route path="/settings" element={gate('users.manage', <Settings />)} />
+          <Route path="/setup/cost-codes" element={navOnly('/setup/cost-codes', <CostCodes />)} />
+          <Route path="/setup/exchange-rates" element={navOnly('/setup/exchange-rates', <ExchangeRates />)} />
           <Route path="/audit" element={gate('audit.view', needProject(<Audit />))} />
           {/* Procurement & cost — mr.viewAll = procurement + management; prices.view pages re-check auth.canSeePrices */}
           <Route path="/procurement" element={gate('mr.viewAll', needProject(<Procurement />))} />
@@ -218,6 +241,8 @@ function Routed() {
           <Route path="/schedule" element={byNav('/schedule', <Schedule />)} />
           <Route path="/schedule/import" element={byNav('/schedule/import', <ScheduleImport />)} />
           <Route path="/boq/import" element={byNav('/boq/import', <BoqImport />)} />
+          <Route path="/estimating" element={byNav('/estimating', <Estimating />)} />
+          <Route path="/estimating/:id" element={byNav('/estimating', <EstimateDetail />)} />
           <Route path="/daily-progress" element={byNav('/daily-progress', <DailyProgress />)} />
           {/* Planning — monthly tasks window, earned value (money views re-check prices), periods, actual costs */}
           <Route path="/lookahead" element={byNav('/lookahead', <Lookahead />)} />
@@ -229,6 +254,8 @@ function Routed() {
           <Route path="/workers" element={byNav('/workers', <Workers />)} />
           <Route path="/time-cards" element={byNav('/time-cards', <TimeCards />)} />
           <Route path="/gate/workers" element={byNav('/gate/workers', <WorkerCheck />)} />
+          <Route path="/labour" element={byNav('/labour', <LabourAdmin />)} />
+          <Route path="/project-stage" element={byNav('/project-stage', <ProjectStage />)} />
           <Route path="/photos" element={byNav('/photos', <Photos />)} />
           <Route path="/design" element={byNav('/design', <Design />)} />
           <Route path="/design/doc/:id" element={byNav('/design', <DesignDocument />)} />
@@ -238,6 +265,7 @@ function Routed() {
           <Route path="/drawings/:revisionId" element={byNav('/drawings', <DrawingSheet />)} />
           <Route path="/calendar" element={byNav('/calendar', <ProjectCalendar />)} />
           <Route path="/office" element={byNav('/office', <ContractAdmin />)} />
+          <Route path="/notices" element={byNav('/notices', <Notices />)} />
           <Route path="/office/receivables" element={byNav('/office/receivables', <Receivables />)} />
           <Route path="/reports/monthly" element={byNav('/reports/monthly', <MonthlyReports />)} />
           <Route path="/reports/monthly/:id" element={byNav('/reports/monthly', <MonthlyReportDetail />)} />
@@ -251,6 +279,9 @@ function Routed() {
           <Route path="/payments/payroll" element={byNav('/payments/payroll', <Payroll />)} />
           <Route path="/payments/payroll/:id" element={byNav('/payments/payroll', <PayrollDetail />)} />
           <Route path="/payments/finance" element={byNav('/payments/finance', <Finance />)} />
+          <Route path="/finance/payments" element={byNav('/finance/payments', <PaymentBatches />)} />
+          <Route path="/finance/advances" element={byNav('/finance/advances', <Advances />)} />
+          <Route path="/finance/close" element={byNav('/finance/close', <MonthClose />)} />
           <Route path="/payments/invoices" element={byNav('/payments/invoices', <SupplierInvoices />)} />
           <Route path="/payments/petty-cash" element={byNav('/payments/petty-cash', <PettyCash />)} />
           <Route path="/billing" element={gate('prices.view', byNav('/billing', <Billing />))} />

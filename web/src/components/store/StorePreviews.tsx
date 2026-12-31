@@ -9,6 +9,7 @@ import { qty as fmtQty, shortDate } from '../../lib/format';
 import type { StockLot, ToolCondition, ToolRow } from '../../lib/contract-store';
 import { Badge, Banner, ErrorBanner, Field, Loading, useBusy } from '../ui';
 import { storeRpc } from './data';
+import { L } from '../../lib/i18n';
 
 interface Props { row: PlanQueueRow; L: Lookups; onDone: (msg: string) => void }
 
@@ -28,20 +29,20 @@ export function ToolOverduePreview({ row, onDone }: Props) {
   return (
     <div className="stack">
       <h2 className="mb-0">{t.tag} · {t.name}</h2>
-      <Banner tone="warn">With <b>{t.holder ?? '?'}</b> — due back {shortDate(t.due_on)}, {t.days_overdue} day{t.days_overdue === 1 ? '' : 's'} late.</Banner>
+      <Banner tone="warn">{L('With')} <b>{t.holder ?? '?'}</b> {L('— due back')} {shortDate(t.due_on)}, {t.days_overdue} {L('day')}{t.days_overdue === 1 ? '' : 's'} {L('late.')}</Banner>
       <ErrorBanner error={error} />
-      <dl className="kv"><dt>Issued</dt><dd>{shortDate(t.issued_at)}</dd><dt>Store</dt><dd>{t.store_name ?? '—'}</dd><dt>Serial no.</dt><dd>{t.serial_no ?? '—'}</dd></dl>
+      <dl className="kv"><dt>{L('Issued')}</dt><dd>{shortDate(t.issued_at)}</dd><dt>{L('Store')}</dt><dd>{t.store_name ?? '—'}</dd><dt>{L('Serial no.')}</dt><dd>{t.serial_no ?? '—'}</dd></dl>
       <div className="form-grid">
-        <Field label="Condition on return">
+        <Field label={L('Condition on return')}>
           <select value={cond} onChange={(e) => setCond(e.target.value as ToolCondition)}>
-            <option value="good">Good</option><option value="fair">Fair</option><option value="damaged">Damaged → repair</option>
+            <option value="good">{L('Good')}</option><option value="fair">{L('Fair')}</option><option value="damaged">{L('Damaged → repair')}</option>
           </select>
         </Field>
-        <Field label={cond === 'damaged' ? 'Describe the damage' : 'Note'} required={cond === 'damaged'}><input value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+        <Field label={cond === 'damaged' ? L('Describe the damage') : L('Note')} required={cond === 'damaged'}><input value={note} onChange={(e) => setNote(e.target.value)} /></Field>
       </div>
       <div className="row">
         <button className="primary" disabled={busy || (cond === 'damaged' && !note.trim())} onClick={ret}>{busy && <span className="spinner" />}It's back — record return</button>
-        <Link to={`/store?tool=${t.id}#tools`}>Open in the tools register</Link>
+        <Link to={`/store?tool=${t.id}#tools`}>{L('Open in the tools register')}</Link>
       </div>
     </div>
   );
@@ -58,23 +59,23 @@ export function StockExpiryPreview({ row }: Props) {
     <div className="stack">
       <h2 className="mb-0">{q.data[0]?.label ?? row.title}</h2>
       <Banner tone={expired ? 'error' : 'warn'}>
-        {expired ? 'Past its shelf life: have it re-tested before structural use, or write it off with an adjustment.' : 'Issue these lots first, before newer deliveries.'}
+        {expired ? L('Past its shelf life: have it re-tested before structural use, or write it off with an adjustment.') : L('Issue these lots first, before newer deliveries.')}
       </Banner>
       <div className="table-wrap"><table>
-        <thead><tr><th>Received with</th><th>Store</th><th>Received</th><th className="right">Left</th><th>Expires</th><th /></tr></thead>
+        <thead><tr><th>{L('Received with')}</th><th>{L('Store')}</th><th>{L('Received')}</th><th className="right">{L('Left')}</th><th>{L('Expires')}</th><th /></tr></thead>
         <tbody>
           {q.data.map((l) => (
             <tr key={l.ledger_id}>
               <td>{l.doc_number}</td><td>{l.store_name}</td><td>{shortDate(l.received_on)}</td>
               <td className="right">{fmtQty(l.remaining_qty, l.uom)} {l.uom}</td><td>{shortDate(l.expiry_date)}</td>
-              <td><Badge tone={l.expiry_status === 'expired' ? 'danger' : 'warning'} label={l.expiry_status === 'expired' ? 'Expired' : 'Use first'} icon={null} /></td>
+              <td><Badge tone={l.expiry_status === 'expired' ? 'danger' : 'warning'} label={l.expiry_status === 'expired' ? L('Expired') : L('Use first')} icon={null} /></td>
             </tr>
           ))}
         </tbody>
       </table></div>
       <div className="row" style={{ flexWrap: 'wrap' }}>
-        <Link to="/store?expiry=expired#ageing">Shelf life list</Link>
-        {expired && <Link to="/store#adjustments">Write off (adjustment)</Link>}
+        <Link to="/store?expiry=expired#ageing">{L('Shelf life list')}</Link>
+        {expired && <Link to="/store#adjustments">{L('Write off (adjustment)')}</Link>}
       </div>
     </div>
   );

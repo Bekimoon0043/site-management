@@ -12,6 +12,7 @@ import { PaymentStatusBadge } from '../../components/payments/PaymentActions';
 import { etb, loadPayrolls, loadWorkers, payRpc } from '../../components/payments/data';
 import '../../components/payments/payments.css';
 
+import { L, L as tx } from '../../lib/i18n';
 const TABS = ['payrolls', 'workers'] as const;
 
 export function Payroll() {
@@ -20,10 +21,10 @@ export function Payroll() {
   const role = auth.profile?.role;
   const [tab, setTab] = useHashTab(TABS, 'payrolls');
   const viewer = canPay(role, 'payment.view') || canPay(role, 'piece.verify');
-  if (!viewer) return <Page title="Labour payroll"><Empty title="No access">Labour payrolls are for site and office engineers, the coordinator, the manager and finance.</Empty></Page>;
+  if (!viewer) return <Page title={L('Labour payroll')}><Empty title={L('No access')}>{L('Labour payrolls are for site and office engineers, the coordinator, the manager and finance.')}</Empty></Page>;
   return (
-    <Page title="Labour payroll" subtitle="Daily labour paid by the day (attendance) or by the piece (berga, m², m³ …, verified on site) → coordinator check → manager approval → finance payment">
-      <Tabs value={tab} onChange={setTab} tabs={[{ key: 'payrolls', label: 'Payrolls' }, { key: 'workers', label: 'Workers' }]} />
+    <Page title={L('Labour payroll')} subtitle={L('Daily labour paid by the day (attendance) or by the piece (berga, m², m³ …, verified on site) → coordinator check → manager approval → finance payment')}>
+      <Tabs value={tab} onChange={setTab} tabs={[{ key: 'payrolls', label: L('Payrolls') }, { key: 'workers', label: L('Workers') }]} />
       <div className="mt-3">{tab === 'payrolls' ? <PayrollList projectId={projectId} /> : <WorkerList projectId={projectId} />}</div>
     </Page>
   );
@@ -49,38 +50,38 @@ function PayrollList({ projectId }: { projectId: string }) {
   const create = () => void run(async () => {
     const id = crypto.randomUUID();
     await payRpc('save_payroll', { id, project_id: projectId, period_from: p.from, period_to: p.to, frequency: p.frequency as LabourPayroll['frequency'], tax_pct: Number(p.tax_pct) });
-    toast.success('Payroll created — record the attendance');
+    toast.success(L('Payroll created — record the attendance'));
     nav(`/payments/payroll/${id}`);
   });
   return (
     <div className="stack">
-      {canPrep && <div className="row"><button className="primary" onClick={() => setOpen(true)}><Plus size={14} aria-hidden />New payroll</button></div>}
+      {canPrep && <div className="row"><button className="primary" onClick={() => setOpen(true)}><Plus size={14} aria-hidden />{L('New payroll')}</button></div>}
       <ErrorBanner error={q.error} onRetry={q.reload} />
       <Card flush>
         <DataTable rows={q.data ?? []} rowKey={(r: LabourPayroll) => r.id} loading={!q.data} exportName="payrolls" onRowClick={(r) => nav(`/payments/payroll/${r.id}`)}
-          empty={{ title: 'No payrolls yet', body: 'Register the workers (Workers tab), then create the week\'s payroll.' }}
+          empty={{ title: L('No payrolls yet'), body: tx('Register the workers (Workers tab), then create the week\'s payroll.') }}
           columns={[
-            { key: 'number', label: 'Payroll', id: true },
-            { key: 'period', label: 'Period', value: (r) => r.period_from, render: (r) => `${date(r.period_from)} → ${date(r.period_to)}` },
-            { key: 'workers', label: 'Workers', align: 'right' },
-            { key: 'days', label: 'Man-days', align: 'right' },
-            { key: 'gross', label: 'Gross', align: 'right', render: (r) => etb(r.gross) },
-            { key: 'tax', label: 'Tax', align: 'right', render: (r) => etb(r.tax) },
-            { key: 'net', label: 'Net pay', align: 'right', render: (r) => <b>{etb(r.net)}</b> },
-            { key: 'status', label: 'Status', render: (r) => <PaymentStatusBadge status={r.status} /> },
+            { key: 'number', label: L('Payroll'), id: true },
+            { key: 'period', label: L('Period'), value: (r) => r.period_from, render: (r) => `${date(r.period_from)} → ${date(r.period_to)}` },
+            { key: 'workers', label: L('Workers'), align: 'right' },
+            { key: 'days', label: L('Man-days'), align: 'right' },
+            { key: 'gross', label: L('Gross'), align: 'right', render: (r) => etb(r.gross) },
+            { key: 'tax', label: L('Tax'), align: 'right', render: (r) => etb(r.tax) },
+            { key: 'net', label: L('Net pay'), align: 'right', render: (r) => <b>{etb(r.net)}</b> },
+            { key: 'status', label: L('Status'), render: (r) => <PaymentStatusBadge status={r.status} /> },
           ]} />
       </Card>
       {open && (
-        <Modal title="New payroll" onClose={() => setOpen(false)} footer={<><button onClick={() => setOpen(false)}>Cancel</button>
-          <button className="primary" disabled={busy || !p.from || !p.to} onClick={create}>{busy && <span className="spinner" />}Create</button></>}>
+        <Modal title={L('New payroll')} onClose={() => setOpen(false)} footer={<><button onClick={() => setOpen(false)}>{L('Cancel')}</button>
+          <button className="primary" disabled={busy || !p.from || !p.to} onClick={create}>{busy && <span className="spinner" />}{L('Create')}</button></>}>
           <ErrorBanner error={error} />
           <div className="form-grid">
-            <Field label="From" required><input type="date" value={p.from} onChange={(e) => setP({ ...p, from: e.target.value })} /></Field>
-            <Field label="To" required><input type="date" value={p.to} onChange={(e) => setP({ ...p, to: e.target.value })} /></Field>
-            <Field label="Pay period"><select value={p.frequency} onChange={(e) => setP({ ...p, frequency: e.target.value })}>
-              <option value="weekly">Weekly</option><option value="fortnightly">Fortnightly</option><option value="monthly">Monthly</option></select></Field>
-            <Field label="Tax rate" hint="Workers with their own rate keep it"><select value={p.tax_pct} onChange={(e) => setP({ ...p, tax_pct: e.target.value })}>
-              {LABOUR_TAX_RATES.map((r) => <option key={r} value={r}>{r} %</option>)}<option value="0">0 % (exempt)</option></select></Field>
+            <Field label={L('From')} required><input type="date" value={p.from} onChange={(e) => setP({ ...p, from: e.target.value })} /></Field>
+            <Field label={L('To')} required><input type="date" value={p.to} onChange={(e) => setP({ ...p, to: e.target.value })} /></Field>
+            <Field label={L('Pay period')}><select value={p.frequency} onChange={(e) => setP({ ...p, frequency: e.target.value })}>
+              <option value="weekly">{L('Weekly')}</option><option value="fortnightly">{L('Fortnightly')}</option><option value="monthly">{L('Monthly')}</option></select></Field>
+            <Field label={L('Tax rate')} hint={L('Workers with their own rate keep it')}><select value={p.tax_pct} onChange={(e) => setP({ ...p, tax_pct: e.target.value })}>
+              {LABOUR_TAX_RATES.map((r) => <option key={r} value={r}>{r} %</option>)}<option value="0">{L('0 % (exempt)')}</option></select></Field>
           </div>
         </Modal>
       )}
@@ -95,17 +96,17 @@ function WorkerList({ projectId }: { projectId: string }) {
   const canEdit = ['office_engineer', 'coordinator', 'manager', 'admin'].includes(auth.profile?.role ?? '');
   return (
     <div className="stack">
-      {canEdit && <div className="row"><button className="primary" onClick={() => setOpen('new')}><Plus size={14} aria-hidden />Add worker</button></div>}
+      {canEdit && <div className="row"><button className="primary" onClick={() => setOpen('new')}><Plus size={14} aria-hidden />{L('Add worker')}</button></div>}
       <ErrorBanner error={q.error} onRetry={q.reload} />
       <Card flush>
         <DataTable rows={q.data ?? []} rowKey={(w: LabourWorker) => w.id} loading={!q.data} exportName="labour-workers" onRowClick={(w) => setOpen(w)}
-          empty={{ title: 'No workers registered' }}
+          empty={{ title: L('No workers registered') }}
           columns={[
-            { key: 'full_name', label: 'Name', id: true }, { key: 'trade_name', label: 'Trade' },
-            { key: 'daily_rate', label: 'Daily rate', align: 'right', render: (w) => (Number(w.daily_rate) ? etb(w.daily_rate) : 'piece-rate') },
+            { key: 'full_name', label: L('Name'), id: true }, { key: 'trade_name', label: L('Trade') },
+            { key: 'daily_rate', label: L('Daily rate'), align: 'right', render: (w) => (Number(w.daily_rate) ? etb(w.daily_rate) : 'piece-rate') },
             { key: 'tin', label: 'TIN' },
-            { key: 'tax', label: 'Tax', value: (w) => (w.tax_pct == null ? 'payroll rate' : `${w.tax_pct} %`) },
-            { key: 'phone', label: 'Phone' }, { key: 'active', label: 'Active', value: (w) => (w.is_active ? 'yes' : 'no') },
+            { key: 'tax', label: L('Tax'), value: (w) => (w.tax_pct == null ? L('payroll rate') : `${w.tax_pct} %`) },
+            { key: 'phone', label: L('Phone') }, { key: 'active', label: L('Active'), value: (w) => (w.is_active ? 'yes' : 'no') },
           ]} />
       </Card>
       {open && <WorkerModal projectId={projectId} w={open === 'new' ? null : open} canEdit={canEdit} onClose={() => setOpen(null)} />}
@@ -124,27 +125,27 @@ function WorkerModal({ projectId, w, canEdit, onClose }: { projectId: string; w:
     await payRpc('save_labour_worker', { id: w?.id, project_id: projectId, full_name: f.full_name, trade_id: f.trade_id || null,
       trade_name: f.trade_name || trades.data?.find((t) => t.id === f.trade_id)?.name, daily_rate: Number(f.daily_rate || 0), tin: f.tin || undefined,
       tax_pct: f.tax_pct === '' ? null : Number(f.tax_pct), id_no: f.id_no || undefined, phone: f.phone || undefined, bank_account: f.bank_account || undefined, is_active: f.is_active });
-    toast.success(`${f.full_name} saved`);
+    toast.success(`${f.full_name} ${tx('saved')}`);
     onClose();
   });
   return (
-    <Modal title={w ? w.full_name : 'Add worker'} onClose={onClose} footer={canEdit ? <><button onClick={onClose}>Cancel</button>
-      <button className="primary" disabled={busy || !f.full_name.trim() || f.daily_rate === ''} onClick={save}>{busy && <span className="spinner" />}Save</button></> : undefined}>
+    <Modal title={w ? w.full_name : L('Add worker')} onClose={onClose} footer={canEdit ? <><button onClick={onClose}>{L('Cancel')}</button>
+      <button className="primary" disabled={busy || !f.full_name.trim() || f.daily_rate === ''} onClick={save}>{busy && <span className="spinner" />}{L('Save')}</button></> : undefined}>
       <ErrorBanner error={error} />
       <div className="form-grid">
-        <Field label="Full name" required><input value={f.full_name} disabled={!canEdit} onChange={(e) => setF({ ...f, full_name: e.target.value })} /></Field>
-        <Field label="Trade"><select value={f.trade_id} disabled={!canEdit} onChange={(e) => setF({ ...f, trade_id: e.target.value, trade_name: '' })}>
-          <option value="">Other / type below</option>{(trades.data ?? []).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></Field>
-        {!f.trade_id && <Field label="Trade (other)"><input value={f.trade_name} disabled={!canEdit} onChange={(e) => setF({ ...f, trade_name: e.target.value })} placeholder="e.g. Bar bender" /></Field>}
-        <Field label="Daily rate (ETB)" required hint="0 for workers paid only by the piece"><input type="number" min={0} value={f.daily_rate} disabled={!canEdit} onChange={(e) => setF({ ...f, daily_rate: e.target.value })} /></Field>
+        <Field label={L('Full name')} required><input value={f.full_name} disabled={!canEdit} onChange={(e) => setF({ ...f, full_name: e.target.value })} /></Field>
+        <Field label={L('Trade')}><select value={f.trade_id} disabled={!canEdit} onChange={(e) => setF({ ...f, trade_id: e.target.value, trade_name: '' })}>
+          <option value="">{L('Other / type below')}</option>{(trades.data ?? []).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></Field>
+        {!f.trade_id && <Field label={L('Trade (other)')}><input value={f.trade_name} disabled={!canEdit} onChange={(e) => setF({ ...f, trade_name: e.target.value })} placeholder={L('e.g. Bar bender')} /></Field>}
+        <Field label={L('Daily rate (ETB)')} required hint={L('0 for workers paid only by the piece')}><input type="number" min={0} value={f.daily_rate} disabled={!canEdit} onChange={(e) => setF({ ...f, daily_rate: e.target.value })} /></Field>
         <Field label="TIN"><input value={f.tin} disabled={!canEdit} inputMode="numeric" onChange={(e) => setF({ ...f, tin: e.target.value })} /></Field>
-        <Field label="Tax rate" hint="Leave on 'payroll rate' unless this worker differs (e.g. 30 % without TIN)">
+        <Field label={L('Tax rate')} hint={L('Leave on \'payroll rate\' unless this worker differs (e.g. 30 % without TIN)')}>
           <select value={f.tax_pct} disabled={!canEdit} onChange={(e) => setF({ ...f, tax_pct: e.target.value })}>
-            <option value="">Payroll rate</option>{LABOUR_TAX_RATES.map((r) => <option key={r} value={r}>{r} %</option>)}<option value="0">0 % (exempt)</option></select></Field>
-        <Field label="ID / Kebele no."><input value={f.id_no} disabled={!canEdit} onChange={(e) => setF({ ...f, id_no: e.target.value })} /></Field>
-        <Field label="Phone"><input value={f.phone} disabled={!canEdit} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>
-        <Field label="Bank account"><input value={f.bank_account} disabled={!canEdit} onChange={(e) => setF({ ...f, bank_account: e.target.value })} /></Field>
-        <Field label="Active" check><input type="checkbox" checked={f.is_active} disabled={!canEdit} onChange={(e) => setF({ ...f, is_active: e.target.checked })} /></Field>
+            <option value="">{L('Payroll rate')}</option>{LABOUR_TAX_RATES.map((r) => <option key={r} value={r}>{r} %</option>)}<option value="0">{L('0 % (exempt)')}</option></select></Field>
+        <Field label={L('ID / Kebele no.')}><input value={f.id_no} disabled={!canEdit} onChange={(e) => setF({ ...f, id_no: e.target.value })} /></Field>
+        <Field label={L('Phone')}><input value={f.phone} disabled={!canEdit} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>
+        <Field label={L('Bank account')}><input value={f.bank_account} disabled={!canEdit} onChange={(e) => setF({ ...f, bank_account: e.target.value })} /></Field>
+        <Field label={L('Active')} check><input type="checkbox" checked={f.is_active} disabled={!canEdit} onChange={(e) => setF({ ...f, is_active: e.target.checked })} /></Field>
       </div>
     </Modal>
   );

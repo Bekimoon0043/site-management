@@ -19,6 +19,7 @@ import { can, fromCandidate, fromPlanRow, monthKey, monthOf, monthRange, monthTi
 import '../../components/evm/evm.css';
 import '../../components/lookahead/lookahead.css';
 
+import { L } from '../../lib/i18n';
 const TABS = ['plan', 'materials', 'weekly', 'reliability'] as const;
 interface Preview {
   period_label: string; period_label_am: string | null; period_start: string; period_end: string; horizon_end: string; working_days: number;
@@ -98,13 +99,13 @@ export function Lookahead() {
   const current = peek ? all.find((i) => i.id === peek) ?? null : null;
 
   const { busy, error, run } = useBusy();
-  const summaryToast = (verb: string, r: Record<string, unknown>) => toast.success(`${verb} · ${num(r.items ?? 0, 0)} tasks · ${num(r.not_ready ?? 0, 0)} not ready · ${num(r.raise_pr_now ?? 0, 0)} material${Number(r.raise_pr_now) === 1 ? '' : 's'} to order now`);
+  const summaryToast = (verb: string, r: Record<string, unknown>) => toast.success(`${verb} · ${num(r.items ?? 0, 0)} ${L('tasks')} · ${num(r.not_ready ?? 0, 0)} ${L('not ready')} · ${num(r.raise_pr_now ?? 0, 0)} ${Number(r.raise_pr_now) === 1 ? L('material') : L('materials')} ${L('to order now')}`);
   const generate = () => run(async () => {
     const r = await planRpc('generate_lookahead', plan ? { project_id: projectId, plan_id: plan.id } : { project_id: projectId, calendar_mode: mode, year: month.year, month: month.month });
     summaryToast(`${title.title} ${plan ? 'regenerated' : 'generated'}`, r);
   });
   const refresh = () => run(async () => { const r = await planRpc('refresh_lookahead', { plan_id: plan!.id }); summaryToast('Refreshed', r); });
-  const publish = () => run(async () => { await planRpc('publish_lookahead', { plan_id: plan!.id }); toast.success(`${title.title} published — site engineers can now commit weekly work`); });
+  const publish = () => run(async () => { await planRpc('publish_lookahead', { plan_id: plan!.id }); toast.success(`${title.title} ${L('published — site engineers can now commit weekly work')}`); });
 
   const editable = !plan || plan.status !== 'closed';
   const canGen = editable && can(role, 'lookahead.generate');
@@ -115,7 +116,7 @@ export function Lookahead() {
   return (
     <Page title={tr('Monthly tasks window', 'የወር የሥራ ዕቅድ')} width="dash"
       titleExtra={plan ? <Badge value={plan.status === 'published' ? 'approved' : plan.status} label={plan.status === 'draft' ? tr('Draft', 'ረቂቅ') : plan.status === 'published' ? tr('Published', 'ታትሟል') : tr('Closed', 'ተዘግቷል')} /> : <Badge tone="neutral" label={tr('Preview', 'ቅድመ እይታ')} icon={null} outline />}
-      subtitle={plan ? `${plan.generated_at ? `Generated ${date(plan.generated_at)}` : ''}${plan.refreshed_at ? ` · refreshed ${date(plan.refreshed_at)}` : ''}${plan.published_at ? ` · published ${date(plan.published_at)} by ${lk.data?.person(plan.published_by) ?? ''}` : ''}` : tr('Not generated yet — showing the schedule live', 'ገና አልተዘጋጀም — ከጊዜ ሰሌዳው በቀጥታ')}
+      subtitle={plan ? `${plan.generated_at ? `${L('Generated')} ${date(plan.generated_at)}` : ''}${plan.refreshed_at ? ` · ${L('refreshed')} ${date(plan.refreshed_at)}` : ''}${plan.published_at ? ` · ${L('published')} ${date(plan.published_at)} by ${lk.data?.person(plan.published_by) ?? ''}` : ''}` : tr('Not generated yet — showing the schedule live', 'ገና አልተዘጋጀም — ከጊዜ ሰሌዳው በቀጥታ')}
       actions={<>
         <button onClick={() => window.print()}><Printer size={14} aria-hidden />{tr('Print', 'አትም')}</button>
         {canRef && <button disabled={busy} onClick={() => void refresh()}><RefreshCw size={14} aria-hidden className={busy ? 'spin' : ''} />{tr('Refresh', 'አድስ')}</button>}
@@ -124,28 +125,28 @@ export function Lookahead() {
       </>}>
       <div className="row">
         <div className="la-monthnav">
-          <button className="icon-btn" aria-label="Previous month" onClick={() => go(-1)}><ChevronLeft size={16} /></button>
+          <button className="icon-btn" aria-label={L('Previous month')} onClick={() => go(-1)}><ChevronLeft size={16} /></button>
           <div className="title"><strong>{title.title}</strong><span>{title.other}</span></div>
-          <button className="icon-btn" aria-label="Next month" onClick={() => go(1)}><ChevronRight size={16} /></button>
+          <button className="icon-btn" aria-label={L('Next month')} onClick={() => go(1)}><ChevronRight size={16} /></button>
         </div>
-        <Tabs variant="segmented" label="Calendar" value={mode} onChange={(v) => { setF('mode', v); setF('m', ''); }}
+        <Tabs variant="segmented" label={L('Calendar')} value={mode} onChange={(v) => { setF('mode', v); setF('m', ''); }}
           tabs={[{ key: 'gregorian', label: tr('Gregorian', 'ግሪጎሪያን') }, { key: 'ethiopian', label: tr('Ethiopian', 'ኢትዮጵያ') }]} />
         <span className="grow" />
-        <div className="la-stats" aria-label="Readiness summary">
+        <div className="la-stats" aria-label={L('Readiness summary')}>
           <Badge tone="success" label={`${counts.ready} ${tr('ready', 'ዝግጁ')}`} />
           <Badge tone="warning" label={`${counts.at_risk} ${tr('at risk', 'ስጋት')}`} />
           <Badge tone="danger" label={`${counts.not_ready} ${tr('not ready', 'ዝግጁ ያልሆኑ')}`} />
         </div>
       </div>
       <ErrorBanner error={plans.error ?? data.error ?? error} onRetry={() => { plans.reload(); data.reload(); }} />
-      {!plan && d && !d.preview?.schedule_id && <Banner tone="warn">No active schedule for this project. Import the MS Project schedule first.</Banner>}
-      {!plan && d?.preview?.schedule_id && <Banner tone="info" action={canGen ? <button className="small" onClick={() => void generate()} disabled={busy}>Generate</button> : undefined}>
-        Preview of {title.title} from the schedule. Generate it to check constraints and material needs; publish it so site engineers can commit weekly work.</Banner>}
-      {plan?.status === 'draft' && <Banner tone="attention">Draft: review constraints and material needs, raise purchase requests, then publish.</Banner>}
+      {!plan && d && !d.preview?.schedule_id && <Banner tone="warn">{L('No active schedule for this project. Import the MS Project schedule first.')}</Banner>}
+      {!plan && d?.preview?.schedule_id && <Banner tone="info" action={canGen ? <button className="small" onClick={() => void generate()} disabled={busy}>{L('Generate')}</button> : undefined}>
+        {L('Preview of')}{' '}{title.title} {L('from the schedule. Generate it to check constraints and material needs; publish it so site engineers can commit weekly work.')}</Banner>}
+      {plan?.status === 'draft' && <Banner tone="attention">{L('Draft: review constraints and material needs, raise purchase requests, then publish.')}</Banner>}
       {staleDates && (
         <Banner tone="warn" action={canGen ? <button className="small" disabled={busy} onClick={() => void generate()}>{tr('Regenerate', 'እንደገና አዘጋጅ')}</button> : undefined}>
-          The forecast was re-run on {date(fcRun.data)} after this plan was generated — task dates and weeks may be out of date.
-          {canGen ? ' Regenerate to update them (commitments, owners and constraints are kept).' : ' Ask the office engineer or coordinator to regenerate it.'}
+          {L('The forecast was re-run on')}{' '}{date(fcRun.data)} {L('after this plan was generated — task dates and weeks may be out of date.')}
+          {canGen ? L(' Regenerate to update them (commitments, owners and constraints are kept).') : L(' Ask the office engineer or coordinator to regenerate it.')}
         </Banner>
       )}
 
@@ -159,21 +160,21 @@ export function Lookahead() {
       {tab === 'plan' && (
         <>
           <FilterBar active={active - (f.m ? 1 : 0) - (f.mode ? 1 : 0) - (f.view !== 'calendar' ? 1 : 0)} onClear={() => { clear(); setF('m', monthKey(month)); }}
-            right={<Tabs variant="segmented" label="View" value={f.view === 'list' ? 'list' : 'calendar'} onChange={(v) => setF('view', v)} tabs={[{ key: 'calendar', label: tr('Calendar', 'ቀን መቁጠሪያ') }, { key: 'list', label: tr('List', 'ዝርዝር') }]} />}>
+            right={<Tabs variant="segmented" label={L('View')} value={f.view === 'list' ? 'list' : 'calendar'} onChange={(v) => setF('view', v)} tabs={[{ key: 'calendar', label: tr('Calendar', 'ቀን መቁጠሪያ') }, { key: 'list', label: tr('List', 'ዝርዝር') }]} />}>
             <SearchInput value={f.q} onChange={(v) => setF('q', v)} placeholder={tr('Task, WBS, element…', 'ሥራ…')} />
             <FilterToggle label={tr('My tasks', 'የእኔ')} checked={!!f.mine} onChange={(v) => setF('mine', v ? '1' : '')} />
             <FilterToggle label={tr('Critical', 'ወሳኝ')} checked={!!f.crit} onChange={(v) => setF('crit', v ? '1' : '')} />
             <FilterToggle label={`${tr('Not ready', 'ዝግጁ ያልሆኑ')} (${counts.at_risk + counts.not_ready})`} checked={!!f.nr} onChange={(v) => setF('nr', v ? '1' : '')} />
           </FilterBar>
           {!d ? <Loading lines={10} /> : !all.length ? (
-            <Empty title={tr('No tasks in this window', 'በዚህ ወር ሥራ የለም')}>No unfinished schedule tasks overlap {title.title} or the following weeks.</Empty>
+            <Empty title={tr('No tasks in this window', 'በዚህ ወር ሥራ የለም')}>{L('No unfinished schedule tasks overlap')}{' '}{title.title} {L('or the following weeks.')}</Empty>
           ) : f.view === 'list' ? (
             <>
             <LookaheadGantt items={items} weeks={d.weeks} periodStart={d.start} periodEnd={d.end} horizonEnd={d.horizon} holidays={hol.data ?? []}
               today={today} activeId={peek} onOpen={(it) => setPeek(it.id, true)} />
             <DataTable rows={items} rowKey={(it) => it.id} onRowClick={(it) => setPeek(it.id, true)} activeKey={peek} exportName={`lookahead-${monthKey(month)}`} stickyFirst
               filtered={!!(f.q || f.mine || f.crit || f.nr)} columns={[
-                { key: 'name', label: tr('Task', 'ሥራ'), render: (it) => <>{it.is_critical && <span className="danger-text" title="Critical">● </span>}{it.name}{it.wbs ? <div className="xs-text muted">{it.wbs}{it.group_name ? ` · ${it.group_name}` : ''}</div> : null}</> },
+                { key: 'name', label: tr('Task', 'ሥራ'), render: (it) => <>{it.is_critical && <span className="danger-text" title={L('Critical')}>● </span>}{it.name}{it.wbs ? <div className="xs-text muted">{it.wbs}{it.group_name ? ` · ${it.group_name}` : ''}</div> : null}</> },
                 { key: 'window_role', label: tr('Class', 'ክፍል'), render: (it) => <span className={`la-chip role-${it.window_role}`}>{roleLabel(it.window_role)}</span>, value: (it) => roleLabel(it.window_role) },
                 { key: 'start', label: tr('Start', 'መጀመሪያ'), render: (it) => date(it.start) },
                 { key: 'finish', label: tr('Finish', 'ማጠናቀቂያ'), render: (it) => date(it.finish) },
@@ -190,8 +191,8 @@ export function Lookahead() {
           )}
         </>
       )}
-      {tab === 'materials' && (plan ? <MaterialNeeds plan={plan} /> : <Empty title={tr('Generate the look-ahead first', 'መጀመሪያ ያዘጋጁ')}>Material needs are calculated from the generated plan (take-off × remaining work − stock − open orders).</Empty>)}
-      {tab === 'weekly' && (plan && d && lk.data ? (plan.status === 'draft' ? <Banner tone="info">Publish the look-ahead to open weekly commitments.</Banner>
+      {tab === 'materials' && (plan ? <MaterialNeeds plan={plan} /> : <Empty title={tr('Generate the look-ahead first', 'መጀመሪያ ያዘጋጁ')}>{L('Material needs are calculated from the generated plan (take-off × remaining work − stock − open orders).')}</Empty>)}
+      {tab === 'weekly' && (plan && d && lk.data ? (plan.status === 'draft' ? <Banner tone="info">{L('Publish the look-ahead to open weekly commitments.')}</Banner>
         : <WeeklyPlan plan={plan} weeks={d.weeks} items={all} ppc={d.ppc} L={lk.data} onOpen={(it) => setPeek(it.id, true)} />)
         : !plan ? <Empty title={tr('Generate the look-ahead first', 'መጀመሪያ ያዘጋጁ')} /> : <Loading lines={6} />)}
       {tab === 'reliability' && <Reliability projectId={projectId} plan={plan} mode={mode} target={target} />}

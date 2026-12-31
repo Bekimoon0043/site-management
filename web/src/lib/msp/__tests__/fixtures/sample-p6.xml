@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- Primavera P6 XML export (trimmed) -->
+<APIBusinessObjects xmlns="http://xmlns.oracle.com/Primavera/P6/V19.12/API/BusinessObjects" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://xmlns.oracle.com/Primavera/P6/V19.12/API/BusinessObjects http://xmlns.oracle.com/Primavera/P6/V19.12/API/p6apibo.xsd">
+  <Calendar>
+    <ObjectId>597</ObjectId>
+    <Name>Site 6-day</Name>
+    <IsDefault>true</IsDefault>
+    <HoursPerDay>8</HoursPerDay>
+    <HoursPerWeek>48</HoursPerWeek>
+    <Type>Global</Type>
+    <StandardWorkWeek>
+      <StandardWorkHours><DayOfWeek>Sunday</DayOfWeek><WorkTime><Start xsi:nil="true"/><Finish xsi:nil="true"/></WorkTime></StandardWorkHours>
+      <StandardWorkHours><DayOfWeek>Monday</DayOfWeek><WorkTime><Start>08:00:00</Start><Finish>16:59:00</Finish></WorkTime></StandardWorkHours>
+      <StandardWorkHours><DayOfWeek>Tuesday</DayOfWeek><WorkTime><Start>08:00:00</Start><Finish>16:59:00</Finish></WorkTime></StandardWorkHours>
+      <StandardWorkHours><DayOfWeek>Wednesday</DayOfWeek><WorkTime><Start>08:00:00</Start><Finish>16:59:00</Finish></WorkTime></StandardWorkHours>
+      <StandardWorkHours><DayOfWeek>Thursday</DayOfWeek><WorkTime><Start>08:00:00</Start><Finish>16:59:00</Finish></WorkTime></StandardWorkHours>
+      <StandardWorkHours><DayOfWeek>Friday</DayOfWeek><WorkTime><Start>08:00:00</Start><Finish>16:59:00</Finish></WorkTime></StandardWorkHours>
+      <StandardWorkHours><DayOfWeek>Saturday</DayOfWeek><WorkTime><Start>08:00:00</Start><Finish>16:59:00</Finish></WorkTime></StandardWorkHours>
+    </StandardWorkWeek>
+    <HolidayOrExceptions>
+      <HolidayOrException><Date>2027-01-07T00:00:00</Date></HolidayOrException>
+      <HolidayOrException><Date>2027-01-10T00:00:00</Date><WorkTime><Start>08:00:00</Start><Finish>12:00:00</Finish></WorkTime></HolidayOrException>
+    </HolidayOrExceptions>
+  </Calendar>
+  <Calendar>
+    <ObjectId>598</ObjectId>
+    <Name>Crane 7-day</Name>
+    <IsDefault>false</IsDefault>
+    <HoursPerDay>10</HoursPerDay>
+    <HoursPerWeek>70</HoursPerWeek>
+  </Calendar>
+  <Resource>
+    <ObjectId>3001</ObjectId><Id>MASON</Id><Name>Mason gang</Name><ResourceType>Labor</ResourceType>
+  </Resource>
+  <Resource>
+    <ObjectId>3002</ObjectId><Id>CRANE</Id><Name>Tower crane</Name><ResourceType>Nonlabor</ResourceType>
+  </Resource>
+  <Resource>
+    <ObjectId>3003</ObjectId><Id>C25</Id><Name>Concrete C25</Name><ResourceType>Material</ResourceType>
+  </Resource>
+  <Project>
+    <ObjectId>4521</ObjectId>
+    <Id>BOLE-TWR</Id>
+    <Name>Bole Tower</Name>
+    <ActivityDefaultCalendarObjectId>597</ActivityDefaultCalendarObjectId>
+    <PlannedStartDate>2027-01-04T08:00:00</PlannedStartDate>
+    <ScheduledFinishDate>2027-02-20T17:00:00</ScheduledFinishDate>
+    <DataDate>2027-01-02T08:00:00</DataDate>
+    <WBS><ObjectId>101</ObjectId><ProjectObjectId>4521</ProjectObjectId><ParentObjectId>4521</ParentObjectId><Code>SUB</Code><Name>Substructure</Name></WBS>
+    <WBS><ObjectId>102</ObjectId><ProjectObjectId>4521</ProjectObjectId><ParentObjectId>4521</ParentObjectId><Code>SUP</Code><Name>Superstructure</Name></WBS>
+    <WBS><ObjectId>103</ObjectId><ProjectObjectId>4521</ProjectObjectId><ParentObjectId>102</ParentObjectId><Code>L1</Code><Name>Level 1</Name></WBS>
+    <WBS><ObjectId>104</ObjectId><ProjectObjectId>4521</ProjectObjectId><ParentObjectId>102</ParentObjectId><Code>EMPTY</Code><Name>Nothing here</Name></WBS>
+    <Activity>
+      <ObjectId>9000</ObjectId><Id>A1000</Id><Name>Site handover</Name><WBSObjectId>101</WBSObjectId>
+      <Type>Start Milestone</Type><Status>Completed</Status>
+      <StartDate>2027-01-04T08:00:00</StartDate><FinishDate>2027-01-04T08:00:00</FinishDate>
+      <ActualStartDate>2027-01-04T08:00:00</ActualStartDate>
+      <PlannedStartDate>2027-01-04T08:00:00</PlannedStartDate><PlannedFinishDate>2027-01-04T08:00:00</PlannedFinishDate>
+      <PlannedDuration>0</PlannedDuration><PhysicalPercentComplete>1</PhysicalPercentComplete>
+      <TotalFloat>0</TotalFloat><PrimaryConstraintType>&lt;None&gt;</PrimaryConstraintType>
+    </Activity>
+    <Activity>
+      <ObjectId>9001</ObjectId><Id>A1010</Id><Name>Excavation</Name><WBSObjectId>101</WBSObjectId>
+      <Type>Task Dependent</Type><Status>In Progress</Status>
+      <StartDate>2027-01-04T08:00:00</StartDate><FinishDate>2027-01-11T17:00:00</FinishDate>
+      <ActualStartDate>2027-01-04T08:00:00</ActualStartDate>
+      <PlannedStartDate>2027-01-04T08:00:00</PlannedStartDate><PlannedFinishDate>2027-01-09T17:00:00</PlannedFinishDate>
+      <PlannedDuration>48</PlannedDuration><RemainingDuration>32</RemainingDuration>
+      <PhysicalPercentComplete>0.4</PhysicalPercentComplete>
+      <TotalFloat>0</TotalFloat><FreeFloat>0</FreeFloat><DrivingPathFlag>true</DrivingPathFlag>
+      <PrimaryConstraintType>Start On or After</PrimaryConstraintType><PrimaryConstraintDate>2027-01-04T08:00:00</PrimaryConstraintDate>
+    </Activity>
+    <Activity>
+      <ObjectId>9002</ObjectId><Id>A1020</Id><Name>Foundation concrete</Name><WBSObjectId>101</WBSObjectId>
+      <Type>Resource Dependent</Type><Status>Not Started</Status>
+      <StartDate>2027-01-12T08:00:00</StartDate><FinishDate>2027-01-23T17:00:00</FinishDate>
+      <PlannedStartDate>2027-01-12T08:00:00</PlannedStartDate><PlannedFinishDate>2027-01-23T17:00:00</PlannedFinishDate>
+      <PlannedDuration>80</PlannedDuration><PhysicalPercentComplete>0</PhysicalPercentComplete>
+      <TotalFloat>16</TotalFloat><FreeFloat>8</FreeFloat>
+      <PrimaryConstraintType>Mandatory Finish</PrimaryConstraintType><PrimaryConstraintDate>2027-01-23T17:00:00</PrimaryConstraintDate>
+      <SecondaryConstraintType>Start On or Before</SecondaryConstraintType>
+    </Activity>
+    <Activity>
+      <ObjectId>9003</ObjectId><Id>A2000</Id><Name>Level 1 columns</Name><WBSObjectId>103</WBSObjectId><CalendarObjectId>598</CalendarObjectId>
+      <Type>Task Dependent</Type><Status>Not Started</Status>
+      <StartDate>2027-01-26T08:00:00</StartDate><FinishDate>2027-02-01T17:00:00</FinishDate>
+      <PlannedStartDate>2027-01-26T08:00:00</PlannedStartDate><PlannedFinishDate>2027-02-01T17:00:00</PlannedFinishDate>
+      <PlannedDuration>70</PlannedDuration><TotalFloat>0</TotalFloat>
+    </Activity>
+    <Activity>
+      <ObjectId>9004</ObjectId><Id>A2010</Id><Name>Level 1 slab</Name><WBSObjectId>103</WBSObjectId>
+      <Type>Task Dependent</Type><Status>Not Started</Status>
+      <StartDate>2027-02-02T08:00:00</StartDate><FinishDate>2027-02-12T17:00:00</FinishDate>
+      <PlannedDuration>72</PlannedDuration><TotalFloat>8</TotalFloat>
+      <PrimaryConstraintType>Expected Finish</PrimaryConstraintType>
+    </Activity>
+    <Activity>
+      <ObjectId>9005</ObjectId><Id>A9999</Id><Name>Site supervision</Name><WBSObjectId>102</WBSObjectId>
+      <Type>Level of Effort</Type><Status>Not Started</Status>
+      <StartDate>2027-01-26T08:00:00</StartDate><FinishDate>2027-02-12T17:00:00</FinishDate>
+      <PlannedDuration>120</PlannedDuration>
+    </Activity>
+    <Activity>
+      <ObjectId>9006</ObjectId><Id>A1010</Id><Name>Excavation (copy)</Name><WBSObjectId>101</WBSObjectId>
+      <Type>Task Dependent</Type><StartDate>2027-01-04T08:00:00</StartDate><FinishDate>2027-01-05T17:00:00</FinishDate>
+    </Activity>
+    <Relationship><ObjectId>7001</ObjectId><PredecessorActivityObjectId>9000</PredecessorActivityObjectId><SuccessorActivityObjectId>9001</SuccessorActivityObjectId><Type>Finish to Start</Type><Lag>0</Lag></Relationship>
+    <Relationship><ObjectId>7002</ObjectId><PredecessorActivityObjectId>9001</PredecessorActivityObjectId><SuccessorActivityObjectId>9002</SuccessorActivityObjectId><Type>Start to Start</Type><Lag>16</Lag></Relationship>
+    <Relationship><ObjectId>7003</ObjectId><PredecessorActivityObjectId>9002</PredecessorActivityObjectId><SuccessorActivityObjectId>9003</SuccessorActivityObjectId><Type>Finish to Finish</Type><Lag>-10</Lag></Relationship>
+    <Relationship><ObjectId>7004</ObjectId><PredecessorActivityObjectId>9003</PredecessorActivityObjectId><SuccessorActivityObjectId>9004</SuccessorActivityObjectId><Type>Start to Finish</Type><Lag>8</Lag></Relationship>
+    <Relationship><ObjectId>7005</ObjectId><PredecessorActivityObjectId>8888</PredecessorActivityObjectId><SuccessorActivityObjectId>9004</SuccessorActivityObjectId><Type>Finish to Start</Type><Lag>0</Lag></Relationship>
+    <ResourceAssignment><ObjectId>5001</ObjectId><ActivityObjectId>9002</ActivityObjectId><ResourceObjectId>3001</ResourceObjectId><PlannedUnits>320</PlannedUnits><PlannedCost>48000</PlannedCost></ResourceAssignment>
+    <ResourceAssignment><ObjectId>5002</ObjectId><ActivityObjectId>9003</ActivityObjectId><ResourceObjectId>3002</ResourceObjectId><PlannedUnits>70</PlannedUnits><PlannedCost>35000</PlannedCost></ResourceAssignment>
+    <ResourceAssignment><ObjectId>5003</ObjectId><ActivityObjectId>9002</ActivityObjectId><ResourceObjectId>3999</ResourceObjectId><PlannedUnits>1</PlannedUnits></ResourceAssignment>
+  </Project>
+  <Project>
+    <ObjectId>4600</ObjectId>
+    <Id>OTHER</Id>
+    <Name>Other project</Name>
+    <Activity><ObjectId>9900</ObjectId><Id>X1</Id><Name>Other project task</Name><Type>Task Dependent</Type><StartDate>2027-03-01T08:00:00</StartDate><FinishDate>2027-03-02T17:00:00</FinishDate></Activity>
+  </Project>
+</APIBusinessObjects>

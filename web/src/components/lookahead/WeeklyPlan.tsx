@@ -14,9 +14,11 @@ import { Tabs } from '../Tabs';
 import { toast } from '../toast';
 import { eatToday, isAm, planRpc, tr } from '../evm/data';
 import { ReadyBadge } from './chips';
+import { PpcHistoryCard, ReleaseGate } from './ReleaseGate';
 import { CommitModal } from './ItemDrawer';
 import { can, lbl, type LaCommit, type LaItem, type LaWeek } from './la';
 
+import { L as tx } from '../../lib/i18n';
 const RNC = Object.keys(RNC_LABELS) as RncCode[];
 type Row = LaCommit & { item: LaItem };
 
@@ -47,42 +49,42 @@ export function WeeklyPlan({ plan, weeks, items, ppc, L, onOpen }: { plan: Looka
   const report = async (r: Row, outcome: 'completed' | 'not_completed', rnc_code?: RncCode, rnc_note?: string) => {
     try {
       await planRpc('report_commitment', { commitment_id: r.id, outcome, rnc_code, rnc_note });
-      toast.success(`"${r.description}" marked ${outcome === 'completed' ? 'done' : 'not done'}`);
+      toast.success(`"${r.description}" marked ${outcome === 'completed' ? tx('done') : tx('not done')}`);
     } catch (e) { toast.error(e instanceof Error ? e.message : String(e)); }
   };
   const bulkCommit = async (sel: LaItem[], clear: () => void) => {
     const ready = sel.filter((s) => s.readiness === 'ready');
-    if (!ready.length) { toast.info('Only ready tasks can be committed in bulk; open a not-ready task to commit it with a reason.'); return; }
-    if (!(await confirm({ title: `Commit ${ready.length} ready task${ready.length === 1 ? '' : 's'} for week ${week!.week_no}?`, confirm: `Commit ${ready.length}` }))) return;
+    if (!ready.length) { toast.info(tx('Only ready tasks can be committed in bulk; open a not-ready task to commit it with a reason.')); return; }
+    if (!(await confirm({ title: `${tx('Commit')} ${ready.length} ${ready.length === 1 ? tx('ready task') : tx('ready tasks')} ${tx('for week')} ${week!.week_no}?`, confirm: `${tx('Commit')} ${ready.length}` }))) return;
     let ok = 0;
     for (const it of ready) {
       const cand = it.commitments.find((c) => c.week_id === week!.id && c.kind === 'candidate');
       try { await planRpc('commit_lookahead_item', { id: cand?.id ?? crypto.randomUUID(), item_id: it.id, week_id: week!.id! }); ok++; } catch (e) { toast.error(`${it.name}: ${e instanceof Error ? e.message : String(e)}`); }
     }
-    if (ok) { toast.success(`${ok} committed for week ${week!.week_no}`); clear(); }
+    if (ok) { toast.success(`${ok} ${tx('committed for week')} ${week!.week_no}`); clear(); }
   };
 
-  if (!real.length) return <Banner tone="info">Generate the look-ahead to plan weeks.</Banner>;
+  if (!real.length) return <Banner tone="info">{tx('Generate the look-ahead to plan weeks.')}</Banner>;
   return (
     <div className="stack">
       <div className="row">
-        <Tabs variant="segmented" label="Week" value={week?.id ?? ''} onChange={(v) => setWid(v)}
+        <Tabs variant="segmented" label={tx('Week')} value={week?.id ?? ''} onChange={(v) => setWid(v)}
           tabs={real.map((w) => ({ key: w.id!, label: `W${w.week_no}${w.in_buffer ? '*' : ''}` }))} />
         {week && <span className="muted small-text">{date(week.week_start)} – {date(week.week_end)} · {num(week.working_days, 1)} {tr('working days', 'የሥራ ቀናት')} · <Badge value={week.status === 'closed' ? 'closed' : week.status === 'committed' ? 'in_progress' : 'pending'} label={week.status === 'closed' ? tr('Closed', 'ተዘግቷል') : week.status === 'committed' ? tr('Under way', 'በሂደት') : tr('Planning', 'በዕቅድ')} /></span>}
         <span className="grow" />
         {pw && pw.committed > 0 && <span className={`strong la-ppc-v ${ppcTone(pw.ppc, pw.ppc_target ?? 80)}`}>PPC {pw.completed}/{pw.committed} · {pw.ppc == null ? '—' : `${Math.round(pw.ppc)} %`}</span>}
-        {canClose && <button className="primary" disabled={week!.week_end > today} title={week!.week_end > today ? `Can be closed from ${date(week!.week_end)}` : undefined} onClick={() => setClosing(true)}>{tr('Close week', 'ሳምንቱን ዝጋ')} {week!.week_no}</button>}
+        {canClose && <button className="primary" disabled={week!.week_end > today} title={week!.week_end > today ? `${tx('Can be closed from')} ${date(week!.week_end)}` : undefined} onClick={() => setClosing(true)}>{tr('Close week', 'ሳምንቱን ዝጋ')} {week!.week_no}</button>}
       </div>
       {pw && pw.committed > 0 && (
-        <p className="muted small-text mb-0">{isAm() ? `በዚህ ሳምንት ቃል ከገባናቸው ${pw.committed} ሥራዎች ${pw.completed} ጨርሰናል።` : `We finished ${pw.completed} of the ${pw.committed} tasks we promised this week.`}{pw.overrides ? ` ${pw.overrides} committed while not ready.` : ''}</p>
+        <p className="muted small-text mb-0">{isAm() ? `በዚህ ሳምንት ቃል ከገባናቸው ${pw.committed} ሥራዎች ${pw.completed} ጨርሰናል።` : `${tx('We finished')} ${pw.completed} ${tx('of the')} ${pw.committed} ${tx('tasks we promised this week.')}`}{pw.overrides ? ` ${pw.overrides} ${tx('committed while not ready.')}` : ''}</p>
       )}
 
       <Card flush title={tr('Commitments', 'ቃል የተገቡ')} sub={tr('What the team promised to finish this week', 'በዚህ ሳምንት ለመጨረስ የተገባ ቃል')}>
         <DataTable rows={rows} rowKey={(r) => r.id} maxHeight="none" exportName={`commitments-W${week?.week_no}`}
-          empty={{ title: tr('No commitments yet', 'ገና ቃል አልተገባም'), body: commitOpen ? 'Commit ready tasks below (site engineer before the week starts; coordinator up to day 1).' : 'Commitments are made before the week starts.' }}
+          empty={{ title: tr('No commitments yet', 'ገና ቃል አልተገባም'), body: commitOpen ? tx('Commit ready tasks below (site engineer before the week starts; coordinator up to day 1).') : tx('Commitments are made before the week starts.') }}
           columns={[
             { key: 'task', label: tr('Task', 'ሥራ'), render: (r) => <button className="link-btn" onClick={() => onOpen(r.item)}>{r.item.name}</button>, value: (r) => r.item.name },
-            { key: 'description', label: tr('Promise', 'ቃል'), render: (r) => <>{r.description !== r.item.name ? r.description : <span className="muted">whole step</span>}{r.target_pct != null ? ` → ${num(r.target_pct, 0)} %` : ''}</> },
+            { key: 'description', label: tr('Promise', 'ቃል'), render: (r) => <>{r.description !== r.item.name ? r.description : <span className="muted">{tx('whole step')}</span>}{r.target_pct != null ? ` → ${num(r.target_pct, 0)} %` : ''}</> },
             { key: 'kind', label: '', render: (r) => (r.kind === 'candidate' ? <Badge tone="warning" label={tr('Rolled forward — confirm', 'የተሸጋገረ')} icon={null} /> : null) },
             { key: 'committed_by', label: tr('By', 'በ'), render: (r) => L.person(r.committed_by) },
             { key: 'outcome', label: tr('Result', 'ውጤት'), render: (r) => (r.outcome === 'completed' ? <Badge value="completed" label={tr('Done', 'ተጠናቋል')} />
@@ -95,6 +97,8 @@ export function WeeklyPlan({ plan, weeks, items, ppc, L, onOpen }: { plan: Looka
                 </span> : <span className="muted xs-text">{tr('Reported by', 'የሚያሳውቀው')} {L.person(r.committed_by) || tr('the committer', 'ቃል የገባው')}</span>) : null) },
           ]} />
       </Card>
+
+      {week?.id && rows.some((r) => r.kind === 'commitment') && <ReleaseGate weekId={week.id} />}
 
       {week && week.status === 'open' && (
         <Card flush title={tr('Planned this week — not yet committed', 'በዚህ ሳምንት የታቀዱ')} sub={commitOpen ? tr('Select ready tasks to commit', 'ዝግጁ ሥራዎችን ይምረጡ') : tr('Commitments for this week are locked', 'ተቆልፏል')}>
@@ -111,6 +115,8 @@ export function WeeklyPlan({ plan, weeks, items, ppc, L, onOpen }: { plan: Looka
         </Card>
       )}
 
+      <PpcHistoryCard projectId={plan.project_id} />
+
       {commitItem && week && <CommitModal item={commitItem} week={week} candidateId={commitItem.commitments.find((c) => c.week_id === week.id && c.kind === 'candidate')?.id} onClose={() => setCommitItem(null)} />}
       {miss && <MissModal title={miss.description} onClose={() => setMiss(null)} onSave={(code, note) => report(miss, 'not_completed', code, note)} />}
       {closing && week?.id && <CloseWeekModal weekId={week.id} weekNo={week.week_no} onClose={() => setClosing(false)} />}
@@ -123,8 +129,8 @@ function MissModal({ title, onClose, onSave }: { title: string; onClose: () => v
   const [note, setNote] = useState('');
   return (
     <Modal title={tr('Why was it not finished?', 'ለምን አልተጠናቀቀም?')} subtitle={title} onClose={onClose} size="md" footer={<>
-      <button onClick={onClose}>Cancel</button>
-      <button className="primary" disabled={!code} onClick={() => void onSave(code as RncCode, note.trim() || undefined).then(onClose)}>Save</button>
+      <button onClick={onClose}>{tx('Cancel')}</button>
+      <button className="primary" disabled={!code} onClick={() => void onSave(code as RncCode, note.trim() || undefined).then(onClose)}>{tx('Save')}</button>
     </>}>
       <RncPicker value={code} onChange={setCode} />
       <Field label={tr('Note', 'ማስታወሻ')} wide><input value={note} onChange={(e) => setNote(e.target.value)} /></Field>
@@ -134,7 +140,7 @@ function MissModal({ title, onClose, onSave }: { title: string; onClose: () => v
 
 function RncPicker({ value, onChange }: { value: RncCode | ''; onChange: (c: RncCode) => void }) {
   return (
-    <div className="row" role="radiogroup" aria-label="Reason">
+    <div className="row" role="radiogroup" aria-label={tx('Reason')}>
       {RNC.map((c) => <button key={c} type="button" role="radio" aria-checked={value === c} className={`small${value === c ? ' primary' : ''}`} onClick={() => onChange(c)}>{lbl(RNC_LABELS[c])}</button>)}
     </div>
   );
@@ -158,18 +164,18 @@ export function CloseWeekModal({ weekId, weekNo, onClose, onDone }: { weekId: st
       commitment_id: c.id, outcome: x.outcome as 'completed' | 'not_completed', actual_pct: x.actual_pct ? Number(x.actual_pct) : undefined,
       rnc_code: x.outcome === 'not_completed' ? (x.rnc_code as RncCode) : undefined, rnc_note: x.outcome === 'not_completed' ? x.rnc_note || undefined : undefined,
       roll_forward: x.outcome === 'not_completed' ? x.roll : undefined }; }) });
-    const msg = `Week ${weekNo} closed · PPC ${r.ppc == null ? '—' : `${Math.round(Number(r.ppc))} %`}${Number(r.rolled) ? ` · ${r.rolled} rolled forward` : ''}`;
+    const msg = `${tx('Week')} ${weekNo} ${tx('closed · PPC')} ${r.ppc == null ? '—' : `${Math.round(Number(r.ppc))} %`}${Number(r.rolled) ? ` · ${r.rolled} ${tx('rolled forward')}` : ''}`;
     if (onDone) onDone(msg); else toast.success(msg);
     onClose();
   });
   return (
     <Modal title={`${tr('Close week', 'ሳምንቱን ዝጋ')} ${weekNo}`} size="lg" onClose={onClose} footer={<>
-      <span className="grow muted small-text">{rows.length ? `${done} of ${rows.length} done · PPC ${Math.round((100 * done) / rows.length)} %` : ''}</span>
-      <button onClick={onClose}>Cancel</button>
-      <button className="primary" disabled={busy || !rows.length || missing > 0} title={missing ? `${missing} commitment(s) need a result or reason` : undefined} onClick={() => void save()}>{busy && <span className="spinner" />}{tr('Close week', 'ሳምንቱን ዝጋ')}</button>
+      <span className="grow muted small-text">{rows.length ? `${done} of ${rows.length} ${tx('done · PPC')} ${Math.round((100 * done) / rows.length)} %` : ''}</span>
+      <button onClick={onClose}>{tx('Cancel')}</button>
+      <button className="primary" disabled={busy || !rows.length || missing > 0} title={missing ? `${missing} ${tx('commitment(s) need a result or reason')}` : undefined} onClick={() => void save()}>{busy && <span className="spinner" />}{tr('Close week', 'ሳምንቱን ዝጋ')}</button>
     </>}>
       <ErrorBanner error={error ?? q.error} onRetry={q.reload} />
-      {!q.data ? <Loading lines={4} /> : !rows.length ? <p className="muted">No commitments in this week.</p> : (
+      {!q.data ? <Loading lines={4} /> : !rows.length ? <p className="muted">{tx('No commitments in this week.')}</p> : (
         <div className="stack tight">
           {rows.map((c) => {
             const r = get(c);
@@ -177,7 +183,7 @@ export function CloseWeekModal({ weekId, weekNo, onClose, onDone }: { weekId: st
               <div key={c.id} className="card-lite">
                 <div className="row">
                   <strong className="grow">{c.lookahead_items?.name ?? c.description}{c.description !== c.lookahead_items?.name ? <span className="muted"> · {c.description}</span> : null}{c.target_pct != null ? <span className="muted"> → {num(c.target_pct, 0)} %</span> : null}</strong>
-                  <div className="segmented" role="radiogroup" aria-label="Result">
+                  <div className="segmented" role="radiogroup" aria-label={tx('Result')}>
                     <button type="button" role="radio" aria-checked={r.outcome === 'completed'} className={r.outcome === 'completed' ? 'active' : ''} onClick={() => set(c, { outcome: 'completed' })}>{tr('Done', 'ተጠናቋል')}</button>
                     <button type="button" role="radio" aria-checked={r.outcome === 'not_completed'} className={r.outcome === 'not_completed' ? 'active' : ''} onClick={() => set(c, { outcome: 'not_completed' })}>{tr('Not done', 'አልተጠናቀቀም')}</button>
                   </div>

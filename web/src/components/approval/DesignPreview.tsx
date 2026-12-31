@@ -1,3 +1,4 @@
+import { L } from '../../lib/i18n';
 // Approvals inbox: design items (app.design_approvals_for) — reviews to give, C/D returns to resubmit,
 // transmittals to acknowledge, design changes to decide. Reviews open the document (read it before deciding).
 import { useEffect, useState } from 'react';
@@ -30,8 +31,8 @@ export function DesignPreview({ row, onDone, onActions }: { row: PlanQueueRow; o
       <div className="inbox-preview-body stack">
         <p>{row.title}</p>
         <div className="row" style={{ flexWrap: 'wrap' }}>
-          {row.actions.includes('acknowledge') && <button className="primary" onClick={run(ack)}>Acknowledge receipt</button>}
-          {isChange && <><button className="primary" onClick={run(approve)}>Approve</button><button className="danger" onClick={() => setRejecting(true)}>Reject</button></>}
+          {row.actions.includes('acknowledge') && <button className="primary" onClick={run(ack)}>{L('Acknowledge receipt')}</button>}
+          {isChange && <><button className="primary" onClick={run(approve)}>{L('Approve')}</button><button className="danger" onClick={() => setRejecting(true)}>{L('Reject')}</button></>}
           <Link className="button" to={designLink(row.entity_type, row.entity_id)}>
             {row.actions.includes('review') ? 'Open the document to review' : row.actions.includes('resubmit') ? 'Open to resubmit' : 'Open in Design'} <ExternalLink size={14} aria-hidden />
           </Link>

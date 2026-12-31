@@ -6,17 +6,26 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../lib/auth';
 import { useAsync } from '../../lib/hooks';
 import { check, supabase } from '../../lib/supabase';
-import type { AppNotification } from '../../lib/contract';
+import { isExternalRole, type AppNotification } from '../../lib/contract';
 import { ago } from '../../lib/format';
 import { designLink } from '../design/data';
 import { Popover } from '../Popover';
 import { Tabs } from '../Tabs';
 
 const ACTIONABLE = new Set(['material_request', 'adjustment', 'stock_count', 'progress_update', 'miv', 'delivery_notice', 'holiday_decision',
-  'hse_incident', 'work_permit', 'rfi', 'submittal', 'meeting_action', 'risk', 'eot_claim', 'supplier_invoice', 'petty_cash', 'retention_release',
-  'setup_request:schedule', 'setup_request:boq', 'design_review', 'design_transmittal', 'design_change']);
+  'hse_incident', 'work_permit', 'stop_work', 'hse_action', 'safety_observation', 'rfi', 'submittal', 'meeting_action', 'risk', 'eot_claim', 'contract_notice', 'supplier_invoice', 'petty_cash', 'retention_release',
+  'setup_request:schedule', 'setup_request:boq', 'design_review', 'design_transmittal', 'design_change',
+  'quality_ncr', 'quality_acceptance', 'quality_measurement']);
 
 /** Where a notification about an entity should take the user. */
+/** Consultants and supervisors read quality records on /quality-review, not the internal /quality pages. */
+function externalQualityTarget(n: Pick<AppNotification, 'entity_type' | 'entity_id'>, external: boolean): string | null {
+  if (!external) return null;
+  if (n.entity_type === 'quality_ncr') return n.entity_id ? `/quality-review/ncr/${n.entity_id}` : '/quality-review';
+  if (n.entity_type === 'quality_measurement' || n.entity_type === 'quality_acceptance') return '/quality-review';
+  return null;
+}
+
 export function notificationTarget(n: Pick<AppNotification, 'entity_type' | 'entity_id'>): string | null {
   switch (n.entity_type) {
     case 'material_request': return n.entity_id ? `/requests/${n.entity_id}` : '/requests';
@@ -27,14 +36,36 @@ export function notificationTarget(n: Pick<AppNotification, 'entity_type' | 'ent
     case 'grn': return n.entity_id ? `/store?open=${n.entity_id}#grn` : '/store#grn';
     case 'delivery_notice': return n.entity_id ? `/deliveries?open=${n.entity_id}` : '/deliveries';
     case 'conversation': return n.entity_id ? `/messages?c=${n.entity_id}` : '/messages';
+    case 'estimate': return n.entity_id ? `/estimating/${n.entity_id}` : '/estimating';
+    case 'budget_version': return '/cost-control#versions';
     case 'design_document': case 'design_review': case 'design_transmittal': case 'design_change': case 'design_folder':
       return designLink(n.entity_type, n.entity_id);
     case 'approval_delegation': return '/preferences';
     case 'holiday_decision': return `/calendar${n.entity_id ? `?decision=${n.entity_id}` : ''}`;
     case 'hse_incident': return '/safety#incidents';
     case 'work_permit': return '/safety#permits';
-    case 'plant_item': case 'plant_log': return '/plant#log';
+    case 'stop_work': return '/safety#stops';
+    case 'hse_action': return '/safety#actions';
+    case 'safety_observation': case 'safety_walk': return '/safety#observations';
+    case 'plant_item': return '/plant#maintenance';
+    case 'plant_log': return '/plant#log';
+    case 'gate_arrival': return '/gate#today';
+    case 'site_visitor': return '/gate#visitors';
+    case 'commissioning_system': return '/handover#systems';
+    case 'handover_pack': return '/handover#packs';
+    case 'warranty_claim': return '/handover#claims';
+    case 'plant_hire_invoice': return '/plant#hire';
+    case 'payment_batch': return '/finance/payments#batches';
+    case 'payee_bank_change': return '/approvals';
+    case 'fin_advance': return '/finance/advances';
+    case 'finance_period': return '/finance/close';
+    case 'bank_reconciliation': return '/finance/payments#bank';
     case 'tool_item': return '/store#tools';
+    case 'custody_move': return '/custody#todo';
+    case 'custody_case': return '/custody#cases';
+    case 'project_stage': return '/project-stage';
+    case 'quality_ncr': return n.entity_id ? `/quality/ncr/${n.entity_id}` : '/quality#ncrs';
+    case 'quality_measurement': case 'quality_acceptance': return '/quality#accepted';
     case 'supplier_invoice': return '/payments/invoices';
     case 'petty_cash': return '/payments/petty-cash';
     case 'rfi': return '/office#rfis';
@@ -42,6 +73,7 @@ export function notificationTarget(n: Pick<AppNotification, 'entity_type' | 'ent
     case 'meeting_action': return '/office#meetings';
     case 'risk': return '/office#risks';
     case 'eot_claim': return '/office#claims';
+    case 'contract_notice': return '/notices';
     case 'retention_release': return '/office/receivables#retention';
     case 'setup_request:schedule': return '/schedule/import';
     case 'setup_request:boq': return '/boq/import';
@@ -114,7 +146,7 @@ export function Notifications() {
             {shown.map(({ n, more, unreadIds }) => (
               <button key={n.id} className={`notif-item${unreadIds.length ? '' : ' read'}`} onClick={() => {
                 if (unreadIds.length) void markRead(unreadIds);
-                const to = notificationTarget(n);
+                const to = externalQualityTarget(n, isExternalRole(auth.profile?.role)) ?? notificationTarget(n);
                 close();
                 if (to) nav(to);
               }}>

@@ -9,6 +9,7 @@ import { useUrlFilters } from '../lib/url';
 import { CrudTable } from '../components/CrudTable';
 import { ImportWizard, type ImportRow } from '../components/ImportWizard';
 import { DataTable, Empty, ErrorBanner, FilterBar, FilterSelect, Page, SearchInput, Tabs, toast, useBusy, useHashTab } from '../components/ui';
+import { L } from '../lib/i18n';
 
 const TABS = ['specs', 'materials', 'conversions', 'prices', 'suppliers', 'import'] as const;
 type Tab = (typeof TABS)[number];
@@ -33,26 +34,26 @@ export function Materials() {
   const term = f.q.toLowerCase();
 
   const tabs: { key: Tab; label: string; count?: number }[] = [
-    { key: 'specs', label: 'Grades / specifications', count: specs.data?.length },
-    { key: 'materials', label: 'Materials', count: mats.data?.length },
-    { key: 'conversions', label: 'Unit conversions' },
-    ...(auth.canSeePrices ? [{ key: 'prices' as Tab, label: 'Prices' }] : []),
-    { key: 'suppliers', label: 'Suppliers' },
-    { key: 'import', label: 'Import from Excel' },
+    { key: 'specs', label: L('Grades / specifications'), count: specs.data?.length },
+    { key: 'materials', label: L('Materials'), count: mats.data?.length },
+    { key: 'conversions', label: L('Unit conversions') },
+    ...(auth.canSeePrices ? [{ key: 'prices' as Tab, label: L('Prices') }] : []),
+    { key: 'suppliers', label: L('Suppliers') },
+    { key: 'import', label: L('Import from Excel') },
   ];
 
   return (
-    <Page title="Materials" subtitle="Company-wide material master, grades, units, prices and suppliers">
+    <Page title={L('Materials')} subtitle={L('Company-wide material master, grades, units, prices and suppliers')}>
       <Tabs value={tab} onChange={setTab} tabs={tabs} />
       <ErrorBanner error={mats.error ?? specs.error} />
       {tab === 'specs' && (
         <div className="stack">
           <FilterBar active={active} onClear={clear}>
-            <SearchInput value={f.q} onChange={(v) => setF('q', v)} placeholder="Grade, material" />
-            <FilterSelect label="Category" value={f.category} onChange={(v) => setF('category', v)} options={categories.map((c) => ({ value: c, label: c }))} />
-            <FilterSelect label="Material" value={f.material} onChange={(v) => setF('material', v)} options={matOptions} />
+            <SearchInput value={f.q} onChange={(v) => setF('q', v)} placeholder={L('Grade, material')} />
+            <FilterSelect label={L('Category')} value={f.category} onChange={(v) => setF('category', v)} options={categories.map((c) => ({ value: c, label: c }))} />
+            <FilterSelect label={L('Material')} value={f.material} onChange={(v) => setF('material', v)} options={matOptions} />
           </FilterBar>
-          <CrudTable table="material_specs" title="Specification" canEdit={canEdit} onSaved={saved} exportName="material-specs" viewKey="specs"
+          <CrudTable table="material_specs" title={L('Specification')} canEdit={canEdit} onSaved={saved} exportName="material-specs" viewKey="specs"
             filtered={active > 0} onClearFilters={clear}
             defaults={{ grade: '', wastage_pct: 0, min_level: 0, reorder_level: 0, lead_time_days: 0, is_active: true, track_batches: false }}
             filterRows={(rows) => rows.filter((r) => {
@@ -64,52 +65,52 @@ export function Materials() {
               return `${ma?.category}|${ma?.name}|${a.grade}`.localeCompare(`${mb?.category}|${mb?.name}|${b.grade}`);
             })}
             fields={[
-              { key: 'material_id', label: 'Material', type: 'select', required: true, options: (mats.data ?? []).map((m) => ({ value: m.id, label: `${m.category} — ${m.name}` })),
+              { key: 'material_id', label: L('Material'), type: 'select', required: true, options: (mats.data ?? []).map((m) => ({ value: m.id, label: `${m.category} — ${m.name}` })),
                 render: (r) => { const m = matById.get(String(r.material_id)); return m ? <><span className="muted">{m.category} · </span><span className="strong">{m.name}</span></> : '?'; } },
-              { key: 'grade', label: 'Grade / spec', hint: 'e.g. C-25/30, S-400 Ø16, OPC 42.5' },
-              { key: 'uom', label: 'Unit', required: true },
-              { key: 'wastage_pct', label: 'Wastage %', type: 'number' },
-              { key: 'min_level', label: 'Min level', type: 'number', hidden: true },
-              { key: 'reorder_level', label: 'Reorder level', type: 'number' },
-              { key: 'lead_time_days', label: 'Lead time (days)', type: 'number' },
-              { key: 'shelf_life_days', label: 'Shelf life (days)', type: 'number', hidden: true, hint: 'Empty = does not expire. Cement ≈ 90 days; the store flags older stock (Store › Shelf life).' },
-              { key: 'track_batches', label: 'Batch tracking', type: 'bool', hidden: true },
-              { key: 'is_active', label: 'Active', type: 'bool' },
-              { key: 'description', label: 'Description', type: 'textarea', inTable: false },
+              { key: 'grade', label: L('Grade / spec'), hint: L('e.g. C-25/30, S-400 Ø16, OPC 42.5') },
+              { key: 'uom', label: L('Unit'), required: true },
+              { key: 'wastage_pct', label: L('Wastage %'), type: 'number' },
+              { key: 'min_level', label: L('Min level'), type: 'number', hidden: true },
+              { key: 'reorder_level', label: L('Reorder level'), type: 'number' },
+              { key: 'lead_time_days', label: L('Lead time (days)'), type: 'number' },
+              { key: 'shelf_life_days', label: L('Shelf life (days)'), type: 'number', hidden: true, hint: L('Empty = does not expire. Cement ≈ 90 days; the store flags older stock (Store › Shelf life).') },
+              { key: 'track_batches', label: L('Batch tracking'), type: 'bool', hidden: true },
+              { key: 'is_active', label: L('Active'), type: 'bool' },
+              { key: 'description', label: L('Description'), type: 'textarea', inTable: false },
             ]} />
         </div>
       )}
       {tab === 'materials' && (
-        <CrudTable table="materials" title="Material" canEdit={canEdit} onSaved={saved} orderBy="category" exportName="materials"
+        <CrudTable table="materials" title={L('Material')} canEdit={canEdit} onSaved={saved} orderBy="category" exportName="materials"
           fields={[
-            { key: 'category', label: 'Category', required: true, hint: 'e.g. Concrete, Reinforcement, Cement, Blocks' },
-            { key: 'name', label: 'Name', required: true },
-            { key: 'standard_ref', label: 'Standard reference' },
+            { key: 'category', label: L('Category'), required: true, hint: L('e.g. Concrete, Reinforcement, Cement, Blocks') },
+            { key: 'name', label: L('Name'), required: true },
+            { key: 'standard_ref', label: L('Standard reference') },
           ]} />
       )}
       {tab === 'conversions' && (
-        <CrudTable table="spec_conversions" title="Conversion" canEdit={canEdit} exportName="unit-conversions"
+        <CrudTable table="spec_conversions" title={L('Conversion')} canEdit={canEdit} exportName="unit-conversions"
           fields={[
-            { key: 'material_spec_id', label: 'Material / grade', type: 'select', required: true, options: specOptions },
-            { key: 'alt_uom', label: 'Alternative unit', required: true, hint: 'e.g. bag (50kg), bar 12m, truck (7m3)' },
-            { key: 'factor', label: 'Factor (base units per alt unit)', type: 'number', required: true },
+            { key: 'material_spec_id', label: L('Material / grade'), type: 'select', required: true, options: specOptions },
+            { key: 'alt_uom', label: L('Alternative unit'), required: true, hint: L('e.g. bag (50kg), bar 12m, truck (7m3)') },
+            { key: 'factor', label: L('Factor (base units per alt unit)'), type: 'number', required: true },
           ]} />
       )}
       {tab === 'prices' && auth.canSeePrices && <Prices specs={specs.data} canEdit={canEditPrices} />}
       {tab === 'suppliers' && (
-        <CrudTable table="suppliers" title="Supplier" canEdit={canEditSuppliers} orderBy="name" onSaved={invalidateLookups} exportName="suppliers"
+        <CrudTable table="suppliers" title={L('Supplier')} canEdit={canEditSuppliers} orderBy="name" onSaved={invalidateLookups} exportName="suppliers"
           defaults={{ categories: [], vat_registered: true }}
           fields={[
-            { key: 'name', label: 'Name', required: true },
-            { key: 'contact_person', label: 'Contact person' },
-            { key: 'phone', label: 'Phone' },
-            { key: 'email', label: 'Email' },
-            { key: 'tin', label: 'TIN' },
-            { key: 'vat_registered', label: 'VAT registered', type: 'bool', inTable: false },
-            { key: 'payment_terms', label: 'Default payment terms', inTable: false },
-            { key: 'address', label: 'Address', inTable: false },
-            { key: 'categories', label: 'Categories supplied', type: 'tags' },
-            { key: 'rating', label: 'Rating (0–5)', type: 'number',
+            { key: 'name', label: L('Name'), required: true },
+            { key: 'contact_person', label: L('Contact person') },
+            { key: 'phone', label: L('Phone') },
+            { key: 'email', label: L('Email') },
+            { key: 'tin', label: L('TIN') },
+            { key: 'vat_registered', label: L('VAT registered'), type: 'bool', inTable: false },
+            { key: 'payment_terms', label: L('Default payment terms'), inTable: false },
+            { key: 'address', label: L('Address'), inTable: false },
+            { key: 'categories', label: L('Categories supplied'), type: 'tags' },
+            { key: 'rating', label: L('Rating (0–5)'), type: 'number',
               render: (r) => (r.rating === null || r.rating === undefined ? <span className="muted-dash">—</span> : <span className="row nowrap" style={{ justifyContent: 'flex-end', gap: 4 }}>{num(r.rating, 1)}<Star size={13} fill="var(--accent)" stroke="var(--accent)" aria-hidden /></span>) },
           ]} />
       )}
@@ -130,12 +131,12 @@ function Prices({ specs, canEdit }: { specs: SpecRow[] | undefined; canEdit: boo
   return (
     <div className="stack">
       <ErrorBanner error={error ?? prices.error} />
-      <FilterBar active={active} onClear={clear}><SearchInput value={f.pq} onChange={(v) => setF('pq', v)} placeholder="Material, category" /></FilterBar>
+      <FilterBar active={active} onClear={clear}><SearchInput value={f.pq} onChange={(v) => setF('pq', v)} placeholder={L('Material, category')} /></FilterBar>
       <DataTable rows={rows} loading={!specs || !prices.data} exportName="material-prices" filtered={active > 0} onClearFilters={clear} stickyFirst columns={[
-        { key: 'label', label: 'Material / grade', id: true },
-        { key: 'category', label: 'Category' },
-        { key: 'uom', label: 'Unit' },
-        { key: 'price', label: 'Unit price (ETB)', align: 'right',
+        { key: 'label', label: L('Material / grade'), id: true },
+        { key: 'category', label: L('Category') },
+        { key: 'uom', label: L('Unit') },
+        { key: 'price', label: L('Unit price (ETB)'), align: 'right',
           value: (s) => prices.data?.get(s.id)?.unit_price ?? '',
           render: (s) => {
             const p = prices.data?.get(s.id);
@@ -153,7 +154,7 @@ function Prices({ specs, canEdit }: { specs: SpecRow[] | undefined; canEdit: boo
               }} />
             );
           } },
-        { key: 'updated', label: 'Updated', value: (s) => prices.data?.get(s.id)?.updated_at ?? '', render: (s) => shortDate(prices.data?.get(s.id)?.updated_at) || <span className="muted-dash">—</span> },
+        { key: 'updated', label: L('Updated'), value: (s) => prices.data?.get(s.id)?.updated_at ?? '', render: (s) => shortDate(prices.data?.get(s.id)?.updated_at) || <span className="muted-dash">—</span> },
       ]} />
     </div>
   );
@@ -162,7 +163,7 @@ function Prices({ specs, canEdit }: { specs: SpecRow[] | undefined; canEdit: boo
 interface SpecImport { category: string; material: string; grade: string; uom: string; wastage_pct: number; min_level: number; reorder_level: number; lead_time_days: number; price: number | null }
 
 function MaterialImport({ canEdit, canEditPrices, onDone }: { canEdit: boolean; canEditPrices: boolean; onDone: () => void }) {
-  if (!canEdit) return <Empty title="No access">Only office engineers and management can import materials.</Empty>;
+  if (!canEdit) return <Empty title={L('No access')}>{L('Only office engineers and management can import materials.')}</Empty>;
   const headers = ['Category', 'Material', 'Grade', 'Unit', 'Wastage %', 'Min level', 'Reorder level', 'Lead time days', ...(canEditPrices ? ['Unit price'] : [])];
   const validate = async (rows: Record<string, unknown>[]): Promise<ImportRow<SpecImport>[]> => {
     const seen = new Set<string>();
@@ -206,9 +207,9 @@ function MaterialImport({ canEdit, canEditPrices, onDone }: { canEdit: boolean; 
     return `Imported ${specs.length} specifications across ${mats.length} materials${canEditPrices ? ` (${priced} priced)` : ''}.`;
   };
   return (
-    <ImportWizard title="Import material master" templateFile="materials-template.xlsx" headers={headers} required={['Category', 'Material', 'Unit']}
+    <ImportWizard title={L('Import material master')} templateFile="materials-template.xlsx" headers={headers} required={['Category', 'Material', 'Unit']}
       aliases={{ Material: ['Name'], Grade: ['Specification'], Unit: ['UoM'], 'Wastage %': ['Wastage'], 'Lead time days': ['Lead time'], 'Unit price': ['Price'] }}
       example={['Reinforcement', 'Rebar', 'S-400 Ø16', 'kg', 3, 500, 1000, 7, ...(canEditPrices ? [95] : [])]}
-      validate={validate} commit={commit} note="Each row is one selectable grade/specification. Existing material + grade combinations are updated." />
+      validate={validate} commit={commit} note={L('Each row is one selectable grade/specification. Existing material + grade combinations are updated.')} />
   );
 }

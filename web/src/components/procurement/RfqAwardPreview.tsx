@@ -9,6 +9,7 @@ import { canProcure } from '../../lib/contract-procurement';
 import type { PlanQueueRow } from '../../lib/approvals';
 import { ErrorBanner, Loading } from '../ui';
 import { Comparison } from './Comparison';
+import { L as tx } from '../../lib/i18n';
 
 export function RfqAwardPreview({ row, L, onActions }: { row: PlanQueueRow; L: Lookups; onDone: (msg: string) => void; onActions: (a: object) => void }) {
   const auth = useAuth();
@@ -19,7 +20,7 @@ export function RfqAwardPreview({ row, L, onActions }: { row: PlanQueueRow; L: L
     <>
       <div className="inbox-preview-head">
         <h2>{row.title}</h2>
-        <div className="meta">{row.number} · sent by {L.person(row.requested_by)} · {dateTime(row.requested_at)} · <Link to={`/procurement/rfq/${row.entity_id}`}>Open RFQ</Link></div>
+        <div className="meta">{row.number} {tx('· sent by')} {L.person(row.requested_by)} · {dateTime(row.requested_at)} · <Link to={`/procurement/rfq/${row.entity_id}`}>{tx('Open RFQ')}</Link></div>
       </div>
       <div className="inbox-preview-body">
         <Comparison d={q.data} L={L} canAward={canProcure(auth.profile?.role, 'rfq.award') && auth.canSeePrices} />

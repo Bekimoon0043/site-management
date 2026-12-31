@@ -26,6 +26,7 @@ import {
 } from '../../components/schedule/data';
 import '../../components/schedule/schedule.css';
 
+import { L as tx } from '../../lib/i18n';
 const TABS = ['gantt', 'table', 'edit', 'resources', 'usage', 'boq', 'baselines'] as const;
 type TabKey = (typeof TABS)[number];
 const SHOW_KEY = 'sc.gantt.show';
@@ -133,15 +134,16 @@ export function Schedule() {
       'Days late': model.late[r.i] || null, 'Measured by': t.ev_method };
   }), 'Schedule');
 
-  if (sq.error) return <Page title="Schedule"><ErrorBanner error={sq.error} onRetry={sq.reload} /></Page>;
-  if (!sq.data) return <Page title="Schedule"><Loading lines={8} /></Page>;
+  if (sq.error) return <Page title={tx('Schedule')}><ErrorBanner error={sq.error} onRetry={sq.reload} /></Page>;
+  if (!sq.data) return <Page title={tx('Schedule')}><Loading lines={8} /></Page>;
   if (!schedule) {
     return (
-      <Page title="Schedule">
-        <Empty icon={<CalendarClock size={32} className="empty-icon" aria-hidden />} title="No schedule yet"
-          action={canEdit ? <button className="primary" onClick={() => nav('/schedule/import')}><Upload size={14} />Import schedule</button> : undefined}>
-          <p className="mb-0">Import your MS Project schedule — in MS Project use <b>File → Save As → XML Format (*.xml)</b> and upload the .xml.</p>
-          <p className="muted">No MS Project? Fill in the Excel template on the import page.{canEdit ? '' : ' Ask your office engineer to import it.'}</p>
+      <Page title={tx('Schedule')}>
+        <Empty icon={<CalendarClock size={32} className="empty-icon" aria-hidden />} title={tx('No schedule yet')}
+          action={canEdit ? <button className="primary" onClick={() => nav('/schedule/import')}><Upload size={14} />{tx('Import schedule')}</button> : undefined}>
+          <p className="mb-0">{tx('Import your MS Project schedule — in MS Project use')}{' '}<b>{tx('File → Save As → XML Format (*.xml)')}</b> {tx('and upload the .xml.')}</p>
+          <p className="mb-0">{tx('Primavera P6: export the project as XER or as XML and upload that file.')}</p>
+          <p className="muted">{tx('No MS Project? Fill in the Excel template on the import page.')}{canEdit ? '' : tx(' Ask your office engineer to import it.')}</p>
         </Empty>
       </Page>
     );
@@ -149,19 +151,19 @@ export function Schedule() {
 
   const subtitle = <>
     {schedule.code} · {schedule.name}{version ? <> · v{version.version_no}{version.file_name ? ` (${version.file_name})` : ''} imported {dateTime(version.imported_at)}{version.imported_by ? ` by ${lk.data?.person(version.imported_by) ?? '…'}` : ''}</> : ''}
-    {' · '}Status date {date(statusDate)}{schedule.fc_finish ? <> · Forecast finish <b>{date(schedule.fc_finish)}</b></> : ''}{schedule.planned_finish ? <> · Planned finish {date(schedule.planned_finish)}</> : ''}
+    {' · '}{tx('Status date')}{' '}{date(statusDate)}{schedule.fc_finish ? <> {tx('· Forecast finish')}{' '}<b>{date(schedule.fc_finish)}</b></> : ''}{schedule.planned_finish ? <> {tx('· Planned finish')}{' '}{date(schedule.planned_finish)}</> : ''}
   </>;
   const menu = (
-    <Popover align="right" trigger={(p) => <button {...p} aria-label="More actions"><MoreHorizontal size={16} /></button>}>
+    <Popover align="right" trigger={(p) => <button {...p} aria-label={tx('More actions')}><MoreHorizontal size={16} /></button>}>
       {(close) => <Menu items={[
-        canEdit ? { label: 'Import a new revision', icon: <Upload size={14} />, onClick: () => { close(); nav('/schedule/import'); } } : null,
-        canEdit ? { label: 'Import BoQ', icon: <Upload size={14} />, onClick: () => { close(); nav('/boq/import'); } } : null,
-        canEdit ? { label: 'Progress periods (EVM)', icon: <CalendarClock size={14} />, onClick: () => { close(); nav('/evm/periods'); } } : null,
-        canEdit ? { label: 'Auto-link BoQ / elements from a custom field…', icon: <Link2 size={14} />, onClick: () => { close(); setDialog('autolink'); } } : null,
-        canEdit ? { label: 'Progress to verify', icon: <Clock size={14} />, onClick: () => { close(); nav('/approvals?type=task_progress'); } } : null,
-        { label: 'Baselines', icon: <CalendarClock size={14} />, onClick: () => { close(); setTab('baselines'); } },
-        { label: 'Export visible rows to Excel', icon: <Download size={14} />, onClick: () => { close(); exportRows(); } },
-        { label: 'Export to MS Project (XML)', icon: <FileDown size={14} />, onClick: () => { close(); void exportScheduleXml(schedule, auth.canSeePrices).then((f) => toast.success(`Downloaded ${f} — open it in MS Project (File › Open, XML)`), (e: Error) => toast.error(e.message)); } },
+        canEdit ? { label: tx('Import a new revision'), icon: <Upload size={14} />, onClick: () => { close(); nav('/schedule/import'); } } : null,
+        canEdit ? { label: tx('Import BoQ'), icon: <Upload size={14} />, onClick: () => { close(); nav('/boq/import'); } } : null,
+        canEdit ? { label: tx('Progress periods (EVM)'), icon: <CalendarClock size={14} />, onClick: () => { close(); nav('/evm/periods'); } } : null,
+        canEdit ? { label: tx('Auto-link BoQ / elements from a custom field…'), icon: <Link2 size={14} />, onClick: () => { close(); setDialog('autolink'); } } : null,
+        canEdit ? { label: tx('Progress to verify'), icon: <Clock size={14} />, onClick: () => { close(); nav('/approvals?type=task_progress'); } } : null,
+        { label: tx('Baselines'), icon: <CalendarClock size={14} />, onClick: () => { close(); setTab('baselines'); } },
+        { label: tx('Export visible rows to Excel'), icon: <Download size={14} />, onClick: () => { close(); exportRows(); } },
+        { label: tx('Export to MS Project (XML)'), icon: <FileDown size={14} />, onClick: () => { close(); void exportScheduleXml(schedule, auth.canSeePrices).then((f) => toast.success(`${tx('Downloaded')} ${f} — ${tx('open it in MS Project (File › Open, XML)')}`), (e: Error) => toast.error(e.message)); } },
       ]} />}
     </Popover>
   );
@@ -169,57 +171,57 @@ export function Schedule() {
   const L = lk.data;
 
   return (
-    <Page title="Schedule" subtitle={subtitle}
+    <Page title={tx('Schedule')} subtitle={subtitle}
       titleExtra={schedule.status !== 'active' ? <Badge value={schedule.status} /> : undefined}
-      actions={<>{canEdit && <button className="primary" onClick={() => setDialog('forecast')}><Play size={14} />Run forecast</button>}{menu}</>}>
+      actions={<>{canEdit && <button className="primary" onClick={() => setDialog('forecast')}><Play size={14} />{tx('Run forecast')}</button>}{menu}</>}>
       {sq.data.schedules.length > 1 && (
-        <div className="mb-2"><FilterSelect label="Schedule" value={schedule.id} allLabel="Master" onChange={(v) => setF('sid', v)}
+        <div className="mb-2"><FilterSelect label={tx('Schedule')} value={schedule.id} allLabel="Master" onChange={(v) => setF('sid', v)}
           options={sq.data.schedules.map((s) => ({ value: s.id, label: `${s.code} · ${s.name}` }))} /></div>
       )}
-      <Tabs label="Schedule view" value={tab} onChange={(k: TabKey) => setTab(k)} tabs={[
-        { key: 'gantt', label: 'Gantt' }, { key: 'table', label: 'Table' }, ...(canEdit ? [{ key: 'edit' as const, label: 'Edit plan' }] : []),
-        { key: 'resources', label: 'Resources' }, { key: 'usage', label: 'Resource usage' }, { key: 'boq', label: 'BoQ progress' }, { key: 'baselines', label: 'Baselines' },
+      <Tabs label={tx('Schedule view')} value={tab} onChange={(k: TabKey) => setTab(k)} tabs={[
+        { key: 'gantt', label: tx('Gantt') }, { key: 'table', label: tx('Table') }, ...(canEdit ? [{ key: 'edit' as const, label: tx('Edit plan') }] : []),
+        { key: 'resources', label: tx('Resources') }, { key: 'usage', label: tx('Resource usage') }, { key: 'boq', label: tx('BoQ progress') }, { key: 'baselines', label: tx('Baselines') },
       ]} />
       <ErrorBanner error={tq.error ?? flagsQ.error ?? lk.error} onRetry={() => { tq.reload(); flagsQ.reload(); }} />
       {(tab === 'gantt' || tab === 'table' || tab === 'edit') && (
         <>
           <FilterBar active={active - (f.sid ? 1 : 0)} onClear={clear}>
-            <SearchInput value={f.q} onChange={(v) => setF('q', v)} placeholder="Search tasks, Task ID, WBS or UID" />
-            <FilterToggle label="My tasks" checked={!!f.mine} onChange={(v) => setF('mine', v ? '1' : '')} />
-            <FilterToggle label="This month" checked={!!f.month} onChange={(v) => setF('month', v ? '1' : '')} />
-            <FilterToggle label={`Critical ${model.critN}`} checked={!!f.crit} onChange={(v) => setF('crit', v ? '1' : '')} />
-            <FilterToggle label={`Late ${model.lateN}`} checked={!!f.late} onChange={(v) => setF('late', v ? '1' : '')} />
-            <FilterToggle label="Not linked" checked={!!f.unlinked} onChange={(v) => setF('unlinked', v ? '1' : '')} />
-            {blocks.length > 0 && <FilterSelect label="Block" value={f.block} onChange={(v) => setF('block', v)} options={blocks.map((b) => ({ value: b.id, label: b.code }))} />}
-            <Popover trigger={(p) => <button {...p} className="small"><ListTree size={14} />Levels<ChevronDown size={12} /></button>}>
+            <SearchInput value={f.q} onChange={(v) => setF('q', v)} placeholder={tx('Search tasks, Task ID, WBS or UID')} />
+            <FilterToggle label={tx('My tasks')} checked={!!f.mine} onChange={(v) => setF('mine', v ? '1' : '')} />
+            <FilterToggle label={tx('This month')} checked={!!f.month} onChange={(v) => setF('month', v ? '1' : '')} />
+            <FilterToggle label={`${tx('Critical')} ${model.critN}`} checked={!!f.crit} onChange={(v) => setF('crit', v ? '1' : '')} />
+            <FilterToggle label={`${tx('Late')} ${model.lateN}`} checked={!!f.late} onChange={(v) => setF('late', v ? '1' : '')} />
+            <FilterToggle label={tx('Not linked')} checked={!!f.unlinked} onChange={(v) => setF('unlinked', v ? '1' : '')} />
+            {blocks.length > 0 && <FilterSelect label={tx('Block')} value={f.block} onChange={(v) => setF('block', v)} options={blocks.map((b) => ({ value: b.id, label: b.code }))} />}
+            <Popover trigger={(p) => <button {...p} className="small"><ListTree size={14} />{tx('Levels')}<ChevronDown size={12} /></button>}>
               {(close) => <Menu items={[
-                { label: 'Expand all', onClick: () => { close(); collapseTo(null); } },
-                ...[1, 2, 3, 4].map((l) => ({ label: `Collapse to level ${l}`, onClick: () => { close(); collapseTo(l); } })),
+                { label: tx('Expand all'), onClick: () => { close(); collapseTo(null); } },
+                ...[1, 2, 3, 4].map((l) => ({ label: `${tx('Collapse to level')} ${l}`, onClick: () => { close(); collapseTo(l); } })),
               ]} />}
             </Popover>
           </FilterBar>
           {tab === 'gantt' && (
             <div className="sched-toolbar no-print">
-              <div className="sched-show" role="group" aria-label="Show on the chart">
-                <span>Show:</span>
-                <label><input type="checkbox" checked={show.baseline} onChange={(e) => setShow({ baseline: e.target.checked })} />Baseline</label>
-                <label><input type="checkbox" checked={show.forecast} onChange={(e) => setShow({ forecast: e.target.checked })} />Actual / forecast</label>
-                <label><input type="checkbox" checked={show.critical} onChange={(e) => setShow({ critical: e.target.checked })} />Critical path</label>
-                <label><input type="checkbox" checked={show.deps} onChange={(e) => setShow({ deps: e.target.checked })} />Dependencies{show.deps && lq.loading && !lq.data ? ' …' : ''}</label>
+              <div className="sched-show" role="group" aria-label={tx('Show on the chart')}>
+                <span>{tx('Show:')}</span>
+                <label><input type="checkbox" checked={show.baseline} onChange={(e) => setShow({ baseline: e.target.checked })} />{tx('Baseline')}</label>
+                <label><input type="checkbox" checked={show.forecast} onChange={(e) => setShow({ forecast: e.target.checked })} />{tx('Actual / forecast')}</label>
+                <label><input type="checkbox" checked={show.critical} onChange={(e) => setShow({ critical: e.target.checked })} />{tx('Critical path')}</label>
+                <label><input type="checkbox" checked={show.deps} onChange={(e) => setShow({ deps: e.target.checked })} />{tx('Dependencies')}{show.deps && lq.loading && !lq.data ? ' …' : ''}</label>
               </div>
               <span className="grow" />
-              <div className="segmented" role="tablist" aria-label="Zoom">
+              <div className="segmented" role="tablist" aria-label={tx('Zoom')}>
                 {(['day', 'week', 'month'] as Zoom[]).map((z) => <button key={z} role="tab" aria-selected={zoom === z} onClick={() => setZoom(z === 'week' ? null : z)}>{z[0].toUpperCase() + z.slice(1)}</button>)}
               </div>
-              <button className="small" onClick={() => setTodayTick((n) => n + 1)}>Today</button>
+              <button className="small" onClick={() => setTodayTick((n) => n + 1)}>{tx('Today')}</button>
             </div>
           )}
           {!tq.data ? <Loading lines={10} /> : !tasks.length ? (
-            <Empty title="This schedule has no tasks" action={canEdit ? <button className="primary" onClick={() => nav('/schedule/import')}><Upload size={14} />Import schedule</button> : undefined}>
-              Import your MS Project schedule — File → Save As → XML.
+            <Empty title={tx('This schedule has no tasks')} action={canEdit ? <button className="primary" onClick={() => nav('/schedule/import')}><Upload size={14} />{tx('Import schedule')}</button> : undefined}>
+              {tx('Import your MS Project schedule — File → Save As → XML.')}
             </Empty>
           ) : !rows.length ? (
-            <Empty title="No tasks match these filters" action={<button onClick={clear}>Clear filters</button>} />
+            <Empty title={tx('No tasks match these filters')} action={<button onClick={clear}>{tx('Clear filters')}</button>} />
           ) : tab === 'edit' ? (
             <EditGrid schedule={schedule} tasks={tasks} rows={rows} byId={model.byId} links={lq.data} resources={resQ.data ?? []} assignments={asgQ.data ?? []}
               edits={editsQ.data} onOpen={open} onToggle={toggle} />
@@ -228,15 +230,15 @@ export function Schedule() {
               <Gantt tasks={tasks} rows={rows} taskNo={model.taskNo} zoom={zoom} show={show} links={lq.data} statusDate={statusDate} today={today} late={model.late}
                 workWeek={ww.data} activeId={peek} onOpen={open} onToggle={toggle} todayTick={todayTick} />
               <div className="sched-foot">
-                <span>{num(model.leafN, 0)} tasks · {num(model.critN, 0)} critical · {num(model.lateN, 0)} late{filtering ? ` · ${num(rows.length, 0)} rows shown` : ''}</span>
+                <span>{num(model.leafN, 0)} {tx('tasks ·')}{' '}{num(model.critN, 0)} {tx('critical ·')}{' '}{num(model.lateN, 0)} late{filtering ? ` · ${num(rows.length, 0)} ${tx('rows shown')}` : ''}</span>
                 <span className="grow" />
-                <span className="gantt-legend" aria-label="Legend">
-                  <span><i className="lg-planned" />Planned</span><span><i className="lg-done" />Done (verified)</span>
-                  {show.baseline && <span><i className="lg-base" />Baseline</span>}{show.critical && <span><i className="lg-crit" />Critical</span>}
-                  <span><i className="lg-today" />Today</span>
+                <span className="gantt-legend" aria-label={tx('Legend')}>
+                  <span><i className="lg-planned" />{tx('Planned')}</span><span><i className="lg-done" />{tx('Done (verified)')}</span>
+                  {show.baseline && <span><i className="lg-base" />{tx('Baseline')}</span>}{show.critical && <span><i className="lg-crit" />{tx('Critical')}</span>}
+                  <span><i className="lg-today" />{tx('Today')}</span>
                 </span>
               </div>
-              <p className="muted small-text no-print">↑↓ / J K move · Enter opens the task · ←→ collapse / expand · the Table tab is the accessible text view.</p>
+              <p className="muted small-text no-print">{tx('↑↓ / J K move · Enter opens the task · ←→ collapse / expand · the Table tab is the accessible text view.')}</p>
             </>
           ) : (
             <ScheduleTable rows={rows} tasks={tasks} taskNo={model.taskNo} late={model.late} flags={flags} activeId={peek} onOpen={open} onToggle={toggle} />
@@ -251,7 +253,7 @@ export function Schedule() {
         <TaskDrawer key={peekTask.id} task={peekTask} path={pathOf(peekTask)} taskById={model.byId} L={L} statusDay={statusDay}
           late={model.late[model.idx.get(peekTask.id) ?? 0]} onOpenTask={(id) => setPeek(id)} onClose={() => setPeek(null)} />
       )}
-      {peek && tq.data && !peekTask && <Banner tone="warn" action={<button className="small" onClick={() => setPeek(null)}>Close</button>}>That task is no longer in this schedule.</Banner>}
+      {peek && tq.data && !peekTask && <Banner tone="warn" action={<button className="small" onClick={() => setPeek(null)}>{tx('Close')}</button>}>{tx('That task is no longer in this schedule.')}</Banner>}
       {dialog === 'forecast' && <ForecastModal schedule={schedule} onClose={() => setDialog(null)} />}
       {dialog === 'autolink' && <AutoLinkModal schedule={schedule} tasks={tasks} onClose={() => setDialog(null)} />}
     </Page>
@@ -268,33 +270,33 @@ function ScheduleTable({ rows, tasks, taskNo, late, flags, activeId, onOpen, onT
       <DataTable rows={rows} rowKey={(r) => tasks[r.i].id} onRowClick={(r) => onOpen(T(r).id)} activeKey={activeId} exportName="schedule" viewKey="schedule-table" stickyFirst
         rowClass={(r) => (r.ctx ? 'muted' : T(r).is_summary ? 'strong' : undefined)}
         columns={[
-          { key: 'task_no', label: 'Task ID', id: true, align: 'right', sortable: false, value: (r) => taskNo[r.i] },
+          { key: 'task_no', label: tx('Task ID'), id: true, align: 'right', sortable: false, value: (r) => taskNo[r.i] },
           { key: 'wbs', label: 'WBS', id: true, sortable: false, value: (r) => T(r).wbs ?? T(r).msp_uid },
-          { key: 'name', label: 'Task', sortable: false, value: (r) => T(r).name, render: (r) => {
+          { key: 'name', label: tx('Task'), sortable: false, value: (r) => T(r).name, render: (r) => {
             const t = T(r);
             return (
               <span className={`tree-name${t.is_summary ? ' summary' : ''}`} style={{ paddingLeft: r.depth * 16 }}>
-                {r.hasKids ? <button type="button" className="caret" aria-label={r.expanded ? 'Collapse' : 'Expand'} aria-expanded={r.expanded} disabled={r.ctx}
+                {r.hasKids ? <button type="button" className="caret" aria-label={r.expanded ? tx('Collapse') : tx('Expand')} aria-expanded={r.expanded} disabled={r.ctx}
                   onClick={(e) => { e.stopPropagation(); onToggle(r.i); }}>{r.expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}</button> : <span style={{ width: 18 }} />}
-                {t.is_critical && <Flame size={12} className="danger-text" aria-label="Critical" />}
+                {t.is_critical && <Flame size={12} className="danger-text" aria-label={tx('Critical')} />}
                 {t.is_milestone ? `◆ ${t.name}` : t.name}
               </span>
             );
           } },
-          { key: 'status', label: 'Status', sortable: false, value: (r) => (late[r.i] > 0 ? 'late' : taskState(T(r))),
-            render: (r) => (T(r).is_summary ? null : late[r.i] > 0 ? <Badge tone={late[r.i] > 7 ? 'danger' : 'warning'} icon={Clock} label={`${late[r.i]} d late`} /> : <Badge value={taskState(T(r))} />) },
-          { key: 'start', label: 'Start', sortable: false, value: (r) => T(r).forecast_start ?? T(r).planned_start, render: (r) => d2(T(r).planned_start) },
-          { key: 'finish', label: 'Finish', sortable: false, value: (r) => T(r).planned_finish, render: (r) => d2(T(r).planned_finish) },
-          { key: 'bl_finish', label: 'Baseline finish', sortable: false, value: (r) => T(r).baseline_finish, render: (r) => d2(T(r).baseline_finish) },
-          { key: 'fc_finish', label: 'Forecast finish', sortable: false, value: (r) => T(r).forecast_finish, render: (r) => d2(T(r).forecast_finish) },
-          { key: 'var', label: 'Variance', align: 'right', sortable: false, value: (r) => { const a = dayNo(T(r).baseline_finish), b = dayNo(T(r).forecast_finish ?? T(r).planned_finish); return Number.isNaN(a) || Number.isNaN(b) ? null : b - a; },
+          { key: 'status', label: tx('Status'), sortable: false, value: (r) => (late[r.i] > 0 ? 'late' : taskState(T(r))),
+            render: (r) => (T(r).is_summary ? null : late[r.i] > 0 ? <Badge tone={late[r.i] > 7 ? 'danger' : 'warning'} icon={Clock} label={`${late[r.i]} ${tx('d late')}`} /> : <Badge value={taskState(T(r))} />) },
+          { key: 'start', label: tx('Start'), sortable: false, value: (r) => T(r).forecast_start ?? T(r).planned_start, render: (r) => d2(T(r).planned_start) },
+          { key: 'finish', label: tx('Finish'), sortable: false, value: (r) => T(r).planned_finish, render: (r) => d2(T(r).planned_finish) },
+          { key: 'bl_finish', label: tx('Baseline finish'), sortable: false, value: (r) => T(r).baseline_finish, render: (r) => d2(T(r).baseline_finish) },
+          { key: 'fc_finish', label: tx('Forecast finish'), sortable: false, value: (r) => T(r).forecast_finish, render: (r) => d2(T(r).forecast_finish) },
+          { key: 'var', label: tx('Variance'), align: 'right', sortable: false, value: (r) => { const a = dayNo(T(r).baseline_finish), b = dayNo(T(r).forecast_finish ?? T(r).planned_finish); return Number.isNaN(a) || Number.isNaN(b) ? null : b - a; },
             render: (r) => { const a = dayNo(T(r).baseline_finish), b = dayNo(T(r).forecast_finish ?? T(r).planned_finish); if (Number.isNaN(a) || Number.isNaN(b) || a === b) return null; return <span className={b > a ? 'slip-up' : 'slip-down'}>{b > a ? '+' : ''}{b - a} d</span>; } },
-          { key: 'pct', label: '% verified', sortable: false, value: (r) => Number(T(r).pct_complete), render: (r) => <Bar pct={Number(T(r).pct_complete)} /> },
-          { key: 'rep', label: '% reported', align: 'right', sortable: false, value: (r) => Number(T(r).reported_pct), render: (r) => (Number(T(r).reported_pct) !== Number(T(r).pct_complete) ? <span className="muted">{num(T(r).reported_pct, 0)} %</span> : null) },
-          { key: 'float', label: 'Float', align: 'right', sortable: false, value: (r) => T(r).total_float_days, render: (r) => (T(r).is_summary || T(r).total_float_days == null ? null : <span className={Number(T(r).total_float_days) < 0 ? 'danger-text' : ''}>{num(T(r).total_float_days, 1)} d</span>) },
-          { key: 'linked', label: 'Linked to', sortable: false, value: (r) => { const t = T(r); const b = flags?.boq.get(t.id) ?? 0, e = flags?.elements.get(t.id) ?? 0; return t.is_summary ? '' : [b && `${b} BoQ`, e && `${e} elements`].filter(Boolean).join(' · ') || (t.is_milestone ? '' : 'not linked'); },
-            render: (r) => { const t = T(r); if (t.is_summary) return null; const b = flags?.boq.get(t.id) ?? 0, e = flags?.elements.get(t.id) ?? 0; if (!b && !e) return t.is_milestone ? null : <span className="warn-text">not linked</span>; return [b && `${b} BoQ`, e && `${e} elements`].filter(Boolean).join(' · '); } },
-          { key: 'pending', label: 'To verify', align: 'right', sortable: false, hidden: false, value: (r) => flags?.pending.get(T(r).id) ?? 0, render: (r) => { const n = flags?.pending.get(T(r).id); return n ? <Badge value="reported" label={String(n)} /> : null; } },
+          { key: 'pct', label: tx('% verified'), sortable: false, value: (r) => Number(T(r).pct_complete), render: (r) => <Bar pct={Number(T(r).pct_complete)} /> },
+          { key: 'rep', label: tx('% reported'), align: 'right', sortable: false, value: (r) => Number(T(r).reported_pct), render: (r) => (Number(T(r).reported_pct) !== Number(T(r).pct_complete) ? <span className="muted">{num(T(r).reported_pct, 0)} %</span> : null) },
+          { key: 'float', label: tx('Float'), align: 'right', sortable: false, value: (r) => T(r).total_float_days, render: (r) => (T(r).is_summary || T(r).total_float_days == null ? null : <span className={Number(T(r).total_float_days) < 0 ? 'danger-text' : ''}>{num(T(r).total_float_days, 1)} d</span>) },
+          { key: 'linked', label: tx('Linked to'), sortable: false, value: (r) => { const t = T(r); const b = flags?.boq.get(t.id) ?? 0, e = flags?.elements.get(t.id) ?? 0; return t.is_summary ? '' : [b && `${b} BoQ`, e && `${e} elements`].filter(Boolean).join(' · ') || (t.is_milestone ? '' : 'not linked'); },
+            render: (r) => { const t = T(r); if (t.is_summary) return null; const b = flags?.boq.get(t.id) ?? 0, e = flags?.elements.get(t.id) ?? 0; if (!b && !e) return t.is_milestone ? null : <span className="warn-text">{tx('not linked')}</span>; return [b && `${b} BoQ`, e && `${e} elements`].filter(Boolean).join(' · '); } },
+          { key: 'pending', label: tx('To verify'), align: 'right', sortable: false, hidden: false, value: (r) => flags?.pending.get(T(r).id) ?? 0, render: (r) => { const n = flags?.pending.get(T(r).id); return n ? <Badge value="reported" label={String(n)} /> : null; } },
         ]} />
     </Card>
   );
@@ -307,15 +309,15 @@ function ForecastModal({ schedule, onClose }: { schedule: SchedHeader; onClose: 
     const r = await schedRpc('run_forecast', { schedule_id: schedule.id, status_date: sd });
     const parts = [r.fc_finish ? `forecast finish ${date(r.fc_finish)}` : null, `${num(r.critical_count, 0)} critical`,
       Number(r.negative_float_count) ? `${num(r.negative_float_count, 0)} with negative float` : null, r.spi_t != null ? `SPI(t) ${num(r.spi_t, 2)}` : null].filter(Boolean);
-    toast.success(`Forecast updated · ${parts.join(' · ')}`);
+    toast.success(`${tx('Forecast updated')} · ${parts.join(' · ')}`);
     onClose();
   });
   return (
-    <Modal title="Run forecast" size="sm" onClose={onClose}
-      footer={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || !sd} onClick={go}>{busy && <span className="spinner" />}Run forecast</button></>}>
+    <Modal title={tx('Run forecast')} size="sm" onClose={onClose}
+      footer={<><button onClick={onClose}>{tx('Cancel')}</button><button className="primary" disabled={busy || !sd} onClick={go}>{busy && <span className="spinner" />}{tx('Run forecast')}</button></>}>
       <ErrorBanner error={error} />
-      <p className="muted">Recalculates forecast dates, float and the critical path from verified progress and the schedule logic, as of the status date.</p>
-      <Field label="Status date" hint={schedule.status_date ? `Last run: ${date(schedule.status_date)}` : 'Not run yet'}>
+      <p className="muted">{tx('Recalculates forecast dates, float and the critical path from verified progress and the schedule logic, as of the status date.')}</p>
+      <Field label={tx('Status date')} hint={schedule.status_date ? `${tx('Last run')}: ${date(schedule.status_date)}` : tx('Not run yet')}>
         <input type="date" value={sd} max={todayStr()} onChange={(e) => setSd(e.target.value)} data-autofocus />
       </Field>
     </Modal>
@@ -336,30 +338,30 @@ function AutoLinkModal({ schedule, tasks, onClose }: { schedule: SchedHeader; ta
   const [warnings, setWarnings] = useState<string[]>([]);
   const { busy, error, setError, run } = useBusy();
   const go = () => {
-    if (!boq && !el) { setError('Choose the custom field that holds BoQ item numbers or element codes.'); return; }
+    if (!boq && !el) { setError(tx('Choose the custom field that holds BoQ item numbers or element codes.')); return; }
     void run(async () => {
       const r = await schedRpc('auto_link_tasks', { schedule_id: schedule.id, boq_field: boq || undefined, element_field: el || undefined, overwrite, set_methods: methods });
       const w = (r.warnings as string[] | undefined) ?? [];
-      toast.success(`Linked ${num(r.boq_links, 0)} BoQ item(s) and ${num(r.element_links, 0)} element(s)${w.length ? ` · ${w.length} code(s) not found` : ''}`);
+      toast.success(`${tx('Linked')} ${num(r.boq_links, 0)} ${tx('BoQ item(s) and')} ${num(r.element_links, 0)} element(s)${w.length ? ` · ${w.length} ${tx('code(s) not found')}` : ''}`);
       if (w.length) setWarnings(w); else onClose();
     });
   };
-  const opts = fields.map(([k, n]) => <option key={k} value={k}>{k} ({n} tasks)</option>);
+  const opts = fields.map(([k, n]) => <option key={k} value={k}>{k} ({n} {tx('tasks)')}</option>);
   return (
-    <Modal title="Auto-link from MS Project custom fields" size="md" onClose={onClose}
-      footer={<><button onClick={onClose}>{warnings.length ? 'Close' : 'Cancel'}</button>{!warnings.length && <button className="primary" disabled={busy} onClick={go}>{busy && <span className="spinner" />}Link tasks</button>}</>}>
+    <Modal title={tx('Auto-link from MS Project custom fields')} size="md" onClose={onClose}
+      footer={<><button onClick={onClose}>{warnings.length ? tx('Close') : tx('Cancel')}</button>{!warnings.length && <button className="primary" disabled={busy} onClick={go}>{busy && <span className="spinner" />}{tx('Link tasks')}</button>}</>}>
       <ErrorBanner error={error} />
-      {!fields.length ? <Banner tone="warn">No custom fields (Text1…Text30) have values in this schedule. Add a “BoQ code” column in MS Project, or link tasks one by one in the task drawer.</Banner> : (
+      {!fields.length ? <Banner tone="warn">{tx('No custom fields (Text1…Text30) have values in this schedule. Add a “BoQ code” column in MS Project, or link tasks one by one in the task drawer.')}</Banner> : (
         <div className="form-grid">
-          <Field label="BoQ item numbers are in" hint="e.g. 02.03 or 02.03;02.04=120 (qty)"><select value={boq} onChange={(e) => setBoq(e.target.value)}><option value="">— none —</option>{opts}</select></Field>
-          <Field label="Element codes are in" hint="e.g. C1;C2@GF"><select value={el} onChange={(e) => setEl(e.target.value)}><option value="">— none —</option>{opts}</select></Field>
-          <Field label="Replace links made by hand" wide check><input type="checkbox" checked={overwrite} onChange={(e) => setOverwrite(e.target.checked)} /></Field>
-          <Field label="Measure linked tasks by quantity / elements (when no progress yet)" wide check><input type="checkbox" checked={methods} onChange={(e) => setMethods(e.target.checked)} /></Field>
+          <Field label={tx('BoQ item numbers are in')} hint="e.g. 02.03 or 02.03;02.04=120 (qty)"><select value={boq} onChange={(e) => setBoq(e.target.value)}><option value="">{tx('— none —')}</option>{opts}</select></Field>
+          <Field label={tx('Element codes are in')} hint={tx('e.g. C1;C2@GF')}><select value={el} onChange={(e) => setEl(e.target.value)}><option value="">{tx('— none —')}</option>{opts}</select></Field>
+          <Field label={tx('Replace links made by hand')} wide check><input type="checkbox" checked={overwrite} onChange={(e) => setOverwrite(e.target.checked)} /></Field>
+          <Field label={tx('Measure linked tasks by quantity / elements (when no progress yet)')} wide check><input type="checkbox" checked={methods} onChange={(e) => setMethods(e.target.checked)} /></Field>
         </div>
       )}
       {warnings.length > 0 && (
-        <Banner tone="warn"><b>{warnings.length} code(s) did not match the BoQ or element list:</b>
-          <ul className="mb-0">{warnings.slice(0, 12).map((w) => <li key={w}>{w}</li>)}</ul>{warnings.length > 12 && `…and ${warnings.length - 12} more`}
+        <Banner tone="warn"><b>{warnings.length} {tx('code(s) did not match the BoQ or element list:')}</b>
+          <ul className="mb-0">{warnings.slice(0, 12).map((w) => <li key={w}>{w}</li>)}</ul>{warnings.length > 12 && `${tx('…and')} ${warnings.length - 12} ${tx('more')}`}
         </Banner>
       )}
     </Modal>

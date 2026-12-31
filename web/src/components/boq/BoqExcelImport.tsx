@@ -2,6 +2,7 @@ import { check, supabase } from '../../lib/supabase';
 import { cellNum, cellStr, pick } from '../../lib/format';
 import { invalidate } from '../../lib/hooks';
 import { ImportWizard, type ImportRow } from '../ImportWizard';
+import { L } from '../../lib/i18n';
 
 interface BoqImport { item_no: string; description: string; unit: string; quantity: number; rate: number | null }
 
@@ -43,9 +44,9 @@ export function BoqExcelImport({ projectId, canSeePrices }: { projectId: string;
     return `Imported ${recs.length} BoQ items${canSeePrices ? ` (${rated} with rates)` : ''}.`;
   };
   return (
-    <ImportWizard key="boq" title="Import BoQ items from Excel" templateFile="boq-template.xlsx" headers={headers} required={['Item no', 'Description', 'Unit', 'Quantity']}
+    <ImportWizard key="boq" title={L('Import BoQ items from Excel')} templateFile="boq-template.xlsx" headers={headers} required={['Item no', 'Description', 'Unit', 'Quantity']}
       aliases={{ 'Item no': ['Item', 'No'], Quantity: ['Qty'], Rate: ['Unit rate'] }}
       example={['3.1.2', 'C-25/30 concrete in columns', 'm3', 120, ...(canSeePrices ? [7800] : [])]}
-      validate={validate} commit={commit} note="Existing items with the same item no. are updated. Link the items to schedule tasks by putting the item no. in a task column (e.g. Text2) and picking it on Import schedule › Preview." />
+      validate={validate} commit={commit} note={L('Existing items with the same item no. are updated. Link the items to schedule tasks by putting the item no. in a task column (e.g. Text2) and picking it on Import schedule › Preview.')} />
   );
 }

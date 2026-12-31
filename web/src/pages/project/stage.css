@@ -1,0 +1,17 @@
+/* Project stage & close-out (/project-stage) */
+@layer pages {
+  .ps-checklist { list-style: none; margin: 0; padding: 0; }
+  .ps-checklist li { display: flex; align-items: flex-start; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--border); }
+  .ps-checklist li:last-child { border-bottom: 0; }
+  .ps-checklist li svg { flex: none; margin-top: 2px; }
+  .ps-checklist li.clear { color: var(--text-muted); }
+  .ps-checklist .ps-open { color: var(--danger); }
+  .ps-checklist .ps-ok { color: var(--ok); }
+  .ps-choices { display: flex; flex-direction: column; gap: var(--sp-2); }
+  .ps-choice { display: flex; gap: var(--sp-2); align-items: flex-start; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; }
+  .ps-choice.selected { border-color: var(--primary); background: var(--primary-soft); }
+  .ps-choice input { margin-top: 3px; }
+  .ps-meta { display: grid; grid-template-columns: max-content 1fr; gap: var(--sp-1) var(--sp-4); margin: var(--sp-4) 0 0; }
+  .ps-meta dt { color: var(--text-muted); }
+  .ps-meta dd { margin: 0; }
+}

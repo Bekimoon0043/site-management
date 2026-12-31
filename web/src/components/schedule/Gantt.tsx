@@ -7,6 +7,7 @@ import { ChevronDown, ChevronRight, Clock, Diamond, Flame } from 'lucide-react';
 import { dayNo, dayStr, d2, type SchedLink, type SchedTask } from './data';
 import type { FlatRow } from './tree';
 
+import { L } from '../../lib/i18n';
 export type Zoom = 'day' | 'week' | 'month';
 export const PX_PER_DAY: Record<Zoom, number> = { day: 28, week: 6, month: 1.6 };
 const ROW_H = 32;
@@ -210,18 +211,18 @@ export function Gantt({ tasks, rows, taskNo, zoom, show, links, statusDate, toda
   return (
     <div className="gantt-host">
       <div className="gantt" ref={scrollRef} onScroll={onScroll} tabIndex={0} onKeyDown={onKey}
-        role="treegrid" aria-label="Schedule (Gantt)" aria-rowcount={rows.length} aria-activedescendant={rows[focusRow] ? `gr-${rows[focusRow].i}` : undefined}>
+        role="treegrid" aria-label={L('Schedule (Gantt)')} aria-rowcount={rows.length} aria-activedescendant={rows[focusRow] ? `gr-${rows[focusRow].i}` : undefined}>
         <div className="gantt-inner" style={{ width: LEFT_W + chartW, height: HEAD_H + totalH }}>
           <div className="gantt-head" style={{ width: LEFT_W + chartW, height: HEAD_H }}>
             <div className="gantt-corner" style={{ width: LEFT_W }} role="row">
-              <span className="c-id" role="columnheader">ID</span><span className="c-wbs" role="columnheader">WBS</span><span className="c-name" role="columnheader">Task</span>
-              <span className="c-pct" role="columnheader">%</span><span className="c-float" role="columnheader">Float</span>
+              <span className="c-id" role="columnheader">ID</span><span className="c-wbs" role="columnheader">WBS</span><span className="c-name" role="columnheader">{L('Task')}</span>
+              <span className="c-pct" role="columnheader">%</span><span className="c-float" role="columnheader">{L('Float')}</span>
             </div>
             <svg className="gantt-scale" aria-hidden width={wx1 - wx0} height={HEAD_H} style={{ left: LEFT_W + wx0 }}>
               <g transform={`translate(${-wx0},0)`}>
                 {scale.top.map((t) => <g key={`t${t.x}`}><line x1={t.x} x2={t.x} y1={0} y2={HEAD_H} className="tick-major" /><text x={t.x + 4} y={15}>{t.label}</text></g>)}
                 {scale.bottom.map((t) => <g key={`b${t.x}`}><line x1={t.x} x2={t.x} y1={22} y2={HEAD_H} className="tick" /><text x={t.x + 3} y={37} className="tick-label">{t.label}</text></g>)}
-                {xToday >= wx0 && xToday <= wx1 && <g className="today-chip"><rect x={xToday - 20} y={22} width={40} height={16} rx={8} /><text x={xToday} y={34} textAnchor="middle">Today</text></g>}
+                {xToday >= wx0 && xToday <= wx1 && <g className="today-chip"><rect x={xToday - 20} y={22} width={40} height={16} rx={8} /><text x={xToday} y={34} textAnchor="middle">{L('Today')}</text></g>}
               </g>
             </svg>
           </div>
@@ -263,8 +264,8 @@ export function Gantt({ tasks, rows, taskNo, zoom, show, links, statusDate, toda
                 {critPaths.map((d) => <path key={d} d={d} className="dep crit" markerEnd="url(#g-arrow)" />)}
               </g>
             </svg>
-            {statusShown && <div className="gantt-line status" style={{ left: xStatus }} title={`Status date ${d2(statusDate)}`} />}
-            <div className="gantt-line today" style={{ left: xToday }} title={`Today ${d2(today)}`} />
+            {statusShown && <div className="gantt-line status" style={{ left: xStatus }} title={`${L('Status date')} ${d2(statusDate)}`} />}
+            <div className="gantt-line today" style={{ left: xToday }} title={`${L('Today')} ${d2(today)}`} />
           </div>
         </div>
       </div>
@@ -286,13 +287,13 @@ const LeftRow = memo(function LeftRow({ id, i, taskId, taskNo, y, depth, hasKids
       <span className="c-wbs" role="gridcell">{wbs}</span>
       <span className="c-name" role="gridcell" style={{ paddingLeft: 4 + depth * 14 }} title={name}>
         {hasKids ? (
-          <button type="button" className="caret" tabIndex={-1} aria-label={expanded ? 'Collapse' : 'Expand'} disabled={ctx}
+          <button type="button" className="caret" tabIndex={-1} aria-label={expanded ? L('Collapse') : L('Expand')} disabled={ctx}
             onClick={(e) => { e.stopPropagation(); onToggle(i); }}>{expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}</button>
         ) : <span className="caret-sp" />}
-        {milestone && <Diamond size={11} className="ms-icon" aria-label="Milestone" />}
-        {critical && <Flame size={12} className="danger-text" aria-label="Critical" />}
+        {milestone && <Diamond size={11} className="ms-icon" aria-label={L('Milestone')} />}
+        {critical && <Flame size={12} className="danger-text" aria-label={L('Critical')} />}
         <span className="truncate">{name}</span>
-        {late > 0 && <span className={`late-chip${late > 7 ? ' bad' : ''}`}><Clock size={11} aria-hidden />{late} d late</span>}
+        {late > 0 && <span className={`late-chip${late > 7 ? ' bad' : ''}`}><Clock size={11} aria-hidden />{late} {L('d late')}</span>}
       </span>
       <span className="c-pct" role="gridcell">{pct > 0 ? `${Math.round(pct)}%` : milestone ? '' : '0%'}</span>
       <span className={`c-float${float != null && float < 0 ? ' danger-text' : ''}`} role="gridcell">{summary || float == null ? '' : `${Math.round(float * 10) / 10} d`}</span>

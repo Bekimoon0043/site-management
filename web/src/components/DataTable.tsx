@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { tr } from '../lib/tr';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Columns3, Download, Printer, Rows3, X } from 'lucide-react';
 import { exportExcel } from '../lib/format';
@@ -233,13 +234,13 @@ export function DataTable<T>(props: DataTableProps<T>) {
       <tr><td colSpan={colCount} className="empty-cell">
         {filtered ? (
           <div className="stack tight" style={{ alignItems: 'center' }}>
-            <span>No records match these filters.</span>
-            {onClearFilters && <button className="small" onClick={onClearFilters}>Clear filters</button>}
+            <span>{tr('No records match these filters.')}</span>
+            {onClearFilters && <button className="small" onClick={onClearFilters}>{tr('Clear filters')}</button>}
           </div>
         ) : (
           <div className="stack tight" style={{ alignItems: 'center' }}>
-            <span className={emptyState.body || emptyState.action ? 'empty-title' : ''} style={{ color: 'var(--text)' }}>{emptyState.title}</span>
-            {emptyState.body && <span>{emptyState.body}</span>}
+            <span className={emptyState.body || emptyState.action ? 'empty-title' : ''} style={{ color: 'var(--text)' }}>{tr(emptyState.title)}</span>
+            {emptyState.body && <span>{tr(emptyState.body)}</span>}
             {emptyState.action}
           </div>
         )}
@@ -253,17 +254,17 @@ export function DataTable<T>(props: DataTableProps<T>) {
         <div className="table-toolbar no-print">
           <div className="row">{toolbar}</div>
           <div className="row">
-            {count !== null && <span className="table-count">{loading && rows.length ? 'Updating… ' : ''}{(count ?? 0).toLocaleString()} {count === 1 ? 'record' : 'records'}</span>}
+            {count !== null && <span className="table-count">{loading && rows.length ? `${tr('Updating…')} ` : ''}{(count ?? 0).toLocaleString()} {tr(count === 1 ? 'record' : 'records')}</span>}
             <DensityMenu density={density} />
             {viewKey && <ColumnMenu columns={allColumns as Column<unknown>[]} hidden={hidden} onChange={(h) => {
               setHidden(h);
               try { localStorage.setItem(`sc.cols.${viewKey}`, JSON.stringify([...h])); } catch { /* ignore */ }
             }} />}
             {exportName && (
-              <Popover align="right" trigger={(p) => <button className="small" {...p} disabled={!sorted.length}><Download size={14} aria-hidden />Export</button>}>
+              <Popover align="right" trigger={(p) => <button className="small" {...p} disabled={!sorted.length}><Download size={14} aria-hidden />{tr('Export')}</button>}>
                 {(close) => <Menu items={[
-                  { label: 'Excel — current view', icon: <Download size={14} />, onClick: () => { void doExport(false); close(); } },
-                  ...(onExportAll || viewKey ? [{ label: onExportAll ? 'Excel — all matching rows' : 'Excel — all columns', icon: <Download size={14} />, onClick: () => { void doExport(true); close(); } }] : []),
+                  { label: tr('Excel — current view'), icon: <Download size={14} />, onClick: () => { void doExport(false); close(); } },
+                  ...(onExportAll || viewKey ? [{ label: tr(onExportAll ? 'Excel — all matching rows' : 'Excel — all columns'), icon: <Download size={14} />, onClick: () => { void doExport(true); close(); } }] : []),
                   null,
                   { label: 'Print / PDF', icon: <Printer size={14} />, onClick: () => { close(); setTimeout(() => window.print(), 50); } },
                 ]} />}
@@ -296,7 +297,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
                     aria-sort={sortable ? (dir === 1 ? 'ascending' : dir === -1 ? 'descending' : 'none') : undefined} style={c.width ? { width: c.width } : undefined}>
                     {sortable ? (
                       <button type="button" className="th-btn" onClick={() => setSort(dir === 0 ? { key: c.key, dir: 1 } : dir === 1 ? { key: c.key, dir: -1 } : null)}>
-                        {c.label}
+                        {tr(c.label)}
                         <span className="sort-ic" aria-hidden>{dir === 1 ? <ArrowUp size={12} /> : dir === -1 ? <ArrowDown size={12} /> : <ArrowUpDown size={12} />}</span>
                       </button>
                     ) : c.label}
@@ -380,7 +381,7 @@ function ColumnMenu({ columns, hidden, onChange }: { columns: Column<unknown>[];
           {columns.filter((c) => c.label).map((c) => (
             <label key={c.key} className="menu-item">
               <input type="checkbox" checked={!hidden.has(c.key)} onChange={() => { const n = new Set(hidden); if (n.has(c.key)) n.delete(c.key); else n.add(c.key); onChange(n); }} />
-              <span className="grow">{c.label}</span>
+              <span className="grow">{tr(c.label)}</span>
             </label>
           ))}
         </div>

@@ -1,0 +1,43 @@
+ERMHDR	19.12	2026-12-30	Project	admin	admin	dbxDatabaseNoName	Project Management	USD
+%T	CALENDAR
+%F	clndr_id	default_flag	clndr_name	day_hr_cnt	week_hr_cnt	clndr_data
+%R	11	Y	Site 6-day	8	48	(0||CalendarData()((0||DaysOfWeek()((0||1()())(0||2()((0||0(s|08:00|f|12:00)())(0||1(s|13:00|f|17:00)())))(0||3()((0||0(s|08:00|f|12:00)())(0||1(s|13:00|f|17:00)())))(0||4()((0||0(s|08:00|f|12:00)())(0||1(s|13:00|f|17:00)())))(0||5()((0||0(s|08:00|f|12:00)())(0||1(s|13:00|f|17:00)())))(0||6()((0||0(s|08:00|f|12:00)())(0||1(s|13:00|f|17:00)())))(0||7()((0||0(s|08:00|f|12:00)())(0||1(s|13:00|f|17:00)())))))(0||VIEW(ShowTotal|Y)())(0||Exceptions()((0||0(d|46394)()))))))
+%T	PROJECT
+%F	proj_id	proj_short_name	clndr_id	plan_start_date	scd_end_date	last_recalc_date
+%R	100	BOLE-TWR	11	2027-01-04 08:00	2027-02-20 17:00	2027-01-02 08:00
+%R	200	OTHER	11	2027-01-04 08:00	2027-03-01 17:00	
+%T	PROJWBS
+%F	wbs_id	proj_id	proj_node_flag	parent_wbs_id	wbs_short_name	wbs_name
+%R	1000	100	Y		BOLE-TWR	Bole tower
+%R	1001	100	N	1000	SUB	Substructure
+%R	1002	100	N	1000	SUP	Superstructure
+%R	1003	100	N	1002	L1	Level 1
+%R	1004	100	N	1000	EMPTY	Nothing here
+%T	TASK
+%F	task_id	proj_id	wbs_id	clndr_id	task_code	task_name	task_type	status_code	target_drtn_hr_cnt	remain_drtn_hr_cnt	target_start_date	target_end_date	early_start_date	early_end_date	act_start_date	act_end_date	phys_complete_pct	total_float_hr_cnt	free_float_hr_cnt	driving_path_flag	cstr_type	cstr_date	cstr_type2
+%R	5001	100	1001	11	A1000	Site mobilisation	TT_Mile	TK_Complete	0	0	2027-01-04 08:00	2027-01-04 08:00	2027-01-04 08:00	2027-01-04 08:00	2027-01-04 08:00	2027-01-04 08:00	100	0	0	Y			
+%R	5002	100	1001	11	A1010	Excavation	TT_Task	TK_Active	48	24	2027-01-04 08:00	2027-01-09 17:00	2027-01-04 08:00	2027-01-11 17:00	2027-01-04 08:00		40	0	0	Y	CS_MSOA	2027-01-04 08:00	
+%R	5003	100	1001	11	A1020	Foundations	TT_Task	TK_NotStart	96	96	2027-01-11 08:00	2027-01-23 17:00	2027-01-12 08:00	2027-01-25 17:00			0	16	8	N	CS_MANDFIN	2027-01-25 17:00	CS_MSOB
+%R	5004	100	1003	11	A2000	Columns level 1	TT_Task	TK_NotStart	40	40	2027-01-25 08:00	2027-01-30 17:00	2027-01-26 08:00	2027-01-30 17:00			0	0	0	Y			
+%R	5005	100	1003	11	A2010	Slab level 1	TT_Task	TK_NotStart	64	64	2027-02-01 08:00	2027-02-09 17:00	2027-02-01 08:00	2027-02-09 17:00			0	0	0	Y	CS_WEIRD		
+%R	5006	100	1003	11	A2010	Slab level 1 (copy)	TT_Task	TK_NotStart	8	8	2027-02-10 08:00	2027-02-10 17:00	2027-02-10 08:00	2027-02-10 17:00			0	0	0	N			
+%R	5007	100	1002	11	A9999	Superstructure LOE	TT_LOE	TK_NotStart	200	200	2027-01-25 08:00	2027-02-20 17:00	2027-01-25 08:00	2027-02-20 17:00			0	0	0	N			
+%R	6001	200		11	B1	Other project task	TT_Task	TK_NotStart	8	8	2027-01-04 08:00	2027-01-04 17:00	2027-01-04 08:00	2027-01-04 17:00			0	0	0	N			
+%T	TASKPRED
+%F	task_pred_id	task_id	pred_task_id	pred_type	lag_hr_cnt
+%R	1	5002	5001	PR_FS	0
+%R	2	5003	5002	PR_SS	16
+%R	3	5004	5003	PR_FS	8
+%R	4	5005	5004	PR_FF	-8
+%R	5	5004	9999	PR_FS	0
+%R	6	5005	5003	PR_XX	0
+%T	RSRC
+%F	rsrc_id	rsrc_name	rsrc_short_name	rsrc_type
+%R	70	Excavator 20t	EX20	RT_Equip
+%R	71	Concrete C25	C25	RT_Mat
+%T	TASKRSRC
+%F	taskrsrc_id	task_id	rsrc_id	target_qty	target_cost
+%R	900	5002	70	40	120000
+%R	901	5004	71	35	0
+%R	902	5004	77	1	0
+%E

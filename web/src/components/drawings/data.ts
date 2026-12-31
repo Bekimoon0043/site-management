@@ -2,7 +2,7 @@
 import { check, fetchAll, supabase } from '../../lib/supabase';
 import { invalidateAfterWrite } from '../../lib/query';
 import type { AppRole } from '../../lib/contract';
-import { DRAWING_ROLES, type DrawingPin, type PinEntityType, type RpcMapDrawings } from '../../lib/contract-drawings';
+import { DRAWING_ROLES, type DrawingImpact, type DrawingImpactRow, type DrawingPin, type DrawingToAck, type PinEntityType, type RpcMapDrawings } from '../../lib/contract-drawings';
 import type { DocumentRevision, ProjectDocument } from '../../lib/contract-office';
 import type { AttachmentRow } from '../../lib/contract-photos';
 
@@ -99,3 +99,31 @@ export function recordLink(p: Pick<DrawingPin, 'entity_type' | 'entity_id'>): st
 
 export const isPdfFile = (f: { mime_type: string | null; storage_path: string }) =>
   f.mime_type === 'application/pdf' || /\.pdf$/i.test(f.storage_path);
+
+// ---- Revision impact & acknowledgement (migration 20261231000060) ----
+export async function loadImpact(revisionId: string): Promise<DrawingImpact> {
+  const { data, error } = await supabase.rpc('get_drawing_impact', { p_revision: revisionId });
+  if (error) throw new Error(error.message);
+  return data as DrawingImpact;
+}
+
+/** Reissued drawings the signed-in person has not acknowledged yet. */
+export async function loadDrawingsToAck(projectId: string): Promise<DrawingToAck[]> {
+  const { data, error } = await supabase.rpc('my_drawings_to_acknowledge', { p_project: projectId });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as DrawingToAck[];
+}
+
+/** Where an impact row opens in the console. */
+export function impactLink(i: Pick<DrawingImpactRow, 'entity_type' | 'entity_id'>): string | null {
+  switch (i.entity_type) {
+    case 'task': return `/schedule?peek=${i.entity_id}`;
+    case 'element': return `/elements?peek=${i.entity_id}`;
+    case 'inspection': return `/quality/inspections/${i.entity_id}`;
+    case 'material_request': return `/requests/${i.entity_id}`;
+    case 'purchase_order': return `/procurement/po/${i.entity_id}`;
+    case 'lookahead_item': return '/lookahead';
+    case 'permit': return '/safety#permits';
+    default: return null;
+  }
+}

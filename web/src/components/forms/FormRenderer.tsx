@@ -7,6 +7,7 @@ import { Attachments } from '../Attachments';
 import { Field } from '../ui';
 import './forms.css';
 
+import { L } from '../../lib/i18n';
 const SIG_W = 320;
 const SIG_H = 140;
 
@@ -20,7 +21,7 @@ export function SignatureInput({ value, onChange, label }: { value: string | nul
   };
   return (
     <div className="sig-input">
-      <svg ref={ref} viewBox={`0 0 ${SIG_W} ${SIG_H}`} role="img" aria-label={`${label} — draw with the mouse or finger`}
+      <svg ref={ref} viewBox={`0 0 ${SIG_W} ${SIG_H}`} role="img" aria-label={`${label} ${L("— draw with the mouse or finger")}`}
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); drawing.current = true; setLive(`M${pt(e)}`); }}
         onPointerMove={(e) => { if (drawing.current) setLive((s) => `${s} L${pt(e)}`); }}
         onPointerUp={() => { drawing.current = false; if (live.includes('L')) onChange(`${value ? `${value} ` : ''}${live}`); setLive(''); }}>
@@ -28,12 +29,12 @@ export function SignatureInput({ value, onChange, label }: { value: string | nul
         {value && <path d={value} className="sig-ink" />}
         {live && <path d={live} className="sig-ink" />}
       </svg>
-      {value && <button type="button" className="small" onClick={() => onChange(null)}><Eraser size={14} aria-hidden />Clear</button>}
+      {value && <button type="button" className="small" onClick={() => onChange(null)}><Eraser size={14} aria-hidden />{L("Clear")}</button>}
     </div>
   );
 }
 
-const CHECK_OPTS: { v: ChecklistAnswer; label: string }[] = [{ v: 'pass', label: 'Pass' }, { v: 'fail', label: 'Fail' }, { v: 'na', label: 'N/A' }];
+const CHECK_OPTS: { v: ChecklistAnswer; label: string }[] = [{ v: 'pass', label: L("Pass") }, { v: 'fail', label: L("Fail") }, { v: 'na', label: 'N/A' }];
 
 function FieldInput({ f, a, set, error }: { f: FormField; a: FormAnswers; set: (k: string, v: FormAnswers[string]) => void; error?: string }) {
   const v = a[f.key];
@@ -56,7 +57,7 @@ function FieldInput({ f, a, set, error }: { f: FormField; a: FormAnswers; set: (
     );
     case 'choice': return (
       <select value={(v as string) ?? ''} onChange={(e) => set(f.key, e.target.value || null)}>
-        <option value="">Choose…</option>{(f.options ?? []).map((o) => <option key={o} value={o}>{o}</option>)}
+        <option value="">{L("Choose…")}</option>{(f.options ?? []).map((o) => <option key={o} value={o}>{o}</option>)}
       </select>
     );
     case 'multi_choice': {
@@ -79,7 +80,7 @@ function FieldInput({ f, a, set, error }: { f: FormField; a: FormAnswers; set: (
             <button type="button" key={o.v} role="radio" aria-checked={v === o.v} className={`${v === o.v ? 'on' : ''} ${o.v}`} onClick={() => set(f.key, o.v)}>{o.label}</button>
           ))}
         </div>
-        {v === 'fail' && <input placeholder="What failed and what was done" value={(a[`${f.key}__note`] as string) ?? ''} onChange={(e) => set(`${f.key}__note`, e.target.value)} />}
+        {v === 'fail' && <input placeholder={L("What failed and what was done")} value={(a[`${f.key}__note`] as string) ?? ''} onChange={(e) => set(`${f.key}__note`, e.target.value)} />}
       </div>
     );
     case 'photo': return null;
@@ -119,9 +120,9 @@ export function FormFill({ schema, answers, onChange, errors = {}, entryId, proj
       ))}
       {photoFields.length > 0 && (
         <fieldset className="form-section">
-          <legend>{photoFields.map((f) => f.label).join(' · ')}{photoFields.some((f) => f.required) ? ' (required)' : ''}</legend>
+          <legend>{photoFields.map((f) => f.label).join(' · ')}{photoFields.some((f) => f.required) ? L(" (required)") : ''}</legend>
           {errors[photoFields[0].key] && <small className="err" role="alert"><CircleAlert size={12} aria-hidden />{errors[photoFields[0].key]}</small>}
-          <Attachments entityType="form_submission" entityId={entryId} projectId={projectId} canAdd={!noUpload} kinds={['photo', 'document']} emptyText={noUpload ? 'Photos are added when the form is filled.' : 'No photos yet.'} />
+          <Attachments entityType="form_submission" entityId={entryId} projectId={projectId} canAdd={!noUpload} kinds={['photo', 'document']} emptyText={noUpload ? L("Photos are added when the form is filled.") : L("No photos yet.")} />
         </fieldset>
       )}
     </div>
@@ -151,7 +152,7 @@ export function FormAnswersView({ schema, answers, entryId, projectId }: { schem
               return (
                 <tr key={f.key} className={f.type === 'checklist' && v === 'fail' ? 'fail' : undefined}>
                   <th scope="row">{f.label}</th>
-                  <td>{f.type === 'signature' ? (typeof v === 'string' && v ? <svg className="sig-view" viewBox={`0 0 ${SIG_W} ${SIG_H}`} role="img" aria-label="Signature"><path d={v} className="sig-ink" /></svg> : '—')
+                  <td>{f.type === 'signature' ? (typeof v === 'string' && v ? <svg className="sig-view" viewBox={`0 0 ${SIG_W} ${SIG_H}`} role="img" aria-label={L("Signature")}><path d={v} className="sig-ink" /></svg> : '—')
                     : <>{answerText(f, v)}{f.type === 'checklist' && answers[`${f.key}__note`] ? <div className="small-text">{String(answers[`${f.key}__note`])}</div> : null}</>}</td>
                 </tr>
               );
@@ -159,7 +160,7 @@ export function FormAnswersView({ schema, answers, entryId, projectId }: { schem
           </tbody>
         </table>
       ))}
-      {hasPhotos && <div className="form-photos"><h3>Photos</h3><Attachments entityType="form_submission" entityId={entryId} projectId={projectId} emptyText="No photos." /></div>}
+      {hasPhotos && <div className="form-photos"><h3>{L("Photos")}</h3><Attachments entityType="form_submission" entityId={entryId} projectId={projectId} emptyText={L("No photos.")} /></div>}
     </div>
   );
 }

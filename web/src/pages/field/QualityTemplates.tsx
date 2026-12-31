@@ -11,8 +11,9 @@ import { SBadge } from '../../components/field/StatusBadge';
 import { Badge, Banner, DataTable, Drawer, ErrorBanner, Field, FilterBar, Loading, SearchInput, toast, useBusy } from '../../components/ui';
 import { useTemplates } from './QualityInspections';
 
+import { L } from '../../lib/i18n';
 const ITEM_TYPES: { value: ChecklistItemType; label: string }[] = [
-  { value: 'yes_no', label: 'Pass / fail / N/A' }, { value: 'value', label: 'Measured value' }, { value: 'photo', label: 'Photo' }, { value: 'text', label: 'Text' },
+  { value: 'yes_no', label: L("Pass / fail / N/A") }, { value: 'value', label: L("Measured value") }, { value: 'photo', label: L("Photo") }, { value: 'text', label: L("Text") },
 ];
 const MGMT = ['coordinator', 'manager', 'admin'];
 
@@ -31,20 +32,20 @@ export function TemplatesTab() {
   return (
     <>
       <ErrorBanner error={tpl.error} onRetry={tpl.reload} />
-      <FilterBar right={canEdit && <button className="primary" onClick={() => setEditing('new')}><Plus size={14} aria-hidden />New checklist</button>}>
-        <SearchInput value={term} onChange={setTerm} placeholder="Code or name" />
+      <FilterBar right={canEdit && <button className="primary" onClick={() => setEditing('new')}><Plus size={14} aria-hidden />{L("New checklist")}</button>}>
+        <SearchInput value={term} onChange={setTerm} placeholder={L("Code or name")} />
       </FilterBar>
       <DataTable rows={rows} loading={!tpl.data} exportName="checklist-templates" onRowClick={canEdit ? (r) => setEditing(r) : undefined}
-        empty={{ title: 'No checklists', body: 'Create inspection checklists (ITPs) used for hold points before casting.' }}
+        empty={{ title: L("No checklists yet"), body: L("Create the checklists inspectors fill in — for example a pre-pour check that clears the hold point before casting.") }}
         columns={[
-          { key: 'code', label: 'Code', id: true },
-          { key: 'name', label: 'Name' },
-          { key: 'scope', label: 'Scope', value: (r) => (r.project_id ? 'This project' : 'Company-wide'), render: (r) => <Badge tone={r.project_id ? 'primary' : 'neutral'} label={r.project_id ? 'This project' : 'Company-wide'} icon={null} /> },
-          { key: 'element_types', label: 'Element types', value: (r) => r.element_types.join(', ') || 'Any' },
-          { key: 'hold_activities', label: 'Clears hold points', value: (r) => r.hold_activities.join(', ') },
-          { key: 'items', label: 'Items', align: 'right', value: (r) => r.checklist_template_items.filter((i) => !i.deleted_at).length },
-          { key: 'version', label: 'Version', align: 'right' },
-          { key: 'is_active', label: 'Status', value: (r) => (r.is_active ? 'Active' : 'Inactive'), render: (r) => <SBadge value={r.is_active ? 'active' : 'inactive'} /> },
+          { key: 'code', label: L("Code"), id: true },
+          { key: 'name', label: L("Name") },
+          { key: 'scope', label: L("Scope"), value: (r) => (r.project_id ? 'This project' : 'Company-wide'), render: (r) => <Badge tone={r.project_id ? 'primary' : 'neutral'} label={r.project_id ? L("This project") : L("Company-wide")} icon={null} /> },
+          { key: 'element_types', label: L("Element types"), hidden: true, value: (r) => r.element_types.join(', ') || 'Any' },
+          { key: 'hold_activities', label: L("Clears hold points"), value: (r) => r.hold_activities.join(', ') },
+          { key: 'items', label: L("Items"), align: 'right', value: (r) => r.checklist_template_items.filter((i) => !i.deleted_at).length },
+          { key: 'version', label: L("Version"), hidden: true, align: 'right' },
+          { key: 'is_active', label: L("Status"), value: (r) => (r.is_active ? 'Active' : 'Inactive'), render: (r) => <SBadge value={r.is_active ? 'active' : 'inactive'} /> },
         ]} />
       {editing && <TemplateEditor tpl={editing === 'new' ? null : editing} canCompany={!!role && MGMT.includes(role)} onClose={() => setEditing(null)} />}
     </>
@@ -88,25 +89,25 @@ function TemplateEditor({ tpl, canCompany, onClose }: { tpl: Tpl | null; canComp
         unit: i.item_type === 'value' ? optStr(i.unit) : undefined, photo_required: i.photo_required || i.item_type === 'photo', is_critical: i.is_critical,
       })),
     });
-    toast.success(`Checklist ${form.code.trim()} saved`);
+    toast.success(`${L("Checklist")} ${form.code.trim()} ${L("saved")}`);
     onClose();
   });
 
   return (
-    <Drawer size="lg" title={tpl ? `${tpl.code} — ${tpl.name}` : 'New checklist'} subtitle={tpl ? `Version ${tpl.version} · editing a used checklist creates a new version` : undefined}
+    <Drawer size="lg" title={tpl ? `${tpl.code} — ${tpl.name}` : L("New checklist")} subtitle={tpl ? `${L("Version")} ${tpl.version} ${L("· editing a used checklist creates a new version")}` : undefined}
       onClose={onClose} footer={<>
-        <button onClick={onClose}>{readOnly ? 'Close' : 'Cancel'}</button>
-        {!readOnly && <button className="primary" disabled={busy || !items.data && !!tpl} onClick={() => void save()}>{busy && <span className="spinner" />}Save checklist</button>}
+        <button onClick={onClose}>{readOnly ? L("Close") : L("Cancel")}</button>
+        {!readOnly && <button className="primary" disabled={busy || !items.data && !!tpl} onClick={() => void save()}>{busy && <span className="spinner" />}{L("Save checklist")}</button>}
       </>}>
       <ErrorBanner error={error ?? items.error} />
-      {readOnly && <Banner tone="info">Company-wide checklists can only be changed by coordinators, managers and administrators.</Banner>}
+      {readOnly && <Banner tone="info">{L("Company-wide checklists can only be changed by coordinators, managers and administrators.")}</Banner>}
       <fieldset disabled={readOnly} style={{ border: 0, padding: 0, margin: 0 }}>
         <div className="form-grid">
-          <Field label="Code" required><input data-autofocus value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} placeholder="PREPOUR-SLAB" /></Field>
-          <Field label="Name" required><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
-          <Field label="Name (Amharic)"><input lang="am" value={form.name_am} onChange={(e) => setForm({ ...form, name_am: e.target.value })} /></Field>
-          <Field label="Description" wide><input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></Field>
-          <Field label="Applies to element types" wide hint="None ticked = any element type">
+          <Field label={L("Code")} required><input data-autofocus value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} placeholder={L("PREPOUR-SLAB")} /></Field>
+          <Field label={L("Name")} required><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
+          <Field label={L("Name (Amharic)")}><input lang="am" value={form.name_am} onChange={(e) => setForm({ ...form, name_am: e.target.value })} /></Field>
+          <Field label={L("Description")} wide><input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></Field>
+          <Field label={L("Applies to element types")} wide hint={L("None ticked = any element type")}>
             <div className="check-list">
               {ELEMENT_TYPES.map((t) => (
                 <label key={t}><input type="checkbox" checked={form.element_types.includes(t)}
@@ -114,38 +115,38 @@ function TemplateEditor({ tpl, canCompany, onClose }: { tpl: Tpl | null; canComp
               ))}
             </div>
           </Field>
-          <Field label="Clears hold-point activities" wide hint={holdOptions.length ? `Comma-separated activity names. Hold points: ${holdOptions.join(', ')}` : 'Comma-separated activity names (hold points)'}>
-            <input value={form.hold_activities} onChange={(e) => setForm({ ...form, hold_activities: e.target.value })} placeholder="rebar & formwork inspection" />
+          <Field label={L("Clears hold-point activities")} wide hint={holdOptions.length ? `${L("Comma-separated activity names. Hold points:")} ${holdOptions.join(', ')}` : L("Comma-separated activity names (hold points)")}>
+            <input value={form.hold_activities} onChange={(e) => setForm({ ...form, hold_activities: e.target.value })} placeholder={L("rebar & formwork inspection")} />
           </Field>
-          <Field label="Active" check><input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} /></Field>
-          {canCompany && !tpl && <Field label="Company-wide (all projects)" check><input type="checkbox" checked={form.company} onChange={(e) => setForm({ ...form, company: e.target.checked })} /></Field>}
+          <Field label={L("Active")} check><input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} /></Field>
+          {canCompany && !tpl && <Field label={L("Company-wide (all projects)")} check><input type="checkbox" checked={form.company} onChange={(e) => setForm({ ...form, company: e.target.checked })} /></Field>}
         </div>
-        <h3 className="mt-2">Items</h3>
+        <h3 className="mt-2">{L("Items")}</h3>
         {tpl && !items.data && <Loading lines={4} />}
         <DataTable rows={list.map((x, i) => ({ ...x, _i: i }))} rowKey={(r) => r.id} maxHeight="none" virtual={false} columns={[
           { key: 'seq', label: '#', align: 'right', width: 36, sortable: false, value: (r) => r._i + 1 },
-          { key: 'text', label: 'Check', sortable: false, render: (r) => <input aria-label={`Item ${r._i + 1} text`} value={r.text} onChange={(e) => setItem(r._i, { text: e.target.value })} style={{ width: '100%', minWidth: 220 }} /> },
-          { key: 'item_type', label: 'Type', sortable: false, render: (r) => (
-            <select aria-label="Type" value={r.item_type} onChange={(e) => setItem(r._i, { item_type: e.target.value as ChecklistItemType })}>
+          { key: 'text', label: L("Check"), sortable: false, render: (r) => <input aria-label={`${L("Item")} ${r._i + 1} text`} value={r.text} onChange={(e) => setItem(r._i, { text: e.target.value })} style={{ width: '100%', minWidth: 220 }} /> },
+          { key: 'item_type', label: L("Type"), sortable: false, render: (r) => (
+            <select aria-label={L("Type")} value={r.item_type} onChange={(e) => setItem(r._i, { item_type: e.target.value as ChecklistItemType })}>
               {ITEM_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
             </select>) },
-          { key: 'range', label: 'Tolerance', sortable: false, render: (r) => r.item_type !== 'value' ? <span className="muted-dash">—</span> : (
+          { key: 'range', label: L("Tolerance"), sortable: false, render: (r) => r.item_type !== 'value' ? <span className="muted-dash">—</span> : (
             <span className="nowrap">
-              <input aria-label="Min" style={{ width: 60 }} value={r.min_value} onChange={(e) => setItem(r._i, { min_value: e.target.value })} placeholder="min" />–
-              <input aria-label="Max" style={{ width: 60 }} value={r.max_value} onChange={(e) => setItem(r._i, { max_value: e.target.value })} placeholder="max" />
-              <input aria-label="Unit" style={{ width: 50 }} value={r.unit} onChange={(e) => setItem(r._i, { unit: e.target.value })} placeholder="mm" />
+              <input aria-label={L("Min")} style={{ width: 60 }} value={r.min_value} onChange={(e) => setItem(r._i, { min_value: e.target.value })} placeholder="min" />–
+              <input aria-label={L("Max")} style={{ width: 60 }} value={r.max_value} onChange={(e) => setItem(r._i, { max_value: e.target.value })} placeholder="max" />
+              <input aria-label={L("Unit")} style={{ width: 50 }} value={r.unit} onChange={(e) => setItem(r._i, { unit: e.target.value })} placeholder="mm" />
             </span>) },
-          { key: 'is_critical', label: 'Critical', align: 'center', sortable: false, render: (r) => <input type="checkbox" aria-label="Critical" checked={r.is_critical} onChange={(e) => setItem(r._i, { is_critical: e.target.checked })} /> },
-          { key: 'photo_required', label: 'Photo', align: 'center', sortable: false, render: (r) => <input type="checkbox" aria-label="Photo required" checked={r.photo_required || r.item_type === 'photo'} disabled={r.item_type === 'photo'} onChange={(e) => setItem(r._i, { photo_required: e.target.checked })} /> },
+          { key: 'is_critical', label: L("Critical"), align: 'center', sortable: false, render: (r) => <input type="checkbox" aria-label={L("Critical")} checked={r.is_critical} onChange={(e) => setItem(r._i, { is_critical: e.target.checked })} /> },
+          { key: 'photo_required', label: L("Photo"), align: 'center', sortable: false, render: (r) => <input type="checkbox" aria-label={L("Photo required")} checked={r.photo_required || r.item_type === 'photo'} disabled={r.item_type === 'photo'} onChange={(e) => setItem(r._i, { photo_required: e.target.checked })} /> },
           { key: 'ops', label: '', sortable: false, noExport: true, render: (r) => (
             <span className="nowrap">
-              <button className="icon-btn" aria-label="Move up" disabled={r._i === 0} onClick={() => move(r._i, -1)}><ArrowUp size={14} /></button>
-              <button className="icon-btn" aria-label="Move down" disabled={r._i === list.length - 1} onClick={() => move(r._i, 1)}><ArrowDown size={14} /></button>
-              <button className="icon-btn" aria-label="Remove item" onClick={() => edit((l) => l.filter((_, j) => j !== r._i))}><Trash2 size={14} /></button>
+              <button className="icon-btn" aria-label={L("Move up")} disabled={r._i === 0} onClick={() => move(r._i, -1)}><ArrowUp size={14} /></button>
+              <button className="icon-btn" aria-label={L("Move down")} disabled={r._i === list.length - 1} onClick={() => move(r._i, 1)}><ArrowDown size={14} /></button>
+              <button className="icon-btn" aria-label={L("Remove item")} onClick={() => edit((l) => l.filter((_, j) => j !== r._i))}><Trash2 size={14} /></button>
             </span>) },
         ]} />
-        <button className="mt-2" onClick={() => edit((l) => [...l, blank()])}><Plus size={14} aria-hidden />Add item</button>
-        <p className="muted small-text">A failed <strong>critical</strong> item fails the inspection; failed non-critical items give a conditional pass (hold point still clears).</p>
+        <button className="mt-2" onClick={() => edit((l) => [...l, blank()])}><Plus size={14} aria-hidden />{L("Add item")}</button>
+        <p className="muted small-text">{L("A failed")}{' '}<strong>critical</strong>{' '}{L("item fails the inspection; failed non-critical items give a conditional pass (hold point still clears).")}</p>
       </fieldset>
     </Drawer>
   );

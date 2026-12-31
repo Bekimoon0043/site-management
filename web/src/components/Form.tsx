@@ -1,4 +1,5 @@
 import { isValidElement, useEffect, useId, useState, type ReactNode } from 'react';
+import { tr } from '../lib/tr';
 import { CircleAlert, Search, X } from 'lucide-react';
 import { ethiopianLabel } from '../lib/calendar';
 
@@ -21,10 +22,10 @@ export function Field({ label, children, hint, error, wide, required, check }: {
   const eth = ethiopianHint(children);
   return (
     <label className={`field${wide ? ' wide' : ''}${check ? ' check' : ''}`}>
-      <span>{label}{required && <span className="req" aria-hidden>*</span>}</span>
+      <span>{tr(label)}{required && <span className="req" aria-hidden>*</span>}</span>
       {children}
       {eth && <small className="hint eth-date" lang="am">{eth}</small>}
-      {error ? <small className="err"><CircleAlert size={12} aria-hidden />{error}</small> : hint && <small className="hint">{hint}</small>}
+      {error ? <small className="err"><CircleAlert size={12} aria-hidden />{error}</small> : hint && <small className="hint">{tr(hint)}</small>}
     </label>
   );
 }
@@ -35,7 +36,7 @@ export function Select<V extends string>({ value, onChange, options, placeholder
 }) {
   return (
     <select value={value} onChange={(e) => onChange(e.target.value as V | '')} disabled={disabled} aria-label={ariaLabel}>
-      <option value="">{placeholder ?? 'All'}</option>
+      <option value="">{tr(placeholder ?? 'All')}</option>
       {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
     </select>
   );
@@ -74,10 +75,10 @@ export function FilterSelect<V extends string>({ label, value, onChange, options
   const id = useId();
   return (
     <span className={`filter-chip${value ? ' active' : ''}`}>
-      <label className="chip-label" htmlFor={id}>{label}{value ? ':' : ''}</label>
+      <label className="chip-label" htmlFor={id}>{tr(label)}{value ? ':' : ''}</label>
       <select id={id} value={value} onChange={(e) => onChange(e.target.value as V | '')}>
-        <option value="">{allLabel}</option>
-        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        <option value="">{tr(allLabel)}</option>
+        {options.map((o) => <option key={o.value} value={o.value}>{tr(o.label)}</option>)}
       </select>
       {value && <button className="chip-clear" aria-label={`Clear ${label}`} onClick={() => onChange('')}><X size={12} /></button>}
     </span>
@@ -89,7 +90,7 @@ export function FilterDate({ label, value, onChange }: { label: string; value: s
   const id = useId();
   return (
     <span className={`filter-chip${value ? ' active' : ''}`}>
-      <label className="chip-label" htmlFor={id}>{label}</label>
+      <label className="chip-label" htmlFor={id}>{tr(label)}</label>
       <input id={id} type="date" value={value} onChange={(e) => onChange(e.target.value)} />
       {value && <button className="chip-clear" aria-label={`Clear ${label}`} onClick={() => onChange('')}><X size={12} /></button>}
     </span>
@@ -100,7 +101,7 @@ export function FilterDate({ label, value, onChange }: { label: string; value: s
 export function FilterToggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
     <label className={`filter-chip toggle${checked ? ' active' : ''}`}>
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />{label}
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />{tr(label)}
     </label>
   );
 }
@@ -110,7 +111,7 @@ export function FilterText({ label, value, onChange, placeholder }: { label: str
   const [v, setV] = useDebounced(value, onChange);
   return (
     <span className={`filter-chip${value ? ' active' : ''}`}>
-      <span className="chip-label">{label}</span>
+      <span className="chip-label">{tr(label)}</span>
       <input value={v} placeholder={placeholder ?? 'any'} onChange={(e) => setV(e.target.value)} style={{ width: 120 }} aria-label={label} />
       {value && <button className="chip-clear" aria-label={`Clear ${label}`} onClick={() => { setV(''); onChange(''); }}><X size={12} /></button>}
     </span>

@@ -33,9 +33,23 @@ Supabase API the apps use (auth, REST under RLS, RPCs, storage, the admin-users 
 `web/.env` and `mobile/.env` point at it. First start creates a demo project and users
 (`admin@`, `manager@`, `coordinator@`, `office@`, `site@`, `store@`, `procurement@`, `gate@`, `client@site.local`, password `demo1234`).
 To reset: stop the server and delete `local-server/data/pg` and `local-server/data/storage`.
-Moving to hosted Supabase later = follow section 1 and change the two `.env` files.
+For production, see section 1.
 
-## 1. Supabase
+## 1. Database and deployment
+
+**Production (current): Neon + Railway.** Follow
+[docs/DEPLOY-NEON-RAILWAY.md](docs/DEPLOY-NEON-RAILWAY.md): Neon Postgres + Neon object storage, the API
+(`local-server/`, Railway service `api`), the web console (`web/`, Railway service `web`), the cron
+service, the data migration from Supabase, rollback and the security checklist.
+
+Deploy files: `local-server/Dockerfile` + `local-server/railway.toml` (api, built from the repo root) and
+`web/Dockerfile` + `web/railway.toml` (web, Root Directory = `web`). There is intentionally **no** Dockerfile
+or `railway.toml` at the repo root — a service with an empty Root Directory must point its config file at
+`/local-server/railway.toml`.
+
+### Legacy: hosted Supabase
+
+Kept for reference and as the rollback target until the Neon cut-over is final.
 
 1. Create a project at <https://supabase.com> (pick the region closest to Ethiopia, e.g. `eu-central-1`, or self-host if data must stay in-country).
 2. Apply the database:
@@ -44,7 +58,8 @@ Moving to hosted Supabase later = follow section 1 and change the two `.env` fil
    npx supabase link --project-ref <your-project-ref>
    npx supabase db push --include-seed
    ```
-   Without the CLI: open **SQL Editor** and run, in order, the four files in `supabase/migrations/`, then `supabase/seed.sql`.
+   Without the CLI: open **SQL Editor** and run every file in `supabase/migrations/` (77 at the time of writing) in
+   filename order, then `supabase/seed.sql` — or use the combined `supabase/setup-1.sql` … `setup-4.sql`.
 3. Deploy the Edge Functions:
    ```bash
    npx supabase functions deploy admin-users --use-api
@@ -93,7 +108,7 @@ See `mobile/README.md` for development builds (needed for the encrypted database
 
 ```bash
 npm install
-npm run test:db     # runs all migrations in an in-process Postgres and exercises the full cycle (52 checks)
+npm run test:db     # runs all migrations in an in-process Postgres (PGlite) and every DB test suite in supabase/tests
 ```
 
 ## How it fits together

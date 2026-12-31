@@ -11,6 +11,7 @@ import type { FlatRow } from './tree';
 import { d2, type SchedHeader, type SchedLink, type SchedTask } from './data';
 import { editRpc, formatPredecessors, parseDuration, parsePredecessors } from './editing';
 
+import { L } from '../../lib/i18n';
 type Col = 'name' | 'duration' | 'start' | 'preds' | 'constraint';
 const EDIT_COLS: Col[] = ['name', 'duration', 'start', 'preds', 'constraint'];
 
@@ -42,7 +43,7 @@ export function EditGrid({ schedule, tasks, rows, byId, links, resources, assign
     try {
       const r = await fn();
       const moved = Number(r.moved ?? 0);
-      toast.success(`${String(r.summary ?? r.undone ?? 'Saved')}${moved ? ` · ${moved} task${moved === 1 ? '' : 's'} moved` : ''}`);
+      toast.success(`${String(r.summary ?? r.undone ?? 'Saved')}${moved ? ` · ${moved} ${moved === 1 ? L('task') : L('tasks')} ${L('moved')}` : ''}`);
       after?.(r);
     } catch (e) {
       toast.error((e as Error).message);
@@ -55,31 +56,31 @@ export function EditGrid({ schedule, tasks, rows, byId, links, resources, assign
     (r) => { if (r.task_id) setSel(String(r.task_id)); });
 
   const add = (kind: 'task' | 'milestone' | 'summary') => run(
-    () => editRpc('edit_schedule', { schedule_id: schedule.id, action: 'add_task', kind, name: kind === 'milestone' ? 'New milestone' : kind === 'summary' ? 'New summary' : 'New task',
+    () => editRpc('edit_schedule', { schedule_id: schedule.id, action: 'add_task', kind, name: kind === 'milestone' ? L('New milestone') : kind === 'summary' ? L('New summary') : L('New task'),
       ...(cur ? { after_task_id: cur.id } : {}) } as never),
     (r) => { const id = String(r.task_id); setSel(id); setEditing({ id, col: 'name', value: kind === 'milestone' ? 'New milestone' : kind === 'summary' ? 'New summary' : 'New task' }); });
   const del = async () => {
     if (!cur) return;
-    const ok = await confirm({ title: `Delete “${cur.name}”?`, body: cur.is_summary ? 'Its sub-tasks and their links are deleted too. You can undo it.' : 'Its links are removed too. You can undo it.', confirm: 'Delete', danger: true });
+    const ok = await confirm({ title: `Delete “${cur.name}”?`, body: cur.is_summary ? L('Its sub-tasks and their links are deleted too. You can undo it.') : L('Its links are removed too. You can undo it.'), confirm: 'Delete', danger: true });
     if (ok) void edit({ action: 'delete_task', task_id: cur.id });
   };
   const linkSelected = () => {
     const ids = (multi.length >= 2 ? multi : []).filter((id) => byId.has(id) && !byId.get(id)!.is_summary);
-    if (ids.length < 2) { toast.error('Select two or more detailed tasks (Ctrl+click or Space), in the order to link them'); return; }
+    if (ids.length < 2) { toast.error(L('Select two or more detailed tasks (Ctrl+click or Space), in the order to link them')); return; }
     void run(async () => {
       let last: Record<string, unknown> = {};
       for (let k = 1; k < ids.length; k++) last = await editRpc('edit_schedule', { schedule_id: schedule.id, action: 'add_link', pred_task_id: ids[k - 1], succ_task_id: ids[k], link_type: 'FS' } as never);
-      return { ...last, summary: `Linked ${ids.length} tasks finish-to-start` };
+      return { ...last, summary: `${L('Linked')} ${ids.length} tasks finish-to-start` };
     }, () => setMulti([]));
   };
   const unlinkSelected = () => {
     const ids = multi.length >= 2 ? multi : [];
     const pairs = (links ?? []).filter((l) => ids.includes(l.pred_task_id) && ids.includes(l.succ_task_id));
-    if (!pairs.length) { toast.error('Select two linked tasks to remove the link between them'); return; }
+    if (!pairs.length) { toast.error(L('Select two linked tasks to remove the link between them')); return; }
     void run(async () => {
       let last: Record<string, unknown> = {};
       for (const l of pairs) last = await editRpc('edit_schedule', { schedule_id: schedule.id, action: 'delete_link', pred_task_id: l.pred_task_id, succ_task_id: l.succ_task_id, link_type: l.link_type } as never);
-      return { ...last, summary: `Removed ${pairs.length} link${pairs.length === 1 ? '' : 's'}` };
+      return { ...last, summary: `${L('Removed')} ${pairs.length} ${pairs.length === 1 ? L('link') : L('links')}` };
     }, () => setMulti([]));
   };
   const undo = () => run(() => editRpc('undo_schedule_edit', { schedule_id: schedule.id }));
@@ -150,7 +151,7 @@ export function EditGrid({ schedule, tasks, rows, byId, links, resources, assign
       return (
         <td className={`eg-cell editing ${cls}`}>
           {col === 'constraint' ? (
-            <select autoFocus value={editing.value} onChange={(e) => setEditing({ ...editing, value: e.target.value })} onBlur={() => commit()} onKeyDown={keyDown} aria-label="Constraint">
+            <select autoFocus value={editing.value} onChange={(e) => setEditing({ ...editing, value: e.target.value })} onBlur={() => commit()} onKeyDown={keyDown} aria-label={L('Constraint')}>
               {CONSTRAINT_TYPES.map((c) => <option key={c.value} value={c.value}>{c.code} — {c.label}</option>)}
             </select>
           ) : (
@@ -163,7 +164,7 @@ export function EditGrid({ schedule, tasks, rows, byId, links, resources, assign
     }
     return (
       <td className={`eg-cell${editable ? ' editable' : ''} ${cls}`} onDoubleClick={() => editable && startEdit(t, col)}
-        title={editable ? 'Double-click to edit' : undefined}>{text}</td>
+        title={editable ? L('Double-click to edit') : undefined}>{text}</td>
     );
   };
 
@@ -171,31 +172,31 @@ export function EditGrid({ schedule, tasks, rows, byId, links, resources, assign
 
   return (
     <div className="edit-plan">
-      <div className="eg-toolbar no-print" role="toolbar" aria-label="Edit the plan">
-        <button className="small primary" disabled={busy} onClick={() => void add('task')} title="Add a task below the selected one (Insert)"><Plus size={14} />Task</button>
-        <button className="small" disabled={busy} onClick={() => void add('milestone')}><Diamond size={14} />Milestone</button>
-        <button className="small" disabled={busy} onClick={() => void add('summary')}><FolderPlus size={14} />Summary</button>
+      <div className="eg-toolbar no-print" role="toolbar" aria-label={L('Edit the plan')}>
+        <button className="small primary" disabled={busy} onClick={() => void add('task')} title={L('Add a task below the selected one (Insert)')}><Plus size={14} />{L('Task')}</button>
+        <button className="small" disabled={busy} onClick={() => void add('milestone')}><Diamond size={14} />{L('Milestone')}</button>
+        <button className="small" disabled={busy} onClick={() => void add('summary')}><FolderPlus size={14} />{L('Summary')}</button>
         <span className="eg-sep" />
-        <button className="small icon-only" disabled={busy || !cur} onClick={() => cur && void edit({ action: 'outdent', task_id: cur.id })} title="Outdent (Alt+Shift+←)" aria-label="Outdent"><IndentDecrease size={15} /></button>
-        <button className="small icon-only" disabled={busy || !cur} onClick={() => cur && void edit({ action: 'indent', task_id: cur.id })} title="Indent (Alt+Shift+→)" aria-label="Indent"><IndentIncrease size={15} /></button>
-        <button className="small icon-only" disabled={busy || !cur} onClick={() => cur && void edit({ action: 'move', task_id: cur.id, direction: 'up' })} title="Move up (Alt+↑)" aria-label="Move up"><ArrowUp size={15} /></button>
-        <button className="small icon-only" disabled={busy || !cur} onClick={() => cur && void edit({ action: 'move', task_id: cur.id, direction: 'down' })} title="Move down (Alt+↓)" aria-label="Move down"><ArrowDown size={15} /></button>
+        <button className="small icon-only" disabled={busy || !cur} onClick={() => cur && void edit({ action: 'outdent', task_id: cur.id })} title={L('Outdent (Alt+Shift+←)')} aria-label={L('Outdent')}><IndentDecrease size={15} /></button>
+        <button className="small icon-only" disabled={busy || !cur} onClick={() => cur && void edit({ action: 'indent', task_id: cur.id })} title={L('Indent (Alt+Shift+→)')} aria-label={L('Indent')}><IndentIncrease size={15} /></button>
+        <button className="small icon-only" disabled={busy || !cur} onClick={() => cur && void edit({ action: 'move', task_id: cur.id, direction: 'up' })} title={L('Move up (Alt+↑)')} aria-label={L('Move up')}><ArrowUp size={15} /></button>
+        <button className="small icon-only" disabled={busy || !cur} onClick={() => cur && void edit({ action: 'move', task_id: cur.id, direction: 'down' })} title={L('Move down (Alt+↓)')} aria-label={L('Move down')}><ArrowDown size={15} /></button>
         <span className="eg-sep" />
-        <button className="small" disabled={busy || multi.length < 2} onClick={linkSelected} title="Link the ticked tasks finish-to-start, in the order ticked"><Link2 size={14} />Link{multi.length ? ` (${multi.length})` : ''}</button>
-        <button className="small" disabled={busy || multi.length < 2} onClick={unlinkSelected}><Unlink size={14} />Unlink</button>
-        <button className="small" disabled={busy || !cur} onClick={() => void del()} title="Delete (Del)"><Trash2 size={14} />Delete</button>
+        <button className="small" disabled={busy || multi.length < 2} onClick={linkSelected} title={L('Link the ticked tasks finish-to-start, in the order ticked')}><Link2 size={14} />{L('Link')}{multi.length ? ` (${multi.length})` : ''}</button>
+        <button className="small" disabled={busy || multi.length < 2} onClick={unlinkSelected}><Unlink size={14} />{L('Unlink')}</button>
+        <button className="small" disabled={busy || !cur} onClick={() => void del()} title={L('Delete (Del)')}><Trash2 size={14} />{L('Delete')}</button>
         <span className="grow" />
-        {busy && <span className="spinner" aria-label="Saving" />}
-        <button className="small" disabled={busy || !lastEdit} onClick={() => void undo()} title={lastEdit ? `Undo: ${lastEdit.summary} (Ctrl+Z)` : 'Nothing to undo'}><Undo2 size={14} />Undo</button>
-        <Popover align="right" trigger={(p) => <button {...p} className="small" aria-label="Edit history"><History size={14} />History</button>}>
+        {busy && <span className="spinner" aria-label={L('Saving')} />}
+        <button className="small" disabled={busy || !lastEdit} onClick={() => void undo()} title={lastEdit ? `${L('Undo')}: ${lastEdit.summary} ${L('(Ctrl+Z)')}` : L('Nothing to undo')}><Undo2 size={14} />{L('Undo')}</button>
+        <Popover align="right" trigger={(p) => <button {...p} className="small" aria-label={L('Edit history')}><History size={14} />{L('History')}</button>}>
           {() => (
             <div className="eg-history">
-              <div className="menu-label">Recent edits</div>
-              {!edits?.length ? <p className="muted small-text pad">No edits in the app yet.</p> : (
+              <div className="menu-label">{L('Recent edits')}</div>
+              {!edits?.length ? <p className="muted small-text pad">{L('No edits in the app yet.')}</p> : (
                 <ul>{edits.map((e) => (
                   <li key={e.id} className={e.undone_at ? 'undone' : ''}>
                     <span>{e.summary}{e.moved ? <span className="muted"> · {e.moved} moved</span> : null}</span>
-                    <span className="muted small-text">{new Date(e.created_at).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}{e.undone_at ? ' · undone' : ''}</span>
+                    <span className="muted small-text">{new Date(e.created_at).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}{e.undone_at ? L(' · undone') : ''}</span>
                   </li>
                 ))}</ul>
               )}
@@ -204,11 +205,11 @@ export function EditGrid({ schedule, tasks, rows, byId, links, resources, assign
         </Popover>
       </div>
 
-      <div className="eg-wrap" ref={box} tabIndex={0} onKeyDown={onKey} aria-label="Plan table — arrows move, Enter edits, Insert adds, Del deletes, Space ticks for linking">
+      <div className="eg-wrap" ref={box} tabIndex={0} onKeyDown={onKey} aria-label={L('Plan table — arrows move, Enter edits, Insert adds, Del deletes, Space ticks for linking')}>
         <table className="edit-grid">
           <thead><tr>
-            <th className="eg-num">UID</th><th>WBS</th><th className="eg-name">Task name</th><th className="eg-num">Duration</th><th>Start</th><th>Finish</th>
-            <th>Predecessors</th><th>Resources</th><th>Constraint</th><th className="eg-num">Float</th>
+            <th className="eg-num">UID</th><th>WBS</th><th className="eg-name">{L('Task name')}</th><th className="eg-num">{L('Duration')}</th><th>{L('Start')}</th><th>{L('Finish')}</th>
+            <th>{L('Predecessors')}</th><th>{L('Resources')}</th><th>{L('Constraint')}</th><th className="eg-num">{L('Float')}</th>
           </tr></thead>
           <tbody>
             {rows.map((r) => {
@@ -219,15 +220,15 @@ export function EditGrid({ schedule, tasks, rows, byId, links, resources, assign
               return (
                 <tr key={t.id} data-row={t.id} className={`${sel === t.id ? 'sel' : ''}${t.is_summary ? ' summary' : ''}${t.is_critical && !t.is_summary ? ' crit' : ''}`}
                   onClick={(e) => { setSel(t.id); if (e.ctrlKey || e.metaKey) setMulti((m) => (m.includes(t.id) ? m.filter((x) => x !== t.id) : [...m, t.id])); }}>
-                  <td className="eg-num muted">{ticked >= 0 ? <span className="eg-tick" title={`Link order ${ticked + 1}`}>{ticked + 1}</span> : t.msp_uid}</td>
+                  <td className="eg-num muted">{ticked >= 0 ? <span className="eg-tick" title={`${L('Link order')} ${ticked + 1}`}>{ticked + 1}</span> : t.msp_uid}</td>
                   <td className="muted small-text">{t.wbs}</td>
                   {cell(t, 'name', (
                     <span className="tree-name" style={{ paddingLeft: r.depth * 16 }}>
-                      {r.hasKids ? <button type="button" className="caret" aria-label={r.expanded ? 'Collapse' : 'Expand'} onClick={(e) => { e.stopPropagation(); onToggle(r.i); }}>
+                      {r.hasKids ? <button type="button" className="caret" aria-label={r.expanded ? L('Collapse') : L('Expand')} onClick={(e) => { e.stopPropagation(); onToggle(r.i); }}>
                         {r.expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}</button> : <span style={{ width: 18 }} />}
                       {t.is_milestone ? '◆ ' : ''}{t.name}
-                      {t.origin === 'app' && <span className="eg-origin" title="Created in the app — export to MS Project before re-importing">app</span>}
-                      <button type="button" className="link-btn eg-open" onClick={(e) => { e.stopPropagation(); onOpen(t.id); }} aria-label={`Open ${t.name}`}>open</button>
+                      {t.origin === 'app' && <span className="eg-origin" title={L('Created in the app — export to MS Project before re-importing')}>app</span>}
+                      <button type="button" className="link-btn eg-open" onClick={(e) => { e.stopPropagation(); onOpen(t.id); }} aria-label={`${L('Open')} ${t.name}`}>open</button>
                     </span>
                   ), 'eg-name')}
                   {cell(t, 'duration', t.is_milestone ? '0 d' : `${num(t.duration_days, 1)} d`, 'eg-num')}
@@ -244,9 +245,8 @@ export function EditGrid({ schedule, tasks, rows, byId, links, resources, assign
         </table>
       </div>
       <p className="muted small-text no-print">
-        Double-click a cell to edit · Enter/F2 rename · Tab next column · Insert add · Del delete · Alt+Shift+→/← indent/outdent · Alt+↑/↓ move ·
-        Ctrl+click or Space tick tasks, then Link · Ctrl+Z undo. Predecessors like <code>12, 15SS, 20FS+2d, 9SS+50%</code>.
-        Dates are re-planned with the critical path after every change. Re-importing from MS Project replaces these edits — use <b>Export to MS Project (XML)</b> first.
+        {L('Double-click a cell to edit · Enter/F2 rename · Tab next column · Insert add · Del delete · Alt+Shift+→/← indent/outdent · Alt+↑/↓ move · Ctrl+click or Space tick tasks, then Link · Ctrl+Z undo. Predecessors like')}{' '}<code>{L('12, 15SS, 20FS+2d, 9SS+50%')}</code>.
+        Dates are re-planned with the critical path after every change. Re-importing from MS Project replaces these edits — use <b>{L('Export to MS Project (XML)')}</b> {L('first.')}
       </p>
     </div>
   );

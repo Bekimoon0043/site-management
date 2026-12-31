@@ -3,6 +3,7 @@
 import { useAsync } from '../../lib/hooks';
 import { check, supabase } from '../../lib/supabase';
 import { num } from '../../lib/format';
+import { L } from '../../lib/i18n';
 import { Field } from '../ui';
 
 type Qty = { boq_item_id: string; qty_to_date: number }[] | null | undefined;
@@ -25,10 +26,10 @@ export function VerifyQtyFields({ taskId, qty, draft, setDraft }: { taskId: stri
       {qty.map((x) => {
         const l = byId.get(x.boq_item_id);
         return (
-          <Field key={x.boq_item_id} label={`Verified to date — ${l?.boq_items?.item_no ?? 'BoQ item'}${l?.boq_items?.unit ? ` (${l.boq_items.unit})` : ''}`}
-            hint={l ? `Reported ${num(x.qty_to_date, 2)} · verified before ${num(l.verified_qty, 2)} · planned ${num(l.qty_share, 2)}` : `Reported ${num(x.qty_to_date, 2)}`}>
+          <Field key={x.boq_item_id} label={`${L('Verified to date')} — ${l?.boq_items?.item_no ?? L('BoQ item')}${l?.boq_items?.unit ? ` (${l.boq_items.unit})` : ''}`}
+            hint={l ? `${L('Reported')} ${num(x.qty_to_date, 2)} · ${L('verified before')} ${num(l.verified_qty, 2)} · ${L('planned')} ${num(l.qty_share, 2)}` : `${L('Reported')} ${num(x.qty_to_date, 2)}`}>
             <input type="number" min={0} step="any" inputMode="decimal" value={draft[x.boq_item_id] ?? ''} style={{ width: 150 }}
-              onChange={(e) => setDraft({ ...draft, [x.boq_item_id]: e.target.value })} aria-label={`Verified quantity ${l?.boq_items?.item_no ?? ''}`} />
+              onChange={(e) => setDraft({ ...draft, [x.boq_item_id]: e.target.value })} aria-label={`${L('Verified quantity')} ${l?.boq_items?.item_no ?? ''}`} />
           </Field>
         );
       })}

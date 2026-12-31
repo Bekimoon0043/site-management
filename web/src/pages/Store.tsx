@@ -17,6 +17,7 @@ import { StockAgeingTab } from '../components/store/StockAgeing';
 import {
   Badge, Banner, Card, DataTable, Drawer, ErrorBanner, FilterBar, FilterDate, FilterSelect, FilterText, FilterToggle, Loading, Page, PrintHeader, ReasonModal, SearchInput, Signatures, TabGroups, toast, useHashTab, type TabDef,
 } from '../components/ui';
+import { L as tx } from '../lib/i18n';
 
 export type { BalanceRow } from '../lib/domain';
 
@@ -32,21 +33,21 @@ export function StorePage() {
   const emergency = counts.data?.emergencyOverdue ?? 0;
 
   const groups: { label: string; tabs: TabDef<Tab>[] }[] = [
-    { label: 'Stock', tabs: [{ key: 'balances', label: 'Balance' }, { key: 'low', label: 'Low stock' }, { key: 'bincard', label: 'Bin card' }, { key: 'ageing', label: 'Shelf life', count: (counts.data?.byType.stock_expiry ?? 0) || undefined, hot: true }] },
-    { label: 'Tools', tabs: [{ key: 'tools', label: 'Tools register', count: (counts.data?.byType.tool_overdue ?? 0) || undefined, hot: true }] },
-    { label: 'Movements', tabs: [{ key: 'incoming', label: 'Incoming orders', count: (counts.data?.byType.po_receive ?? 0) || undefined, hot: true }, { key: 'grn', label: 'Receipts (GRN)' }, { key: 'miv', label: 'Issues (MIV)' }, { key: 'mrn', label: 'Returns (MRN)' }, { key: 'transfers', label: 'Transfers' }] },
-    { label: 'Control', tabs: [
-      { key: 'adjustments', label: 'Adjustments', count: counts.data?.byType.adjustment || undefined, hot: true },
-      { key: 'counts', label: 'Stock counts', count: counts.data?.byType.count || undefined, hot: true },
-      { key: 'emergency', label: 'Emergency issues', count: emergency || undefined, hot: true },
+    { label: tx('Stock'), tabs: [{ key: 'balances', label: tx('Balance') }, { key: 'low', label: tx('Low stock') }, { key: 'bincard', label: tx('Bin card') }, { key: 'ageing', label: tx('Shelf life'), count: (counts.data?.byType.stock_expiry ?? 0) || undefined, hot: true }] },
+    { label: tx('Tools'), tabs: [{ key: 'tools', label: tx('Tools register'), count: (counts.data?.byType.tool_overdue ?? 0) || undefined, hot: true }] },
+    { label: tx('Movements'), tabs: [{ key: 'incoming', label: tx('Incoming orders'), count: (counts.data?.byType.po_receive ?? 0) || undefined, hot: true }, { key: 'grn', label: tx('Receipts (GRN)') }, { key: 'miv', label: tx('Issues (MIV)') }, { key: 'mrn', label: tx('Returns (MRN)') }, { key: 'transfers', label: tx('Transfers') }] },
+    { label: tx('Control'), tabs: [
+      { key: 'adjustments', label: tx('Adjustments'), count: counts.data?.byType.adjustment || undefined, hot: true },
+      { key: 'counts', label: tx('Stock counts'), count: counts.data?.byType.count || undefined, hot: true },
+      { key: 'emergency', label: tx('Emergency issues'), count: emergency || undefined, hot: true },
     ] },
   ];
 
   return (
-    <Page title="Store" subtitle="Stock, shelf life, tools, incoming orders, receipts, issues, returns, adjustments and counts">
+    <Page title={tx('Store')} subtitle={tx('Stock, shelf life, tools, incoming orders, receipts, issues, returns, adjustments and counts')}>
       <TabGroups groups={groups} value={tab} onChange={setTab} />
       {emergency > 0 && tab !== 'emergency' && (
-        <Banner tone="error" action={<Link to="/approvals?type=emergency" className="nowrap">Regularise <ArrowRight size={12} aria-hidden /></Link>}>
+        <Banner tone="error" action={<Link to="/approvals?type=emergency" className="nowrap">{tx('Regularise')} <ArrowRight size={12} aria-hidden /></Link>}>
           {emergency} emergency issue{emergency === 1 ? '' : 's'} older than 24 h not yet linked to an approved request (BR-01).
         </Banner>
       )}
@@ -94,32 +95,32 @@ function Balances({ L, projectId, lowOnly }: { L: Lookups; projectId: string; lo
       {!lowOnly && auth.canSeePrices && <InventoryValue projectId={projectId} cur={auth.project?.currency ?? 'ETB'} compact />}
       <ErrorBanner error={q.error} onRetry={q.reload} />
       <FilterBar active={filterCount} onClear={clear}>
-        <SearchInput value={f.q} onChange={(v) => setF('q', v)} placeholder="Material, category" />
-        <FilterSelect label="Store" value={f.store} onChange={(v) => setF('store', v)} options={L.stores.map((s) => ({ value: s.id, label: s.name }))} />
-        <FilterSelect label="Status" value={f.status} onChange={(v) => setF('status', v)} options={[{ value: 'available', label: 'Available' }, { value: 'quarantine', label: 'Quarantine' }]} />
-        <FilterSelect label="Group by" value={f.group} allLabel="None" onChange={(v) => setF('group', v)} options={[{ value: 'store', label: 'Store' }, { value: 'category', label: 'Category' }]} />
-        <FilterToggle label="Hide zero balances" checked={f.zero === '1'} onChange={(v) => setF('zero', v ? '1' : '0')} />
+        <SearchInput value={f.q} onChange={(v) => setF('q', v)} placeholder={tx('Material, category')} />
+        <FilterSelect label={tx('Store')} value={f.store} onChange={(v) => setF('store', v)} options={L.stores.map((s) => ({ value: s.id, label: s.name }))} />
+        <FilterSelect label={tx('Status')} value={f.status} onChange={(v) => setF('status', v)} options={[{ value: 'available', label: tx('Available') }, { value: 'quarantine', label: tx('Quarantine') }]} />
+        <FilterSelect label={tx('Group by')} value={f.group} allLabel="None" onChange={(v) => setF('group', v)} options={[{ value: 'store', label: tx('Store') }, { value: 'category', label: tx('Category') }]} />
+        <FilterToggle label={tx('Hide zero balances')} checked={f.zero === '1'} onChange={(v) => setF('zero', v ? '1' : '0')} />
       </FilterBar>
       <DataTable rows={rows} loading={!q.data} exportName={lowOnly ? 'low-stock' : 'stock-status'} rowKey={(r) => r.store_id + r.material_spec_id + r.stock_status}
         onRowClick={(r) => setBin({ store: r.store_id, spec: r.material_spec_id, status: r.stock_status })} viewKey="stock-balance" stickyFirst
         filtered={filterCount > 0} onClearFilters={clear}
-        empty={lowOnly ? { title: 'Nothing at or below reorder level', body: 'Items appear here when their balance drops to the reorder level set in Materials.' } : { title: 'No stock recorded yet', body: 'Post opening balances under Project setup, or receive a delivery (GRN).' }}
+        empty={lowOnly ? { title: tx('Nothing at or below reorder level'), body: tx('Items appear here when their balance drops to the reorder level set in Materials.') } : { title: tx('No stock recorded yet'), body: tx('Post opening balances under Project setup, or receive a delivery (GRN).') }}
         columns={[
-          { key: 'label', label: 'Material / grade', render: (r) => <>{r.below_reorder && <span className="warn-line" title="At or below reorder level"><TriangleAlert size={14} /></span>} <span className="strong">{r.label}</span></> },
-          { key: 'category', label: 'Category' },
-          { key: 'store_name', label: 'Store' },
-          { key: 'stock_status', label: 'Status', render: (r) => <Badge value={r.stock_status} /> },
-          { key: 'qty', label: 'Balance', align: 'right', render: (r) => <>{num(r.qty, 3)}<span className="unit">{r.uom}</span></> },
-          { key: 'reorder', label: 'vs reorder', value: (r) => (Number(r.reorder_level) ? Number(r.qty) / Number(r.reorder_level) : null), render: (r) => (Number(r.reorder_level) > 0
+          { key: 'label', label: tx('Material / grade'), render: (r) => <>{r.below_reorder && <span className="warn-line" title={tx('At or below reorder level')}><TriangleAlert size={14} /></span>} <span className="strong">{r.label}</span></> },
+          { key: 'category', label: tx('Category') },
+          { key: 'store_name', label: tx('Store') },
+          { key: 'stock_status', label: tx('Status'), render: (r) => <Badge value={r.stock_status} /> },
+          { key: 'qty', label: tx('Balance'), align: 'right', render: (r) => <>{num(r.qty, 3)}<span className="unit">{r.uom}</span></> },
+          { key: 'reorder', label: tx('vs reorder'), value: (r) => (Number(r.reorder_level) ? Number(r.qty) / Number(r.reorder_level) : null), render: (r) => (Number(r.reorder_level) > 0
             ? <div className={`bar${r.below_reorder ? ' warn' : ''}`} style={{ width: 90 }} title={`${num(r.qty, 3)} / ${num(r.reorder_level, 3)}`}><span style={{ width: `${Math.min(100, (Number(r.qty) / (Number(r.reorder_level) * 2)) * 100)}%` }} /></div>
             : <span className="muted-dash">—</span>) },
-          { key: 'reorder_level', label: 'Reorder at', align: 'right', render: (r) => num(r.reorder_level, 3) },
-          { key: 'min_level', label: 'Min', align: 'right', hidden: true, render: (r) => num(r.min_level, 3) },
-          { key: 'last_txn_at', label: 'Last movement', render: (r) => shortDate(r.last_txn_at) },
+          { key: 'reorder_level', label: tx('Reorder at'), align: 'right', render: (r) => num(r.reorder_level, 3) },
+          { key: 'min_level', label: tx('Min'), align: 'right', hidden: true, render: (r) => num(r.min_level, 3) },
+          { key: 'last_txn_at', label: tx('Last movement'), render: (r) => shortDate(r.last_txn_at) },
         ]} />
       {bin && (
         <Drawer size="lg" title={`Bin card — ${L.spec(bin.spec)}`} subtitle={`${L.store(bin.store)} · ${humanize(bin.status)} · unit ${L.specUom(bin.spec)}`} onClose={() => setBin(null)}
-          footer={<><Link to={`/store?bstore=${bin.store}&bspec=${bin.spec}#bincard`}>Open full bin card</Link><span className="grow" /><button onClick={() => setBin(null)}>Close</button></>}>
+          footer={<><Link to={`/store?bstore=${bin.store}&bspec=${bin.spec}#bincard`}>{tx('Open full bin card')}</Link><span className="grow" /><button onClick={() => setBin(null)}>{tx('Close')}</button></>}>
           <BinCardTable L={L} store={bin.store} spec={bin.spec} status={bin.status as 'available' | 'quarantine'} />
         </Drawer>
       )}
@@ -136,15 +137,15 @@ function BinCardTable({ L, store, spec, status }: { L: Lookups; store: string; s
     <>
       <ErrorBanner error={q.error} onRetry={q.reload} />
       <DataTable rows={q.data ?? []} loading={!q.data} exportName={`bin-card-${L.spec(spec)}`} pageSize={100} empty="No movements for this material in this store." columns={[
-        { key: 'txn_at', label: 'Date', render: (r) => dateTime(r.txn_at) },
-        { key: 'doc_number', label: 'Document', id: true },
-        { key: 'txn_type', label: 'Type', value: (r) => humanize(r.txn_type) },
-        { key: 'element_code', label: 'Element' },
-        { key: 'batch_no', label: 'Batch', hidden: true },
-        { key: 'in', label: 'Receipts', align: 'right', value: (r) => (Number(r.qty) > 0 ? Number(r.qty) : ''), render: (r) => (Number(r.qty) > 0 ? num(r.qty, 3) : '') },
-        { key: 'out', label: 'Issues', align: 'right', value: (r) => (Number(r.qty) < 0 ? -Number(r.qty) : ''), render: (r) => (Number(r.qty) < 0 ? num(-Number(r.qty), 3) : '') },
-        { key: 'running_balance', label: 'Balance', align: 'right', render: (r) => <strong>{num(r.running_balance, 3)}</strong> },
-        { key: 'created_by', label: 'By', value: (r) => L.person(r.created_by) },
+        { key: 'txn_at', label: tx('Date'), render: (r) => dateTime(r.txn_at) },
+        { key: 'doc_number', label: tx('Document'), id: true },
+        { key: 'txn_type', label: tx('Type'), value: (r) => humanize(r.txn_type) },
+        { key: 'element_code', label: tx('Element') },
+        { key: 'batch_no', label: tx('Batch'), hidden: true },
+        { key: 'in', label: tx('Receipts'), align: 'right', value: (r) => (Number(r.qty) > 0 ? Number(r.qty) : ''), render: (r) => (Number(r.qty) > 0 ? num(r.qty, 3) : '') },
+        { key: 'out', label: tx('Issues'), align: 'right', value: (r) => (Number(r.qty) < 0 ? -Number(r.qty) : ''), render: (r) => (Number(r.qty) < 0 ? num(-Number(r.qty), 3) : '') },
+        { key: 'running_balance', label: tx('Balance'), align: 'right', render: (r) => <strong>{num(r.running_balance, 3)}</strong> },
+        { key: 'created_by', label: tx('By'), value: (r) => L.person(r.created_by) },
       ]} />
     </>
   );
@@ -155,11 +156,11 @@ function BinCardTab({ L }: { L: Lookups }) {
   return (
     <div className="stack">
       <FilterBar>
-        <FilterSelect label="Store" allLabel="Choose…" value={f.bstore} onChange={(v) => setF('bstore', v)} options={L.stores.map((s) => ({ value: s.id, label: s.name }))} />
-        <FilterSelect label="Material" allLabel="Choose…" value={f.bspec} onChange={(v) => setF('bspec', v)} options={L.specs.map((s) => ({ value: s.id, label: s.label }))} />
-        <FilterSelect label="Stock" allLabel="Available" value={f.bstatus === 'available' ? '' : f.bstatus} onChange={(v) => setF('bstatus', v || 'available')} options={[{ value: 'quarantine', label: 'Quarantine' }]} />
+        <FilterSelect label={tx('Store')} allLabel="Choose…" value={f.bstore} onChange={(v) => setF('bstore', v)} options={L.stores.map((s) => ({ value: s.id, label: s.name }))} />
+        <FilterSelect label={tx('Material')} allLabel="Choose…" value={f.bspec} onChange={(v) => setF('bspec', v)} options={L.specs.map((s) => ({ value: s.id, label: s.label }))} />
+        <FilterSelect label={tx('Stock')} allLabel="Available" value={f.bstatus === 'available' ? '' : f.bstatus} onChange={(v) => setF('bstatus', v || 'available')} options={[{ value: 'quarantine', label: tx('Quarantine') }]} />
       </FilterBar>
-      {!f.bstore || !f.bspec ? <Card><p className="muted mb-0">Choose a store and material to see its bin card — or click a row in Stock balance.</p></Card> : (
+      {!f.bstore || !f.bspec ? <Card><p className="muted mb-0">{tx('Choose a store and material to see its bin card — or click a row in Stock balance.')}</p></Card> : (
         <Card title={`Bin card — ${L.spec(f.bspec)} at ${L.store(f.bstore)}`} sub={`Unit ${L.specUom(f.bspec)}`} flush>
           <PrintHeader title={`Bin card — ${L.spec(f.bspec)}`} filters={`${L.store(f.bstore)} · ${f.bstatus}`} />
           <BinCardTable L={L} store={f.bstore} spec={f.bspec} status={f.bstatus as 'available' | 'quarantine'} />
@@ -182,12 +183,12 @@ function DocDrawer({ title, onClose, header, lines, entityType, entityId, action
   const canAttach = entityType !== 'stock_count' && ['store_keeper', 'site_engineer', 'office_engineer', 'coordinator', 'manager', 'admin'].includes(role);
   return (
     <Drawer size="lg" title={<span className="row">{title}{status}</span>} onClose={onClose}
-      footer={<>{actions}<span className="grow" /><button onClick={() => window.print()}>Print</button><button onClick={onClose}>Close</button></>}>
+      footer={<>{actions}<span className="grow" /><button onClick={() => window.print()}>{tx('Print')}</button><button onClick={onClose}>{tx('Close')}</button></>}>
       <div className="stack print-doc">
         <PrintHeader title={title} />
         <dl className="kv">{header.map(([k, v]) => <FragmentKV key={k} k={k} v={v} />)}</dl>
         {lines}
-        <div><h3>Photos & signatures</h3><Attachments entityType={entityType} entityId={entityId} canAdd={canAttach} kinds={['photo', 'delivery_note', 'invoice', 'signature', 'document']} /></div>
+        <div><h3>{tx('Photos & signatures')}</h3><Attachments entityType={entityType} entityId={entityId} canAdd={canAttach} kinds={['photo', 'delivery_note', 'invoice', 'signature', 'document']} /></div>
         <Signatures />
       </div>
     </Drawer>
@@ -203,8 +204,8 @@ function ReverseButton({ docType, docId, number, onDone }: { docType: 'grn' | 'm
   if (!can('reverse')) return null;
   return (
     <>
-      <button className="danger" onClick={() => setOpen(true)}>Reverse…</button>
-      {open && <ReasonModal title={`Reverse ${number} (BR-07)`} label="Reason for reversal" danger confirm="Post reversal" onClose={() => setOpen(false)}
+      <button className="danger" onClick={() => setOpen(true)}>{tx('Reverse…')}</button>
+      {open && <ReasonModal title={`Reverse ${number} (BR-07)`} label={tx('Reason for reversal')} danger confirm="Post reversal" onClose={() => setOpen(false)}
         onSubmit={async (reason) => { await rpc('reverse_document', { doc_type: docType, doc_id: docId, reason }); toast.success(`${number} reversed`); onDone(); }} />}
     </>
   );
@@ -224,25 +225,25 @@ function GrnList({ L, projectId }: { L: Lookups; projectId: string }) {
     <div className="stack">
       <ErrorBanner error={q.error} onRetry={q.reload} />
       <FilterBar active={active} onClear={clear}>
-        <FilterDate label="From" value={f.from} onChange={(v) => setF('from', v)} />
-        <FilterDate label="To" value={f.to} onChange={(v) => setF('to', v)} />
-        <FilterSelect label="Store" value={f.store} onChange={(v) => setF('store', v)} options={L.stores.map((s) => ({ value: s.id, label: s.name }))} />
-        <FilterText label="Supplier" value={f.supplier} onChange={(v) => setF('supplier', v)} />
-        <FilterSelect label="Flags" value={f.flag} onChange={(v) => setF('flag', v)} options={[{ value: 'variance', label: 'Any variance flag' }, { value: 'rejected', label: 'Rejected quantity' }]} />
+        <FilterDate label={tx('From')} value={f.from} onChange={(v) => setF('from', v)} />
+        <FilterDate label={tx('To')} value={f.to} onChange={(v) => setF('to', v)} />
+        <FilterSelect label={tx('Store')} value={f.store} onChange={(v) => setF('store', v)} options={L.stores.map((s) => ({ value: s.id, label: s.name }))} />
+        <FilterText label={tx('Supplier')} value={f.supplier} onChange={(v) => setF('supplier', v)} />
+        <FilterSelect label={tx('Flags')} value={f.flag} onChange={(v) => setF('flag', v)} options={[{ value: 'variance', label: tx('Any variance flag') }, { value: 'rejected', label: tx('Rejected quantity') }]} />
       </FilterBar>
       <DataTable rows={rows} loading={!q.data} exportName="grn-register" onRowClick={(r) => setOpenId(r.id, true)} activeKey={openId} urlKey="g" viewKey="grns" stickyFirst
-        filtered={active > 0} onClearFilters={clear} empty={{ title: 'No deliveries received yet', body: 'GRNs posted by store keepers (mobile app) appear here.' }} columns={[
-        { key: 'number', label: 'GRN', id: true },
-        { key: 'received_at', label: 'Received', render: (r) => dateTime(r.received_at) },
-        { key: 'store', label: 'Store', value: (r) => L.store(r.store_id) },
-        { key: 'supplier', label: 'Supplier', value: supplierName },
-        { key: 'delivery_note_no', label: 'Delivery note' },
-        { key: 'vehicle_plate', label: 'Vehicle', hidden: true },
-        { key: 'materials', label: 'Materials', value: (r) => r.grn_lines.map((l) => `${L.spec(l.material_spec_id)} ${num(l.qty_accepted)}`).join('; '), render: (r) => <span className="truncate" style={{ display: 'inline-block', maxWidth: 320 }}>{r.grn_lines.map((l) => `${L.spec(l.material_spec_id)} ${num(l.qty_accepted)}`).join('; ')}</span> },
-        { key: 'flags', label: 'Flags', value: (r) => r.grn_lines.map((l) => l.variance_flag).filter(Boolean).join(', '),
-          render: (r) => <span className="badges">{[...new Set(r.grn_lines.map((l) => l.variance_flag).filter(Boolean))].map((v) => <Badge key={v} value={v} outline tone="danger" icon={null} />)}{r.grn_lines.some((l) => Number(l.qty_rejected) > 0) && <Badge outline tone="danger" icon={null} label="Rejected qty" />}</span> },
-        { key: 'status', label: 'Status', render: (r) => <Badge value={r.status} /> },
-        { key: 'created_by', label: 'Store keeper', value: (r) => L.person(r.created_by), hidden: true },
+        filtered={active > 0} onClearFilters={clear} empty={{ title: tx('No deliveries received yet'), body: tx('GRNs posted by store keepers (mobile app) appear here.') }} columns={[
+        { key: 'number', label: tx('GRN'), id: true },
+        { key: 'received_at', label: tx('Received'), render: (r) => dateTime(r.received_at) },
+        { key: 'store', label: tx('Store'), value: (r) => L.store(r.store_id) },
+        { key: 'supplier', label: tx('Supplier'), value: supplierName },
+        { key: 'delivery_note_no', label: tx('Delivery note') },
+        { key: 'vehicle_plate', label: tx('Vehicle'), hidden: true },
+        { key: 'materials', label: tx('Materials'), value: (r) => r.grn_lines.map((l) => `${L.spec(l.material_spec_id)} ${num(l.qty_accepted)}`).join('; '), render: (r) => <span className="truncate" style={{ display: 'inline-block', maxWidth: 320 }}>{r.grn_lines.map((l) => `${L.spec(l.material_spec_id)} ${num(l.qty_accepted)}`).join('; ')}</span> },
+        { key: 'flags', label: tx('Flags'), value: (r) => r.grn_lines.map((l) => l.variance_flag).filter(Boolean).join(', '),
+          render: (r) => <span className="badges">{[...new Set(r.grn_lines.map((l) => l.variance_flag).filter(Boolean))].map((v) => <Badge key={v} value={v} outline tone="danger" icon={null} />)}{r.grn_lines.some((l) => Number(l.qty_rejected) > 0) && <Badge outline tone="danger" icon={null} label={tx('Rejected qty')} />}</span> },
+        { key: 'status', label: tx('Status'), render: (r) => <Badge value={r.status} /> },
+        { key: 'created_by', label: tx('Store keeper'), value: (r) => L.person(r.created_by), hidden: true },
       ]} />
       {open && (
         <DocDrawer title={`GRN ${open.number}`} status={<Badge value={open.status} />} onClose={() => setOpenId(null)} entityType="grn" entityId={open.id}
@@ -252,14 +253,14 @@ function GrnList({ L, projectId }: { L: Lookups; projectId: string }) {
             ['Confirmed by engineer', open.confirmed_by ? L.person(open.confirmed_by) : ''], ['Remarks', open.remarks]]}
           lines={<DataTable rows={[...open.grn_lines].sort((a, b) => a.line_no - b.line_no)} maxHeight="none" columns={[
             { key: 'line_no', label: '#', align: 'right' },
-            { key: 'spec', label: 'Material', value: (l) => L.spec(l.material_spec_id) },
-            { key: 'ordered_qty', label: 'Ordered', align: 'right', render: (l) => num(l.ordered_qty, 3) },
-            { key: 'qty_delivered', label: 'Delivered', align: 'right', render: (l) => num(l.qty_delivered, 3) },
-            { key: 'qty_accepted', label: 'Accepted', align: 'right', render: (l) => num(l.qty_accepted, 3) },
-            { key: 'qty_rejected', label: 'Rejected', align: 'right', render: (l) => (Number(l.qty_rejected) ? <span className="danger-text">{num(l.qty_rejected, 3)}</span> : '0') },
-            { key: 'batch_no', label: 'Batch' },
-            { key: 'inspection_result', label: 'Inspection', render: (l) => <><Badge value={l.inspection_result} /> <span className="muted small-text">{l.inspection_notes}</span></> },
-            { key: 'variance_flag', label: 'Flag', render: (l) => <Badge value={l.variance_flag} outline tone="danger" icon={null} /> },
+            { key: 'spec', label: tx('Material'), value: (l) => L.spec(l.material_spec_id) },
+            { key: 'ordered_qty', label: tx('Ordered'), align: 'right', render: (l) => num(l.ordered_qty, 3) },
+            { key: 'qty_delivered', label: tx('Delivered'), align: 'right', render: (l) => num(l.qty_delivered, 3) },
+            { key: 'qty_accepted', label: tx('Accepted'), align: 'right', render: (l) => num(l.qty_accepted, 3) },
+            { key: 'qty_rejected', label: tx('Rejected'), align: 'right', render: (l) => (Number(l.qty_rejected) ? <span className="danger-text">{num(l.qty_rejected, 3)}</span> : '0') },
+            { key: 'batch_no', label: tx('Batch') },
+            { key: 'inspection_result', label: tx('Inspection'), render: (l) => <><Badge value={l.inspection_result} /> <span className="muted small-text">{l.inspection_notes}</span></> },
+            { key: 'variance_flag', label: tx('Flag'), render: (l) => <Badge value={l.variance_flag} outline tone="danger" icon={null} /> },
           ]} />} />
       )}
     </div>
@@ -284,44 +285,44 @@ function MivList({ L, projectId, emergencyOnly }: { L: Lookups; projectId: strin
   return (
     <div className="stack">
       <ErrorBanner error={q.error} onRetry={q.reload} />
-      {emergencyOnly && <Banner tone="warn">Emergency issues must be regularised against an approved request within 24 hours (BR-01). Regularise from the <Link to="/approvals?type=emergency">Approvals inbox</Link>.</Banner>}
+      {emergencyOnly && <Banner tone="warn">{tx('Emergency issues must be regularised against an approved request within 24 hours (BR-01). Regularise from the')} <Link to="/approvals?type=emergency">{tx('Approvals inbox')}</Link>.</Banner>}
       <FilterBar active={active} onClear={clear}>
-        <FilterDate label="From" value={f.from} onChange={(v) => setF('from', v)} />
-        <FilterDate label="To" value={f.to} onChange={(v) => setF('to', v)} />
-        <FilterSelect label="Element" value={f.element} onChange={(v) => setF('element', v)} options={L.elements.map((e) => ({ value: e.id, label: L.element(e.id) }))} />
-        <FilterSelect label="Issued to" value={f.receiver} onChange={(v) => setF('receiver', v)} options={L.profiles.map((x) => ({ value: x.id, label: x.full_name || x.email || '' }))} />
-        <FilterSelect label="Status" value={f.status} onChange={(v) => setF('status', v)} options={emergencyOnly
-          ? [{ value: 'open', label: 'Not regularised' }, { value: 'reversed', label: 'Reversed' }]
-          : [{ value: 'pending_ack', label: 'Awaiting sign-off' }, { value: 'acknowledged', label: 'Acknowledged' }, { value: 'reversed', label: 'Reversed' }]} />
+        <FilterDate label={tx('From')} value={f.from} onChange={(v) => setF('from', v)} />
+        <FilterDate label={tx('To')} value={f.to} onChange={(v) => setF('to', v)} />
+        <FilterSelect label={tx('Element')} value={f.element} onChange={(v) => setF('element', v)} options={L.elements.map((e) => ({ value: e.id, label: L.element(e.id) }))} />
+        <FilterSelect label={tx('Issued to')} value={f.receiver} onChange={(v) => setF('receiver', v)} options={L.profiles.map((x) => ({ value: x.id, label: x.full_name || x.email || '' }))} />
+        <FilterSelect label={tx('Status')} value={f.status} onChange={(v) => setF('status', v)} options={emergencyOnly
+          ? [{ value: 'open', label: tx('Not regularised') }, { value: 'reversed', label: tx('Reversed') }]
+          : [{ value: 'pending_ack', label: tx('Awaiting sign-off') }, { value: 'acknowledged', label: tx('Acknowledged') }, { value: 'reversed', label: tx('Reversed') }]} />
       </FilterBar>
       <DataTable rows={rows} loading={!q.data} exportName={emergencyOnly ? 'emergency-issues' : 'issue-register'} onRowClick={(r) => setOpenId(r.id, true)} activeKey={openId}
         urlKey={p} viewKey={emergencyOnly ? 'emergency' : 'mivs'} stickyFirst filtered={active > 0} onClearFilters={clear}
-        empty={emergencyOnly ? { title: 'No emergency issues', body: 'Good — every issue went through an approved request.' } : { title: 'No issues yet', body: 'MIVs posted by store keepers appear here.' }}
+        empty={emergencyOnly ? { title: tx('No emergency issues'), body: tx('Good — every issue went through an approved request.') } : { title: tx('No issues yet'), body: tx('MIVs posted by store keepers appear here.') }}
         columns={[
-          { key: 'number', label: 'MIV', id: true, render: (r) => <>{isOverdueEmergency(r) && <span className="danger-text" title="Not regularised after 24 h"><TriangleAlert size={13} /> </span>}{r.number}</> },
-          { key: 'issued_at', label: 'Issued', render: (r) => dateTime(r.issued_at) },
-          { key: 'store', label: 'Store', value: (r) => L.store(r.store_id) },
-          { key: 'issued_to', label: 'Issued to', value: (r) => L.person(r.issued_to) },
-          { key: 'elements', label: 'Elements', value: (r) => [...new Set(r.miv_lines.map((l) => L.element(l.element_id)))].join(', ') },
-          { key: 'materials', label: 'Materials', hidden: true, value: (r) => r.miv_lines.map((l) => `${L.spec(l.material_spec_id)} ${num(l.qty)}`).join('; ') },
-          { key: 'emergency', label: 'Emergency', value: (r) => (r.is_emergency ? (r.mr_id ? 'Regularised' : 'Open') : ''),
-            render: (r) => (r.is_emergency ? <Badge value={r.mr_id ? 'approved' : 'critical'} label={r.mr_id ? 'Regularised' : `Open · ${num(hoursSince(r.issued_at), 0)} h`} /> : '') },
-          { key: 'status', label: 'Status', render: (r) => <Badge value={r.status} /> },
+          { key: 'number', label: tx('MIV'), id: true, render: (r) => <>{isOverdueEmergency(r) && <span className="danger-text" title={tx('Not regularised after 24 h')}><TriangleAlert size={13} /> </span>}{r.number}</> },
+          { key: 'issued_at', label: tx('Issued'), render: (r) => dateTime(r.issued_at) },
+          { key: 'store', label: tx('Store'), value: (r) => L.store(r.store_id) },
+          { key: 'issued_to', label: tx('Issued to'), value: (r) => L.person(r.issued_to) },
+          { key: 'elements', label: tx('Elements'), value: (r) => [...new Set(r.miv_lines.map((l) => L.element(l.element_id)))].join(', ') },
+          { key: 'materials', label: tx('Materials'), hidden: true, value: (r) => r.miv_lines.map((l) => `${L.spec(l.material_spec_id)} ${num(l.qty)}`).join('; ') },
+          { key: 'emergency', label: tx('Emergency'), value: (r) => (r.is_emergency ? (r.mr_id ? tx('Regularised') : tx('Open')) : ''),
+            render: (r) => (r.is_emergency ? <Badge value={r.mr_id ? 'approved' : 'critical'} label={r.mr_id ? tx('Regularised') : `Open · ${num(hoursSince(r.issued_at), 0)} h`} /> : '') },
+          { key: 'status', label: tx('Status'), render: (r) => <Badge value={r.status} /> },
           ...(emergencyOnly && can('miv.post') ? [{ key: '_reg', label: '', noExport: true, render: (r: MivRow) => (!r.mr_id && r.status !== 'reversed'
-            ? <button className="small primary" onClick={() => nav(`/approvals?type=emergency&id=${r.id}`)}>Regularise…</button> : null) }] : []),
+            ? <button className="small primary" onClick={() => nav(`/approvals?type=emergency&id=${r.id}`)}>{tx('Regularise…')}</button> : null) }] : []),
         ]} />
       {open && (
         <DocDrawer title={`MIV ${open.number}`} status={<Badge value={open.status} />} onClose={() => setOpenId(null)} entityType="miv" entityId={open.id}
           actions={open.status !== 'reversed' && <ReverseButton docType="miv" docId={open.id} number={open.number} onDone={() => setOpenId(null)} />}
           header={[['Issued', dateTime(open.issued_at)], ['Store', L.store(open.store_id)], ['Issued by', L.person(open.issued_by)], ['Issued to', L.person(open.issued_to)],
-            ['Request', open.mr_id ? <Link key="mr" to={`/requests/${open.mr_id}`}>Open request</Link> : ''], ['Acknowledged', dateTime(open.acknowledged_at)],
+            ['Request', open.mr_id ? <Link key="mr" to={`/requests/${open.mr_id}`}>{tx('Open request')}</Link> : ''], ['Acknowledged', dateTime(open.acknowledged_at)],
             ['Emergency', open.is_emergency ? `Yes — ${open.emergency_reason ?? ''}${open.regularised_at ? ` (regularised ${dateTime(open.regularised_at)})` : ''}` : 'No'], ['Remarks', open.remarks]]}
           lines={<DataTable rows={[...open.miv_lines].sort((a, b) => a.line_no - b.line_no)} maxHeight="none" columns={[
             { key: 'line_no', label: '#', align: 'right' },
-            { key: 'spec', label: 'Material', value: (l) => L.spec(l.material_spec_id) },
-            { key: 'element', label: 'Element', value: (l) => L.element(l.element_id) },
-            { key: 'qty', label: 'Qty', align: 'right', render: (l) => <>{num(l.qty, 3)}<span className="unit">{L.specUom(l.material_spec_id)}</span></> },
-            { key: 'substitution_reason', label: 'Substitution' },
+            { key: 'spec', label: tx('Material'), value: (l) => L.spec(l.material_spec_id) },
+            { key: 'element', label: tx('Element'), value: (l) => L.element(l.element_id) },
+            { key: 'qty', label: tx('Qty'), align: 'right', render: (l) => <>{num(l.qty, 3)}<span className="unit">{L.specUom(l.material_spec_id)}</span></> },
+            { key: 'substitution_reason', label: tx('Substitution') },
           ]} />} />
       )}
     </div>
@@ -337,23 +338,23 @@ function MrnList({ L, projectId }: { L: Lookups; projectId: string }) {
     <div className="stack">
       <ErrorBanner error={q.error} onRetry={q.reload} />
       <DataTable rows={q.data ?? []} loading={!q.data} exportName="return-register" onRowClick={(r) => setOpenId(r.id, true)} activeKey={openId} urlKey="r" stickyFirst
-        empty={{ title: 'No returns yet', body: 'Material returned from site to the store (MRN) appears here.' }} columns={[
-        { key: 'number', label: 'MRN', id: true },
-        { key: 'returned_at', label: 'Returned', render: (r) => dateTime(r.returned_at) },
-        { key: 'store', label: 'Store', value: (r) => L.store(r.store_id) },
-        { key: 'returned_by', label: 'Returned by', value: (r) => L.person(r.returned_by) },
-        { key: 'materials', label: 'Materials', value: (r) => r.mrn_lines.map((l) => `${L.spec(l.material_spec_id)} ${num(l.qty)} (${l.condition})`).join('; ') },
-        { key: 'status', label: 'Status', render: (r) => <Badge value={r.status} /> },
+        empty={{ title: tx('No returns yet'), body: tx('Material returned from site to the store (MRN) appears here.') }} columns={[
+        { key: 'number', label: tx('MRN'), id: true },
+        { key: 'returned_at', label: tx('Returned'), render: (r) => dateTime(r.returned_at) },
+        { key: 'store', label: tx('Store'), value: (r) => L.store(r.store_id) },
+        { key: 'returned_by', label: tx('Returned by'), value: (r) => L.person(r.returned_by) },
+        { key: 'materials', label: tx('Materials'), value: (r) => r.mrn_lines.map((l) => `${L.spec(l.material_spec_id)} ${num(l.qty)} (${l.condition})`).join('; ') },
+        { key: 'status', label: tx('Status'), render: (r) => <Badge value={r.status} /> },
       ]} />
       {open && (
         <DocDrawer title={`MRN ${open.number}`} status={<Badge value={open.status} />} onClose={() => setOpenId(null)} entityType="mrn" entityId={open.id}
           actions={open.status === 'posted' && <ReverseButton docType="mrn" docId={open.id} number={open.number} onDone={() => setOpenId(null)} />}
           header={[['Returned', dateTime(open.returned_at)], ['Store', L.store(open.store_id)], ['Returned by', L.person(open.returned_by)], ['Received by', L.person(open.received_by)], ['Remarks', open.remarks]]}
           lines={<DataTable rows={open.mrn_lines} maxHeight="none" columns={[
-            { key: 'spec', label: 'Material', value: (l) => L.spec(l.material_spec_id) },
-            { key: 'element', label: 'Element', value: (l) => L.element(l.element_id) },
-            { key: 'qty', label: 'Qty', align: 'right', render: (l) => num(l.qty, 3) },
-            { key: 'condition', label: 'Condition', render: (l) => <Badge value={l.condition} /> },
+            { key: 'spec', label: tx('Material'), value: (l) => L.spec(l.material_spec_id) },
+            { key: 'element', label: tx('Element'), value: (l) => L.element(l.element_id) },
+            { key: 'qty', label: tx('Qty'), align: 'right', render: (l) => num(l.qty, 3) },
+            { key: 'condition', label: tx('Condition'), render: (l) => <Badge value={l.condition} /> },
           ]} />} />
       )}
     </div>
@@ -372,20 +373,20 @@ function Transfers({ L, projectId }: { L: Lookups; projectId: string }) {
     <div className="stack">
       <ErrorBanner error={q.error} onRetry={q.reload} />
       <FilterBar active={active} onClear={() => setF('tstatus', '')}>
-        <FilterSelect label="Status" value={f.tstatus} onChange={(v) => setF('tstatus', v)} options={[{ value: 'in_transit', label: 'In transit' }, { value: 'received', label: 'Received' }]} />
+        <FilterSelect label={tx('Status')} value={f.tstatus} onChange={(v) => setF('tstatus', v)} options={[{ value: 'in_transit', label: tx('In transit') }, { value: 'received', label: tx('Received') }]} />
       </FilterBar>
       <DataTable rows={rows} loading={!q.data} exportName="transfers" urlKey="t" stickyFirst filtered={!!f.tstatus} onClearFilters={clear}
-        empty={{ title: 'No transfers', body: 'Store-to-store and inter-project transfers appear here.' }} columns={[
-        { key: 'number', label: 'Transfer', id: true },
-        { key: 'direction', label: 'Direction', value: (r) => (r.project_id === projectId ? (r.to_project_id === projectId ? 'Internal' : 'Outgoing') : 'Incoming') },
-        { key: 'from', label: 'From', value: (r) => storeName(r.from_store_id) },
-        { key: 'to', label: 'To', value: (r) => storeName(r.to_store_id) },
-        { key: 'sent_at', label: 'Sent', render: (r) => dateTime(r.sent_at) },
-        { key: 'age', label: 'Age', align: 'right', value: (r) => (r.status === 'in_transit' ? hoursSince(r.sent_at) : null),
+        empty={{ title: tx('No transfers'), body: tx('Store-to-store and inter-project transfers appear here.') }} columns={[
+        { key: 'number', label: tx('Transfer'), id: true },
+        { key: 'direction', label: tx('Direction'), value: (r) => (r.project_id === projectId ? (r.to_project_id === projectId ? tx('Internal') : tx('Outgoing')) : 'Incoming') },
+        { key: 'from', label: tx('From'), value: (r) => storeName(r.from_store_id) },
+        { key: 'to', label: tx('To'), value: (r) => storeName(r.to_store_id) },
+        { key: 'sent_at', label: tx('Sent'), render: (r) => dateTime(r.sent_at) },
+        { key: 'age', label: tx('Age'), align: 'right', value: (r) => (r.status === 'in_transit' ? hoursSince(r.sent_at) : null),
           render: (r) => (r.status === 'in_transit' ? <span className={hoursSince(r.sent_at) > 72 ? 'danger-text' : ''}>{num(hoursSince(r.sent_at) / 24, 1)} d</span> : <span className="muted-dash">—</span>) },
-        { key: 'received_at', label: 'Received', render: (r) => dateTime(r.received_at) },
-        { key: 'materials', label: 'Materials', value: (r) => r.transfer_lines.map((l) => `${L.spec(l.material_spec_id)} ${num(l.qty)}${l.qty_received !== null && Number(l.qty_received) !== Number(l.qty) ? ` (recv ${num(l.qty_received)})` : ''}`).join('; ') },
-        { key: 'status', label: 'Status', render: (r) => <Badge value={r.status} /> },
+        { key: 'received_at', label: tx('Received'), render: (r) => dateTime(r.received_at) },
+        { key: 'materials', label: tx('Materials'), value: (r) => r.transfer_lines.map((l) => `${L.spec(l.material_spec_id)} ${num(l.qty)}${l.qty_received !== null && Number(l.qty_received) !== Number(l.qty) ? ` (recv ${num(l.qty_received)})` : ''}`).join('; ') },
+        { key: 'status', label: tx('Status'), render: (r) => <Badge value={r.status} /> },
       ]} />
     </div>
   );
@@ -408,32 +409,32 @@ function Adjustments({ L, projectId }: { L: Lookups; projectId: string }) {
     <div className="stack">
       <ErrorBanner error={q.error} onRetry={q.reload} />
       <FilterBar active={active} onClear={() => { setF('astatus', ''); setF('atype', ''); }}>
-        <FilterSelect label="Status" value={f.astatus} onChange={(v) => setF('astatus', v)} options={[{ value: 'pending', label: 'Awaiting approval' }, { value: 'approved', label: 'Approved' }, { value: 'rejected', label: 'Rejected' }]} />
-        <FilterSelect label="Type" value={f.atype} onChange={(v) => setF('atype', v)} options={['wastage', 'damage', 'loss', 'write_off', 'count_variance'].map((x) => ({ value: x, label: humanize(x) }))} />
+        <FilterSelect label={tx('Status')} value={f.astatus} onChange={(v) => setF('astatus', v)} options={[{ value: 'pending', label: tx('Awaiting approval') }, { value: 'approved', label: tx('Approved') }, { value: 'rejected', label: tx('Rejected') }]} />
+        <FilterSelect label={tx('Type')} value={f.atype} onChange={(v) => setF('atype', v)} options={['wastage', 'damage', 'loss', 'write_off', 'count_variance'].map((x) => ({ value: x, label: humanize(x) }))} />
       </FilterBar>
       <DataTable rows={rows} loading={!q.data} exportName="adjustments" urlKey="a" stickyFirst filtered={active > 0} onClearFilters={clear} activeKey={openId}
         onRowClick={(r) => (r.status === 'pending' && can('adjustment.decide') ? nav(`/approvals?type=adjustment&id=${r.id}`) : setOpenId(r.id, true))}
-        empty={{ title: 'No adjustments', body: 'Wastage, damage, loss and write-offs raised by store keepers appear here.' }} columns={[
-        { key: 'number', label: 'Number', id: true },
-        { key: 'created_at', label: 'Raised', render: (r) => dateTime(r.created_at) },
-        { key: 'adj_type', label: 'Type', value: (r) => humanize(r.adj_type) },
-        { key: 'reason_code', label: 'Reason' },
-        { key: 'store', label: 'Store', value: (r) => L.store(r.store_id) },
-        { key: 'lines', label: 'Materials', value: (r) => r.adjustment_lines.map((l) => `${L.spec(l.material_spec_id)} ${num(l.qty_delta)}${l.stock_status === 'quarantine' ? ' (quarantine)' : ''}`).join('; ') },
-        { key: 'requested_by', label: 'Raised by', value: (r) => L.person(r.requested_by) },
-        { key: 'status', label: 'Status', render: (r) => <Badge value={r.status} /> },
+        empty={{ title: tx('No adjustments'), body: tx('Wastage, damage, loss and write-offs raised by store keepers appear here.') }} columns={[
+        { key: 'number', label: tx('Number'), id: true },
+        { key: 'created_at', label: tx('Raised'), render: (r) => dateTime(r.created_at) },
+        { key: 'adj_type', label: tx('Type'), value: (r) => humanize(r.adj_type) },
+        { key: 'reason_code', label: tx('Reason') },
+        { key: 'store', label: tx('Store'), value: (r) => L.store(r.store_id) },
+        { key: 'lines', label: tx('Materials'), value: (r) => r.adjustment_lines.map((l) => `${L.spec(l.material_spec_id)} ${num(l.qty_delta)}${l.stock_status === 'quarantine' ? ' (quarantine)' : ''}`).join('; ') },
+        { key: 'requested_by', label: tx('Raised by'), value: (r) => L.person(r.requested_by) },
+        { key: 'status', label: tx('Status'), render: (r) => <Badge value={r.status} /> },
         ...(can('adjustment.decide') ? [{ key: '_act', label: '', noExport: true, render: (r: AdjRow) => (r.status === 'pending'
-          ? <button className="small primary" onClick={() => nav(`/approvals?type=adjustment&id=${r.id}`)}>Review</button> : null) }] : []),
+          ? <button className="small primary" onClick={() => nav(`/approvals?type=adjustment&id=${r.id}`)}>{tx('Review')}</button> : null) }] : []),
       ]} />
       {open && (
         <DocDrawer title={`Adjustment ${open.number}`} status={<Badge value={open.status} />} onClose={() => setOpenId(null)} entityType="adjustment" entityId={open.id}
           header={[['Type', humanize(open.adj_type)], ['Reason', open.reason_code], ['Store', L.store(open.store_id)], ['Raised by', L.person(open.requested_by)],
             ['Decided by', L.person(open.decided_by)], ['Decision comment', open.decision_comment], ['Remarks', open.remarks]]}
           lines={<DataTable rows={open.adjustment_lines} maxHeight="none" columns={[
-            { key: 'spec', label: 'Material', value: (l) => L.spec(l.material_spec_id) },
-            { key: 'element', label: 'Element', value: (l) => L.element(l.element_id) },
-            { key: 'stock_status', label: 'Stock', render: (l) => <Badge value={l.stock_status} /> },
-            { key: 'qty_delta', label: 'Change', align: 'right', render: (l) => num(l.qty_delta, 3) },
+            { key: 'spec', label: tx('Material'), value: (l) => L.spec(l.material_spec_id) },
+            { key: 'element', label: tx('Element'), value: (l) => L.element(l.element_id) },
+            { key: 'stock_status', label: tx('Stock'), render: (l) => <Badge value={l.stock_status} /> },
+            { key: 'qty_delta', label: tx('Change'), align: 'right', render: (l) => num(l.qty_delta, 3) },
           ]} />} />
       )}
     </div>
@@ -453,28 +454,28 @@ function Counts({ L, projectId }: { L: Lookups; projectId: string }) {
     <div className="stack">
       <ErrorBanner error={q.error} onRetry={q.reload} />
       <FilterBar active={active} onClear={() => setF('cstatus', '')}>
-        <FilterSelect label="Status" value={f.cstatus} onChange={(v) => setF('cstatus', v)} options={[{ value: 'submitted', label: 'Awaiting approval' }, { value: 'approved', label: 'Approved' }, { value: 'rejected', label: 'Rejected' }]} />
+        <FilterSelect label={tx('Status')} value={f.cstatus} onChange={(v) => setF('cstatus', v)} options={[{ value: 'submitted', label: tx('Awaiting approval') }, { value: 'approved', label: tx('Approved') }, { value: 'rejected', label: tx('Rejected') }]} />
       </FilterBar>
       <DataTable rows={rows} loading={!q.data} exportName="stock-counts" urlKey="c" stickyFirst filtered={active > 0} onClearFilters={clear} activeKey={openId}
         onRowClick={(r) => (r.status === 'submitted' && can('count.decide') ? nav(`/approvals?type=count&id=${r.id}`) : setOpenId(r.id, true))}
-        empty={{ title: 'No stock counts yet', body: 'Periodic and spot counts submitted from the store appear here.' }} columns={[
-        { key: 'number', label: 'Count', id: true },
-        { key: 'counted_at', label: 'Counted', render: (r) => dateTime(r.counted_at) },
-        { key: 'count_type', label: 'Type', value: (r) => humanize(r.count_type) },
-        { key: 'store', label: 'Store', value: (r) => L.store(r.store_id) },
-        { key: 'items', label: 'Items', align: 'right', value: (r) => r.stock_count_lines.length },
-        { key: 'variances', label: 'With variance', align: 'right', value: (r) => r.stock_count_lines.filter((l) => Number(l.variance) !== 0).length },
-        { key: 'counted_by', label: 'Counted by', value: (r) => L.person(r.counted_by) },
-        { key: 'status', label: 'Status', render: (r) => <Badge value={r.status === 'submitted' ? 'pending' : r.status} label={r.status === 'submitted' ? 'Awaiting approval' : undefined} /> },
+        empty={{ title: tx('No stock counts yet'), body: tx('Periodic and spot counts submitted from the store appear here.') }} columns={[
+        { key: 'number', label: tx('Count'), id: true },
+        { key: 'counted_at', label: tx('Counted'), render: (r) => dateTime(r.counted_at) },
+        { key: 'count_type', label: tx('Type'), value: (r) => humanize(r.count_type) },
+        { key: 'store', label: tx('Store'), value: (r) => L.store(r.store_id) },
+        { key: 'items', label: tx('Items'), align: 'right', value: (r) => r.stock_count_lines.length },
+        { key: 'variances', label: tx('With variance'), align: 'right', value: (r) => r.stock_count_lines.filter((l) => Number(l.variance) !== 0).length },
+        { key: 'counted_by', label: tx('Counted by'), value: (r) => L.person(r.counted_by) },
+        { key: 'status', label: tx('Status'), render: (r) => <Badge value={r.status === 'submitted' ? 'pending' : r.status} label={r.status === 'submitted' ? tx('Awaiting approval') : undefined} /> },
       ]} />
       {open && (
         <DocDrawer title={`Stock count ${open.number}`} status={<Badge value={open.status === 'submitted' ? 'pending' : open.status} />} onClose={() => setOpenId(null)} entityType="stock_count" entityId={open.id}
           header={[['Store', L.store(open.store_id)], ['Counted', `${dateTime(open.counted_at)} by ${L.person(open.counted_by)}`], ['Decided by', L.person(open.decided_by)], ['Decision comment', open.decision_comment]]}
           lines={<DataTable rows={open.stock_count_lines} maxHeight="none" rowClass={(l) => (Number(l.variance) !== 0 ? 'row-warn' : undefined)} columns={[
-            { key: 'spec', label: 'Material', value: (l) => L.spec(l.material_spec_id) },
-            { key: 'system_qty', label: 'System', align: 'right', render: (l) => num(l.system_qty, 3) },
-            { key: 'counted_qty', label: 'Physical', align: 'right', render: (l) => num(l.counted_qty, 3) },
-            { key: 'variance', label: 'Variance', align: 'right', render: (l) => <span className={Number(l.variance) < 0 ? 'danger-text' : ''}>{num(l.variance, 3)}</span> },
+            { key: 'spec', label: tx('Material'), value: (l) => L.spec(l.material_spec_id) },
+            { key: 'system_qty', label: tx('System'), align: 'right', render: (l) => num(l.system_qty, 3) },
+            { key: 'counted_qty', label: tx('Physical'), align: 'right', render: (l) => num(l.counted_qty, 3) },
+            { key: 'variance', label: tx('Variance'), align: 'right', render: (l) => <span className={Number(l.variance) < 0 ? 'danger-text' : ''}>{num(l.variance, 3)}</span> },
           ]} />} />
       )}
     </div>

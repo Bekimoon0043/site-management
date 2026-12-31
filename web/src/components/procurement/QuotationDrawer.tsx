@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Paperclip, X } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
-import type { Lookups } from '../../lib/hooks';
+import { useAsync, type Lookups } from '../../lib/hooks';
 import { supabase } from '../../lib/supabase';
 import { nextDocNumber } from '../../lib/device-numbers';
 import { procRpc, taxFor, useTaxSettings, type RfqDetail } from '../../lib/procurement';
@@ -9,6 +9,9 @@ import type { Quotation } from '../../lib/contract-procurement';
 import { money, num, today } from '../../lib/format';
 import { Attachments } from '../Attachments';
 import { Banner, Drawer, ErrorBanner, Field, QtyInput, toast, useBusy } from '../ui';
+import { COMMON_CURRENCIES, latestApprovedRate, rateText, sdRpc } from '../setupdata/data';
+import { check } from '../../lib/supabase';
+import { L as tx } from '../../lib/i18n';
 
 interface LineForm { id: string; rfq_line_id: string; available: boolean; unit_price: string; transport_cost: string; offered_spec_id: string; qty: string; remarks: string }
 
@@ -41,6 +44,32 @@ export function QuotationDrawer({ d, quotation, L, onClose }: { d: RfqDetail; qu
   const setLine = (id: string, patch: Partial<LineForm>) => setLines((ls) => ls.map((l) => (l.id === id ? { ...l, ...patch } : l)));
   const vat = Number(taxFor(tax.data, h.quote_date)?.vat_rate ?? 0);
   const exVat = (p: number) => (h.prices_include_vat ? p / (1 + vat / 100) : p);
+  // Foreign currency: prices below are typed in the quotation currency; record_quotation gets the base price (orig × rate).
+  const [fxCur, setFxCur] = useState('');
+  const [fxLoaded, setFxLoaded] = useState(!quotation);
+  const foreign = !!fxCur && fxCur !== currency;
+  const stored = useAsync(async () => {
+    const [qh, pr] = await Promise.all([
+      supabase.from('quotations').select('currency').eq('id', quotation!.id).maybeSingle().then(check),
+      supabase.from('quotation_line_prices').select('quotation_line_id, orig_unit_price, orig_transport_cost').in('quotation_line_id', existing.map((l) => l.id)).then(check),
+    ]);
+    return { currency: (qh as { currency: string | null } | null)?.currency ?? null,
+      prices: (pr ?? []) as { quotation_line_id: string; orig_unit_price: number | null; orig_transport_cost: number | null }[] };
+  }, [quotation?.id], { key: 'quotation-fx', enabled: !!quotation && auth.canSeePrices });
+  useEffect(() => {
+    if (fxLoaded || !stored.data) return;
+    setFxLoaded(true);
+    if (!stored.data.currency) return;
+    const byId = new Map(stored.data.prices.map((p) => [p.quotation_line_id, p]));
+    setFxCur(stored.data.currency);
+    setLines((ls) => ls.map((l) => {
+      const o = byId.get(l.id);
+      return o?.orig_unit_price != null ? { ...l, unit_price: String(o.orig_unit_price), transport_cost: o.orig_transport_cost ? String(o.orig_transport_cost) : l.transport_cost } : l;
+    }));
+  }, [stored.data, fxLoaded]);
+  const approvedRate = useAsync(() => latestApprovedRate(currency, fxCur, h.quote_date || today(), d.rfq.project_id), [currency, fxCur, h.quote_date, d.rfq.project_id], { key: 'quote-fx-rate', enabled: foreign });
+  const rate = foreign ? Number(approvedRate.data?.rate ?? 0) : 1;
+  const toBase = (v: number) => (foreign ? Math.round(v * rate * 100) / 100 : v);
   const total = lines.reduce((s, l) => s + (l.available ? Number(l.qty) * exVat(Number(l.unit_price) || 0) + (Number(l.transport_cost) || 0) : 0), 0);
 
   const save = () => run(async () => {
@@ -51,6 +80,7 @@ export function QuotationDrawer({ d, quotation, L, onClose }: { d: RfqDetail; qu
       if (l.available && !(Number(l.qty) > 0)) throw new Error(`Line ${i + 1}: quantity must be greater than zero`);
     });
     if (!lines.some((l) => l.available)) throw new Error('At least one line must be offered');
+    if (foreign && !(rate > 0)) throw new Error(`No approved ${fxCur} rate on or before ${h.quote_date} — add one in Setup › Exchange rates`);
     const id = quotation?.id ?? crypto.randomUUID();
     const number = quotation?.number ?? await nextDocNumber(auth.project?.code ?? '', 'QT');
     // Proforma photos / PDFs: storage path <project>/quotation/<quotation id>/<attachment id>.<ext>
@@ -71,42 +101,54 @@ export function QuotationDrawer({ d, quotation, L, onClose }: { d: RfqDetail; qu
       valid_until: h.valid_until || undefined, prices_include_vat: h.prices_include_vat, delivery_days: h.delivery_days ? Number(h.delivery_days) : undefined,
       payment_terms: h.payment_terms || undefined, transport_included: h.transport_included, attachment_ids,
       lines: lines.map((l) => ({ id: l.id, rfq_line_id: l.rfq_line_id, available: l.available, offered_spec_id: l.offered_spec_id || undefined,
-        qty: l.available ? Number(l.qty) : undefined, unit_price: l.available ? Number(l.unit_price) : undefined,
-        transport_cost: l.available && l.transport_cost ? Number(l.transport_cost) : undefined, remarks: l.remarks || undefined })),
+        qty: l.available ? Number(l.qty) : undefined, unit_price: l.available ? toBase(Number(l.unit_price)) : undefined,
+        transport_cost: l.available && l.transport_cost ? toBase(Number(l.transport_cost)) : undefined, remarks: l.remarks || undefined })),
     });
+    if (foreign || stored.data?.currency) {
+      await sdRpc('set_quotation_currency', foreign
+        ? { quotation_id: id, currency: fxCur, lines: lines.filter((l) => l.available).map((l) => ({ quotation_line_id: l.id, orig_unit_price: Number(l.unit_price),
+            orig_transport_cost: l.transport_cost ? Number(l.transport_cost) : 0 })) }
+        : { quotation_id: id, currency: null });
+    }
     toast.success(`${number} recorded for ${L.suppliers.find((s) => s.id === supplier)?.name ?? 'supplier'}`);
     onClose();
   });
 
   return (
-    <Drawer size="lg" title={quotation ? `Quotation ${quotation.number}` : 'Record quotation'} subtitle={`${d.rfq.number} · ${d.rfq.title}`} onClose={onClose}
+    <Drawer size="lg" title={quotation ? `Quotation ${quotation.number}` : tx('Record quotation')} subtitle={`${d.rfq.number} · ${d.rfq.title}`} onClose={onClose}
       footer={<>
-        <span className="grow muted small-text">Landed total ex-VAT: <strong>{money(total, currency)}</strong></span>
-        <button onClick={onClose} disabled={busy}>Cancel</button>
-        <button className="primary" disabled={busy} onClick={() => void save()}>{busy && <span className="spinner" />}Save quotation</button>
+        <span className="grow muted small-text">{tx('Landed total ex-VAT:')} <strong>{money(total, foreign ? fxCur : currency)}</strong>{foreign && rate > 0 ? ` = ${money(toBase(total), currency)} at ${rateText(fxCur, rate, currency)}` : ''}</span>
+        <button onClick={onClose} disabled={busy}>{tx('Cancel')}</button>
+        <button className="primary" disabled={busy} onClick={() => void save()}>{busy && <span className="spinner" />}{tx('Save quotation')}</button>
       </>}>
       <div className="stack">
         <ErrorBanner error={error ?? tax.error} />
         <div className="form-grid">
-          <Field label="Supplier" required hint={!quotation && !invited.length ? 'Every invited supplier has quoted — any other supplier is added to the RFQ.' : undefined}>
+          <Field label={tx('Supplier')} required hint={!quotation && !invited.length ? tx('Every invited supplier has quoted — any other supplier is added to the RFQ.') : undefined}>
             <select value={supplier} onChange={(e) => setSupplier(e.target.value)} disabled={!!quotation} data-autofocus>
-              <option value="">Choose…</option>
-              {invited.length > 0 && <optgroup label="Invited">{invited.map((id) => <option key={id} value={id}>{L.suppliers.find((s) => s.id === id)?.name ?? id}</option>)}</optgroup>}
-              <optgroup label="Other suppliers">{L.suppliers.filter((s) => !invited.includes(s.id) && (!quoted.has(s.id) || s.id === quotation?.supplier_id)).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>
+              <option value="">{tx('Choose…')}</option>
+              {invited.length > 0 && <optgroup label={tx('Invited')}>{invited.map((id) => <option key={id} value={id}>{L.suppliers.find((s) => s.id === id)?.name ?? id}</option>)}</optgroup>}
+              <optgroup label={tx('Other suppliers')}>{L.suppliers.filter((s) => !invited.includes(s.id) && (!quoted.has(s.id) || s.id === quotation?.supplier_id)).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>
             </select>
           </Field>
-          <Field label="Supplier's ref. (proforma no.)"><input value={h.quote_ref} onChange={(e) => setH({ ...h, quote_ref: e.target.value })} /></Field>
-          <Field label="Quotation date" required><input type="date" value={h.quote_date} onChange={(e) => setH({ ...h, quote_date: e.target.value })} /></Field>
-          <Field label="Valid until"><input type="date" value={h.valid_until} onChange={(e) => setH({ ...h, valid_until: e.target.value })} /></Field>
-          <Field label="Delivery (days)"><QtyInput value={h.delivery_days} onChange={(v) => setH({ ...h, delivery_days: v })} unit="days" min={0} /></Field>
-          <Field label="Payment terms"><input value={h.payment_terms} onChange={(e) => setH({ ...h, payment_terms: e.target.value })} placeholder="e.g. 30% advance, balance on delivery" /></Field>
+          <Field label={tx('Supplier\'s ref. (proforma no.)')}><input value={h.quote_ref} onChange={(e) => setH({ ...h, quote_ref: e.target.value })} /></Field>
+          <Field label={tx('Quotation date')} required><input type="date" value={h.quote_date} onChange={(e) => setH({ ...h, quote_date: e.target.value })} /></Field>
+          <Field label={tx('Currency')} hint={foreign ? (approvedRate.data ? `Prices in ${fxCur}; converted at ${rateText(fxCur, approvedRate.data.rate, currency)} of ${approvedRate.data.effective_date}` : approvedRate.loading ? tx('Looking up the rate…') : `No approved ${fxCur} rate on or before the quotation date`) : undefined}>
+            <select value={foreign ? fxCur : ''} onChange={(e) => setFxCur(e.target.value)} disabled={!fxLoaded}>
+              <option value="">{currency} (base)</option>
+              {[...new Set([...COMMON_CURRENCIES, ...(fxCur ? [fxCur] : [])])].filter((c) => c !== currency).map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </Field>
+          <Field label={tx('Valid until')}><input type="date" value={h.valid_until} onChange={(e) => setH({ ...h, valid_until: e.target.value })} /></Field>
+          <Field label={tx('Delivery (days)')}><QtyInput value={h.delivery_days} onChange={(v) => setH({ ...h, delivery_days: v })} unit="days" min={0} /></Field>
+          <Field label={tx('Payment terms')}><input value={h.payment_terms} onChange={(e) => setH({ ...h, payment_terms: e.target.value })} placeholder={tx('e.g. 30% advance, balance on delivery')} /></Field>
           <Field label={`Prices include VAT (${num(vat)}%)`} check><input type="checkbox" checked={h.prices_include_vat} onChange={(e) => setH({ ...h, prices_include_vat: e.target.checked })} /></Field>
-          <Field label="Transport included in price" check><input type="checkbox" checked={h.transport_included} onChange={(e) => setH({ ...h, transport_included: e.target.checked })} /></Field>
+          <Field label={tx('Transport included in price')} check><input type="checkbox" checked={h.transport_included} onChange={(e) => setH({ ...h, transport_included: e.target.checked })} /></Field>
         </div>
         {h.prices_include_vat && <Banner tone="info">Unit prices are entered as quoted (incl. VAT); comparison and POs use the ex-VAT price.</Banner>}
 
         <div className="table-wrap"><table>
-          <thead><tr><th>#</th><th>Requested</th><th>Offered</th><th className="center">Offered?</th><th className="right">Qty</th><th className="right">Unit price{h.prices_include_vat ? ' (incl. VAT)' : ''}</th><th className="right">Transport (line)</th><th className="right">Landed / unit ex-VAT</th></tr></thead>
+          <thead><tr><th>#</th><th>{tx('Requested')}</th><th>{tx('Offered')}</th><th className="center">Offered?</th><th className="right">{tx('Qty')}</th><th className="right">{tx('Unit price')}{h.prices_include_vat ? ' (incl. VAT)' : ''}</th><th className="right">{tx('Transport (line)')}</th><th className="right">{tx('Landed / unit ex-VAT')}</th></tr></thead>
           <tbody>
             {lines.map((l, i) => {
               const rl = d.lines.find((x) => x.id === l.rfq_line_id)!;
@@ -120,16 +162,16 @@ export function QuotationDrawer({ d, quotation, L, onClose }: { d: RfqDetail; qu
                   </select></td>
                   <td className="center"><input type="checkbox" checked={l.available} onChange={(e) => setLine(l.id, { available: e.target.checked })} aria-label={`Line ${i + 1} offered`} /></td>
                   <td className="right"><QtyInput value={l.qty} onChange={(v) => setLine(l.id, { qty: v })} unit={L.specUom(l.offered_spec_id)} min={0} disabled={!l.available} aria-label={`Line ${i + 1} quantity`} width={130} /></td>
-                  <td className="right"><QtyInput value={l.unit_price} onChange={(v) => setLine(l.id, { unit_price: v })} unit={currency} min={0} disabled={!l.available} aria-label={`Line ${i + 1} unit price`} width={150} /></td>
-                  <td className="right"><QtyInput value={l.transport_cost} onChange={(v) => setLine(l.id, { transport_cost: v })} unit={currency} min={0} disabled={!l.available || h.transport_included} aria-label={`Line ${i + 1} transport`} width={140} /></td>
-                  <td className="right">{landed === null ? <span className="muted-dash">—</span> : money(landed, currency)}</td>
+                  <td className="right"><QtyInput value={l.unit_price} onChange={(v) => setLine(l.id, { unit_price: v })} unit={foreign ? fxCur : currency} min={0} disabled={!l.available} aria-label={`Line ${i + 1} unit price`} width={150} /></td>
+                  <td className="right"><QtyInput value={l.transport_cost} onChange={(v) => setLine(l.id, { transport_cost: v })} unit={foreign ? fxCur : currency} min={0} disabled={!l.available || h.transport_included} aria-label={`Line ${i + 1} transport`} width={140} /></td>
+                  <td className="right">{landed === null ? <span className="muted-dash">—</span> : money(landed, foreign ? fxCur : currency)}</td>
                 </tr>
               );
             })}
           </tbody>
         </table></div>
 
-        <Field label="Proforma (photo or PDF)" hint="Uploaded with the quotation and kept as evidence for the award.">
+        <Field label={tx('Proforma (photo or PDF)')} hint={tx('Uploaded with the quotation and kept as evidence for the award.')}>
           <input type="file" accept="image/*,application/pdf" multiple onChange={(e) => setFiles([...files, ...Array.from(e.target.files ?? [])])} />
         </Field>
         {files.length > 0 && (

@@ -8,6 +8,7 @@ import { delayedElements, thresholdFor, type BalanceRow, type ConsumptionRow } f
 import { useUrlFilters } from '../lib/url';
 import { Badge, Bar, type Column, DataTable, ErrorBanner, FilterBar, FilterDate, FilterSelect, FilterText, FilterToggle, Page, PrintHeader, PriorityBadge, Signatures } from '../components/ui';
 
+import { L as tx } from '../lib/i18n';
 type FilterKey = 'block' | 'level' | 'element' | 'spec' | 'date' | 'user' | 'store' | 'supplier' | 'over';
 interface Filters { block: string; level: string; element: string; spec: string; from: string; to: string; user: string; store: string; supplier: string; over: boolean }
 type Row = Record<string, unknown>;
@@ -37,7 +38,7 @@ function elOk(L: Lookups, elementId: unknown, f: Filters) {
 
 const REPORTS: ReportDef[] = [
   {
-    key: 'mr_register', title: 'Material request register', description: 'Every request line with approval and issue balances',
+    key: 'mr_register', get title() { return tx('Material request register'); }, get description() { return tx('Every request line with approval and issue balances'); },
     filters: ['block', 'element', 'spec', 'date', 'user'],
     load: async ({ projectId, L, f }) => {
       const [lines, mrs, els] = await Promise.all([
@@ -56,38 +57,38 @@ const REPORTS: ReportDef[] = [
     },
     columns: ({ L }) => [
       { key: 'number', label: 'MR', id: true },
-      { key: 'created_at', label: 'Raised', render: (r) => date(r.created_at) },
-      { key: 'status', label: 'Status', value: (r) => MR_STATUS_LABELS[r.status as MrStatus], render: (r) => <Badge value={s(r.status)} label={MR_STATUS_LABELS[r.status as MrStatus]} /> },
-      { key: 'priority', label: 'Priority' },
-      { key: 'block', label: 'Block', value: (r) => L.block(s(r.block_id)) },
-      { key: 'requested_by', label: 'Requested by', value: (r) => L.person(s(r.requested_by)) },
-      { key: 'label', label: 'Material' },
-      { key: 'elements', label: 'Elements' },
-      { key: 'qty', label: 'Requested', align: 'right', render: (r) => num(r.qty, 3) },
-      { key: 'approved_qty', label: 'Approved', align: 'right', render: (r) => num(r.approved_qty, 3) },
-      { key: 'issued_qty', label: 'Issued', align: 'right', render: (r) => num(r.issued_qty, 3) },
-      { key: 'remaining_qty', label: 'Balance', align: 'right', render: (r) => num(r.remaining_qty, 3) },
-      { key: 'uom', label: 'Unit' },
-      { key: 'required_date', label: 'Required', render: (r) => date(r.required_date) },
+      { key: 'created_at', label: tx('Raised'), render: (r) => date(r.created_at) },
+      { key: 'status', label: tx('Status'), value: (r) => tx(MR_STATUS_LABELS[r.status as MrStatus]), render: (r) => <Badge value={s(r.status)} label={tx(MR_STATUS_LABELS[r.status as MrStatus])} /> },
+      { key: 'priority', label: tx('Priority') },
+      { key: 'block', label: tx('Block'), value: (r) => L.block(s(r.block_id)) },
+      { key: 'requested_by', label: tx('Requested by'), value: (r) => L.person(s(r.requested_by)) },
+      { key: 'label', label: tx('Material') },
+      { key: 'elements', label: tx('Elements') },
+      { key: 'qty', label: tx('Requested'), align: 'right', render: (r) => num(r.qty, 3) },
+      { key: 'approved_qty', label: tx('Approved'), align: 'right', render: (r) => num(r.approved_qty, 3) },
+      { key: 'issued_qty', label: tx('Issued'), align: 'right', render: (r) => num(r.issued_qty, 3) },
+      { key: 'remaining_qty', label: tx('Balance'), align: 'right', render: (r) => num(r.remaining_qty, 3) },
+      { key: 'uom', label: tx('Unit') },
+      { key: 'required_date', label: tx('Required'), render: (r) => date(r.required_date) },
     ],
   },
   {
-    key: 'ageing', title: 'Approval ageing', description: 'Requests waiting for review or approval, oldest first',
+    key: 'ageing', get title() { return tx('Approval ageing'); }, get description() { return tx('Requests waiting for review or approval, oldest first'); },
     filters: ['user'],
     load: async ({ projectId, f }) => (await fetchAll<Row>((a, b) => supabase.from('v_request_ageing').select('*').eq('project_id', projectId).order('hours_waiting', { ascending: false }).range(a, b)))
       .filter((r) => !f.user || r.requested_by_name === f.user),
     columns: () => [
       { key: 'number', label: 'MR', id: true },
-      { key: 'status', label: 'Status', render: (r) => <Badge value={s(r.status)} /> },
-      { key: 'priority', label: 'Priority', render: (r) => <PriorityBadge value={s(r.priority)} /> },
-      { key: 'requested_by_name', label: 'Requested by' },
-      { key: 'submitted_at', label: 'Submitted', render: (r) => dateTime(r.submitted_at) },
-      { key: 'required_date', label: 'Required', render: (r) => date(r.required_date) },
-      { key: 'hours_waiting', label: 'Waiting (h)', align: 'right', render: (r) => <span className={n(r.hours_waiting) > 48 ? 'danger-text' : ''}>{num(r.hours_waiting, 0)}</span> },
+      { key: 'status', label: tx('Status'), render: (r) => <Badge value={s(r.status)} /> },
+      { key: 'priority', label: tx('Priority'), render: (r) => <PriorityBadge value={s(r.priority)} /> },
+      { key: 'requested_by_name', label: tx('Requested by') },
+      { key: 'submitted_at', label: tx('Submitted'), render: (r) => dateTime(r.submitted_at) },
+      { key: 'required_date', label: tx('Required'), render: (r) => date(r.required_date) },
+      { key: 'hours_waiting', label: tx('Waiting (h)'), align: 'right', render: (r) => <span className={n(r.hours_waiting) > 48 ? 'danger-text' : ''}>{num(r.hours_waiting, 0)}</span> },
     ],
   },
   {
-    key: 'grn_register', title: 'GRN register', description: 'Deliveries received, accepted and rejected quantities',
+    key: 'grn_register', get title() { return tx('GRN register'); }, get description() { return tx('Deliveries received, accepted and rejected quantities'); },
     filters: ['spec', 'date', 'store', 'supplier'],
     load: async ({ projectId, L, f }) => (await fetchAll<Row>((a, b) => supabase.from('grn_lines').select('*, grns!inner(*)').eq('project_id', projectId).range(a, b)))
       .map((l): Row => {
@@ -100,22 +101,22 @@ const REPORTS: ReportDef[] = [
       .sort((a, b) => s(b.received_at).localeCompare(s(a.received_at))),
     columns: ({ L }) => [
       { key: 'number', label: 'GRN', id: true },
-      { key: 'received_at', label: 'Received', render: (r) => dateTime(r.received_at) },
-      { key: 'supplier', label: 'Supplier' },
-      { key: 'delivery_note_no', label: 'Delivery note' },
-      { key: 'store', label: 'Store', value: (r) => L.store(s(r.store_id)) },
-      { key: 'spec', label: 'Material', value: (r) => L.spec(s(r.material_spec_id)) },
-      { key: 'ordered_qty', label: 'Ordered', align: 'right', render: (r) => num(r.ordered_qty, 3) },
-      { key: 'qty_delivered', label: 'Delivered', align: 'right', render: (r) => num(r.qty_delivered, 3) },
-      { key: 'qty_accepted', label: 'Accepted', align: 'right', render: (r) => num(r.qty_accepted, 3) },
-      { key: 'qty_rejected', label: 'Rejected', align: 'right', render: (r) => num(r.qty_rejected, 3) },
-      { key: 'inspection_result', label: 'Inspection', render: (r) => <Badge value={s(r.inspection_result)} /> },
-      { key: 'variance_flag', label: 'Flag', render: (r) => <Badge value={s(r.variance_flag)} outline tone="danger" icon={null} /> },
-      { key: 'status', label: 'Status', render: (r) => <Badge value={s(r.status)} /> },
+      { key: 'received_at', label: tx('Received'), render: (r) => dateTime(r.received_at) },
+      { key: 'supplier', label: tx('Supplier') },
+      { key: 'delivery_note_no', label: tx('Delivery note') },
+      { key: 'store', label: tx('Store'), value: (r) => L.store(s(r.store_id)) },
+      { key: 'spec', label: tx('Material'), value: (r) => L.spec(s(r.material_spec_id)) },
+      { key: 'ordered_qty', label: tx('Ordered'), align: 'right', render: (r) => num(r.ordered_qty, 3) },
+      { key: 'qty_delivered', label: tx('Delivered'), align: 'right', render: (r) => num(r.qty_delivered, 3) },
+      { key: 'qty_accepted', label: tx('Accepted'), align: 'right', render: (r) => num(r.qty_accepted, 3) },
+      { key: 'qty_rejected', label: tx('Rejected'), align: 'right', render: (r) => num(r.qty_rejected, 3) },
+      { key: 'inspection_result', label: tx('Inspection'), render: (r) => <Badge value={s(r.inspection_result)} /> },
+      { key: 'variance_flag', label: tx('Flag'), render: (r) => <Badge value={s(r.variance_flag)} outline tone="danger" icon={null} /> },
+      { key: 'status', label: tx('Status'), render: (r) => <Badge value={s(r.status)} /> },
     ],
   },
   {
-    key: 'ledger', title: 'Stock ledger', description: 'Every stock movement with running balance per store and material',
+    key: 'ledger', get title() { return tx('Stock ledger'); }, get description() { return tx('Every stock movement with running balance per store and material'); },
     filters: ['store', 'spec', 'element', 'date', 'user'],
     load: async ({ projectId, f }) => {
       return fetchAll<Row>((a, b) => {
@@ -130,56 +131,56 @@ const REPORTS: ReportDef[] = [
       }, 50000);
     },
     columns: ({ L }) => [
-      { key: 'txn_at', label: 'Date', render: (r) => dateTime(r.txn_at) },
-      { key: 'store', label: 'Store', value: (r) => L.store(s(r.store_id)) },
-      { key: 'label', label: 'Material' },
-      { key: 'stock_status', label: 'Stock', render: (r) => <Badge value={s(r.stock_status)} /> },
-      { key: 'doc_number', label: 'Document' },
-      { key: 'txn_type', label: 'Type', value: (r) => humanize(s(r.txn_type)) },
-      { key: 'element_code', label: 'Element' },
-      { key: 'qty', label: 'Qty', align: 'right', render: (r) => num(r.qty, 3) },
-      { key: 'running_balance', label: 'Balance', align: 'right', render: (r) => num(r.running_balance, 3) },
-      { key: 'uom', label: 'Unit' },
-      { key: 'created_by', label: 'By', value: (r) => L.person(s(r.created_by)) },
+      { key: 'txn_at', label: tx('Date'), render: (r) => dateTime(r.txn_at) },
+      { key: 'store', label: tx('Store'), value: (r) => L.store(s(r.store_id)) },
+      { key: 'label', label: tx('Material') },
+      { key: 'stock_status', label: tx('Stock'), render: (r) => <Badge value={s(r.stock_status)} /> },
+      { key: 'doc_number', label: tx('Document') },
+      { key: 'txn_type', label: tx('Type'), value: (r) => humanize(s(r.txn_type)) },
+      { key: 'element_code', label: tx('Element') },
+      { key: 'qty', label: tx('Qty'), align: 'right', render: (r) => num(r.qty, 3) },
+      { key: 'running_balance', label: tx('Balance'), align: 'right', render: (r) => num(r.running_balance, 3) },
+      { key: 'uom', label: tx('Unit') },
+      { key: 'created_by', label: tx('By'), value: (r) => L.person(s(r.created_by)) },
     ],
   },
   {
-    key: 'stock_status', title: 'Stock status', description: 'Current balance per store and material, with reorder flags',
+    key: 'stock_status', get title() { return tx('Stock status'); }, get description() { return tx('Current balance per store and material, with reorder flags'); },
     filters: ['store', 'spec'],
     load: async ({ projectId, f }) => (await fetchAll<BalanceRow>((a, b) => supabase.from('v_stock_balance').select('*').eq('project_id', projectId).order('label').range(a, b)))
       .filter((r) => (!f.store || r.store_id === f.store) && (!f.spec || r.material_spec_id === f.spec)) as unknown as Row[],
     columns: () => [
-      { key: 'store_name', label: 'Store' },
-      { key: 'category', label: 'Category' },
-      { key: 'label', label: 'Material' },
-      { key: 'stock_status', label: 'Stock', render: (r) => <Badge value={s(r.stock_status)} /> },
-      { key: 'qty', label: 'Balance', align: 'right', render: (r) => num(r.qty, 3) },
-      { key: 'uom', label: 'Unit' },
-      { key: 'reorder_level', label: 'Reorder at', align: 'right', render: (r) => num(r.reorder_level, 3) },
-      { key: 'below_reorder', label: 'Low', value: (r) => (r.below_reorder ? 'LOW' : ''), render: (r) => (r.below_reorder ? <Badge value="critical" label="Low" /> : '') },
+      { key: 'store_name', label: tx('Store') },
+      { key: 'category', label: tx('Category') },
+      { key: 'label', label: tx('Material') },
+      { key: 'stock_status', label: tx('Stock'), render: (r) => <Badge value={s(r.stock_status)} /> },
+      { key: 'qty', label: tx('Balance'), align: 'right', render: (r) => num(r.qty, 3) },
+      { key: 'uom', label: tx('Unit') },
+      { key: 'reorder_level', label: tx('Reorder at'), align: 'right', render: (r) => num(r.reorder_level, 3) },
+      { key: 'below_reorder', label: tx('Low'), value: (r) => (r.below_reorder ? 'LOW' : ''), render: (r) => (r.below_reorder ? <Badge value="critical" label={tx('Low')} /> : '') },
     ],
   },
   {
-    key: 'issues', title: 'Issue register by element', description: 'Materials issued to each structural element (MIV lines)',
+    key: 'issues', get title() { return tx('Issue register by element'); }, get description() { return tx('Materials issued to each structural element (MIV lines)'); },
     filters: ['block', 'level', 'element', 'spec', 'date', 'user'],
     load: async ({ projectId, L, f }) => (await fetchAll<Row>((a, b) => supabase.from('miv_lines').select('*, mivs!inner(*)').eq('project_id', projectId).range(a, b)))
       .map((l): Row => { const m = l.mivs as Row; return { ...l, number: m.number, issued_at: m.issued_at, issued_to: m.issued_to, store_id: m.store_id, status: m.status, is_emergency: m.is_emergency }; })
       .filter((r) => elOk(L, r.element_id, f) && (!f.spec || r.material_spec_id === f.spec) && inRange(r.issued_at, f) && (!f.user || r.issued_to === f.user))
       .sort((a, b) => L.element(s(a.element_id)).localeCompare(L.element(s(b.element_id))) || s(a.issued_at).localeCompare(s(b.issued_at))),
     columns: ({ L }) => [
-      { key: 'element', label: 'Element', value: (r) => L.element(s(r.element_id)) },
+      { key: 'element', label: tx('Element'), value: (r) => L.element(s(r.element_id)) },
       { key: 'number', label: 'MIV' },
-      { key: 'issued_at', label: 'Issued', render: (r) => dateTime(r.issued_at) },
-      { key: 'spec', label: 'Material', value: (r) => L.spec(s(r.material_spec_id)) },
-      { key: 'qty', label: 'Qty', align: 'right', render: (r) => num(r.qty, 3) },
-      { key: 'uom', label: 'Unit', value: (r) => L.specUom(s(r.material_spec_id)) },
-      { key: 'issued_to', label: 'Issued to', value: (r) => L.person(s(r.issued_to)) },
-      { key: 'substitution_reason', label: 'Substitution' },
-      { key: 'status', label: 'Status', render: (r) => <>{r.is_emergency ? <Badge value="urgent" label="Emergency" /> : null} <Badge value={s(r.status)} /></> },
+      { key: 'issued_at', label: tx('Issued'), render: (r) => dateTime(r.issued_at) },
+      { key: 'spec', label: tx('Material'), value: (r) => L.spec(s(r.material_spec_id)) },
+      { key: 'qty', label: tx('Qty'), align: 'right', render: (r) => num(r.qty, 3) },
+      { key: 'uom', label: tx('Unit'), value: (r) => L.specUom(s(r.material_spec_id)) },
+      { key: 'issued_to', label: tx('Issued to'), value: (r) => L.person(s(r.issued_to)) },
+      { key: 'substitution_reason', label: tx('Substitution') },
+      { key: 'status', label: tx('Status'), render: (r) => <>{r.is_emergency ? <Badge value="urgent" label={tx('Emergency')} /> : null} <Badge value={s(r.status)} /></> },
     ],
   },
   {
-    key: 'consumption', title: 'Consumption vs BoQ', description: 'Take-off vs issued per element and material; variance against earned quantity (FR-CC-01/02)',
+    key: 'consumption', get title() { return tx('Consumption vs BoQ'); }, get description() { return tx('Take-off vs issued per element and material; variance against earned quantity (FR-CC-01/02)'); },
     filters: ['block', 'level', 'element', 'spec', 'over'],
     load: async ({ projectId, L, f, settings }) => (await fetchAll<ConsumptionRow>((a, b) => supabase.from('v_element_consumption').select('*').eq('project_id', projectId).range(a, b)))
       .map((r) => ({ ...r, threshold: thresholdFor(settings?.variance_thresholds, r.category) }))
@@ -187,24 +188,24 @@ const REPORTS: ReportDef[] = [
         && (!f.over || (r.threshold !== null && r.variance_pct !== null && Number(r.variance_pct) > r.threshold)))
       .sort((a, b) => a.element_code.localeCompare(b.element_code)) as unknown as Row[],
     columns: ({ L }) => [
-      { key: 'element', label: 'Element', value: (r) => L.element(s(r.element_id)) },
-      { key: 'label', label: 'Material' },
-      { key: 'uom', label: 'Unit' },
-      { key: 'planned_qty', label: 'Take-off', align: 'right', render: (r) => num(r.planned_qty, 3) },
-      { key: 'allowed_qty', label: 'Incl. wastage', align: 'right', render: (r) => num(r.allowed_qty, 3) },
-      { key: 'progress_pct', label: 'Progress %', align: 'right', render: (r) => num(r.progress_pct, 1) },
-      { key: 'earned_qty', label: 'Earned', align: 'right', render: (r) => num(r.earned_qty, 3) },
-      { key: 'issued_qty', label: 'Issued (net)', align: 'right', render: (r) => num(r.issued_qty, 3) },
-      { key: 'wasted_qty', label: 'Wasted', align: 'right', render: (r) => num(r.wasted_qty, 3) },
-      { key: 'variance_pct', label: 'Variance %', align: 'right', render: (r) => {
+      { key: 'element', label: tx('Element'), value: (r) => L.element(s(r.element_id)) },
+      { key: 'label', label: tx('Material') },
+      { key: 'uom', label: tx('Unit') },
+      { key: 'planned_qty', label: tx('Take-off'), align: 'right', render: (r) => num(r.planned_qty, 3) },
+      { key: 'allowed_qty', label: tx('Incl. wastage'), align: 'right', render: (r) => num(r.allowed_qty, 3) },
+      { key: 'progress_pct', label: tx('Progress %'), align: 'right', render: (r) => num(r.progress_pct, 1) },
+      { key: 'earned_qty', label: tx('Earned'), align: 'right', render: (r) => num(r.earned_qty, 3) },
+      { key: 'issued_qty', label: tx('Issued (net)'), align: 'right', render: (r) => num(r.issued_qty, 3) },
+      { key: 'wasted_qty', label: tx('Wasted'), align: 'right', render: (r) => num(r.wasted_qty, 3) },
+      { key: 'variance_pct', label: tx('Variance %'), align: 'right', render: (r) => {
         const over = r.threshold !== null && r.variance_pct !== null && n(r.variance_pct) > n(r.threshold);
         return r.variance_pct === null ? '—' : <span className={over ? 'danger-text' : ''}>{num(r.variance_pct, 1)}%</span>;
       } },
-      { key: 'threshold', label: 'Threshold', align: 'right', value: (r) => (r.threshold === null ? '' : `${r.threshold}%`) },
+      { key: 'threshold', label: tx('Threshold'), align: 'right', value: (r) => (r.threshold === null ? '' : `${r.threshold}%`) },
     ],
   },
   {
-    key: 'wastage', title: 'Wastage report', description: 'Approved wastage, damage, loss and write-offs',
+    key: 'wastage', get title() { return tx('Wastage report'); }, get description() { return tx('Approved wastage, damage, loss and write-offs'); },
     filters: ['element', 'spec', 'date', 'store'],
     load: async ({ projectId, L, f }) => (await fetchAll<Row>((a, b) => supabase.from('adjustment_lines').select('*, adjustments!inner(*)').eq('project_id', projectId)
       .neq('adjustments.adj_type', 'count_variance').range(a, b)))
@@ -212,20 +213,20 @@ const REPORTS: ReportDef[] = [
       .filter((r) => (!f.element || r.element_id === f.element) && (!f.spec || r.material_spec_id === f.spec) && inRange(r.created_at, f) && (!f.store || r.store_id === f.store))
       .map((r): Row => ({ ...r, element_label: L.element(s(r.element_id)) })),
     columns: ({ L }) => [
-      { key: 'number', label: 'Number' },
-      { key: 'created_at', label: 'Date', render: (r) => date(r.created_at) },
-      { key: 'adj_type', label: 'Type', value: (r) => humanize(s(r.adj_type)) },
-      { key: 'reason_code', label: 'Reason' },
-      { key: 'spec', label: 'Material', value: (r) => L.spec(s(r.material_spec_id)) },
-      { key: 'element_label', label: 'Element' },
-      { key: 'qty', label: 'Qty lost', align: 'right', value: (r) => -n(r.qty_delta), render: (r) => num(-n(r.qty_delta), 3) },
-      { key: 'uom', label: 'Unit', value: (r) => L.specUom(s(r.material_spec_id)) },
-      { key: 'requested_by', label: 'Raised by', value: (r) => L.person(s(r.requested_by)) },
-      { key: 'status', label: 'Status', render: (r) => <Badge value={s(r.status)} /> },
+      { key: 'number', label: tx('Number') },
+      { key: 'created_at', label: tx('Date'), render: (r) => date(r.created_at) },
+      { key: 'adj_type', label: tx('Type'), value: (r) => humanize(s(r.adj_type)) },
+      { key: 'reason_code', label: tx('Reason') },
+      { key: 'spec', label: tx('Material'), value: (r) => L.spec(s(r.material_spec_id)) },
+      { key: 'element_label', label: tx('Element') },
+      { key: 'qty', label: tx('Qty lost'), align: 'right', value: (r) => -n(r.qty_delta), render: (r) => num(-n(r.qty_delta), 3) },
+      { key: 'uom', label: tx('Unit'), value: (r) => L.specUom(s(r.material_spec_id)) },
+      { key: 'requested_by', label: tx('Raised by'), value: (r) => L.person(s(r.requested_by)) },
+      { key: 'status', label: tx('Status'), render: (r) => <Badge value={s(r.status)} /> },
     ],
   },
   {
-    key: 'supplier', title: 'Supplier performance', description: 'Deliveries, shortages, wrong grades and rejections per supplier',
+    key: 'supplier', get title() { return tx('Supplier performance'); }, get description() { return tx('Deliveries, shortages, wrong grades and rejections per supplier'); },
     filters: ['date', 'supplier'],
     load: async ({ projectId, L, f }) => {
       const lines = await fetchAll<Row>((a, b) => supabase.from('grn_lines').select('*, grns!inner(supplier_id, supplier_name, received_at, status, id)').eq('project_id', projectId).range(a, b));
@@ -247,65 +248,65 @@ const REPORTS: ReportDef[] = [
       return [...agg.values()].map(({ grns, ...r }) => ({ ...r, deliveries: grns.size, reject_pct: n(r.delivered) ? (n(r.rejected) / n(r.delivered)) * 100 : 0, rating: rating.get(s(r.supplier)) ?? null }));
     },
     columns: () => [
-      { key: 'supplier', label: 'Supplier' },
-      { key: 'deliveries', label: 'Deliveries', align: 'right' },
-      { key: 'lines', label: 'Lines', align: 'right' },
-      { key: 'shortage', label: 'Shortages', align: 'right' },
-      { key: 'excess', label: 'Excess', align: 'right' },
-      { key: 'wrong_grade', label: 'Wrong grade', align: 'right' },
-      { key: 'reject_pct', label: 'Rejected qty %', align: 'right', render: (r) => num(r.reject_pct, 1) },
-      { key: 'rating', label: 'Rating', align: 'right' },
+      { key: 'supplier', label: tx('Supplier') },
+      { key: 'deliveries', label: tx('Deliveries'), align: 'right' },
+      { key: 'lines', label: tx('Lines'), align: 'right' },
+      { key: 'shortage', label: tx('Shortages'), align: 'right' },
+      { key: 'excess', label: tx('Excess'), align: 'right' },
+      { key: 'wrong_grade', label: tx('Wrong grade'), align: 'right' },
+      { key: 'reject_pct', label: tx('Rejected qty %'), align: 'right', render: (r) => num(r.reject_pct, 1) },
+      { key: 'rating', label: tx('Rating'), align: 'right' },
     ],
   },
   {
-    key: 'progress', title: 'Progress by element', description: 'Verified progress and dates per element',
+    key: 'progress', get title() { return tx('Progress by element'); }, get description() { return tx('Verified progress and dates per element'); },
     filters: ['block', 'level', 'element'],
     load: async ({ L, f }) => L.elements.filter((e) => elOk(L, e.id, f)) as unknown as Row[],
     columns: ({ L }) => [
-      { key: 'element', label: 'Element', value: (r) => L.element(s(r.id)) },
-      { key: 'element_type', label: 'Type', value: (r) => humanize(s(r.element_type)) },
-      { key: 'planned_start', label: 'Planned start', render: (r) => date(r.planned_start) },
-      { key: 'planned_finish', label: 'Planned finish', render: (r) => date(r.planned_finish) },
-      { key: 'actual_start', label: 'Actual start', render: (r) => date(r.actual_start) },
-      { key: 'actual_finish', label: 'Actual finish', render: (r) => date(r.actual_finish) },
-      { key: 'status', label: 'Status', render: (r) => <Badge value={s(r.status)} /> },
-      { key: 'progress_pct', label: 'Progress %', render: (r) => <Bar pct={n(r.progress_pct)} /> },
+      { key: 'element', label: tx('Element'), value: (r) => L.element(s(r.id)) },
+      { key: 'element_type', label: tx('Type'), value: (r) => humanize(s(r.element_type)) },
+      { key: 'planned_start', label: tx('Planned start'), render: (r) => date(r.planned_start) },
+      { key: 'planned_finish', label: tx('Planned finish'), render: (r) => date(r.planned_finish) },
+      { key: 'actual_start', label: tx('Actual start'), render: (r) => date(r.actual_start) },
+      { key: 'actual_finish', label: tx('Actual finish'), render: (r) => date(r.actual_finish) },
+      { key: 'status', label: tx('Status'), render: (r) => <Badge value={s(r.status)} /> },
+      { key: 'progress_pct', label: tx('Progress %'), render: (r) => <Bar pct={n(r.progress_pct)} /> },
     ],
   },
   {
-    key: 'delays', title: 'Delay report', description: 'Elements behind their planned dates (FR-PG-04)',
+    key: 'delays', get title() { return tx('Delay report'); }, get description() { return tx('Elements behind their planned dates (FR-PG-04)'); },
     filters: ['block', 'level', 'element'],
     load: async ({ L, f }) => delayedElements(L).filter((e) => elOk(L, e.id, f)) as unknown as Row[],
     columns: ({ L }) => [
-      { key: 'element', label: 'Element', value: (r) => L.element(s(r.id)) },
-      { key: 'reason', label: 'Delay' },
-      { key: 'days', label: 'Days late', align: 'right' },
-      { key: 'planned_start', label: 'Planned start', render: (r) => date(r.planned_start) },
-      { key: 'planned_finish', label: 'Planned finish', render: (r) => date(r.planned_finish) },
-      { key: 'progress_pct', label: 'Progress %', align: 'right', render: (r) => num(r.progress_pct, 1) },
+      { key: 'element', label: tx('Element'), value: (r) => L.element(s(r.id)) },
+      { key: 'reason', label: tx('Delay') },
+      { key: 'days', label: tx('Days late'), align: 'right' },
+      { key: 'planned_start', label: tx('Planned start'), render: (r) => date(r.planned_start) },
+      { key: 'planned_finish', label: tx('Planned finish'), render: (r) => date(r.planned_finish) },
+      { key: 'progress_pct', label: tx('Progress %'), align: 'right', render: (r) => num(r.progress_pct, 1) },
     ],
   },
   {
-    key: 'cost', title: 'Issued cost per element', description: 'Issued material cost vs take-off value (FR-CC-03)', prices: true,
+    key: 'cost', get title() { return tx('Issued cost per element'); }, get description() { return tx('Issued material cost vs take-off value (FR-CC-03)'); }, prices: true,
     filters: ['block', 'level', 'element', 'spec'],
     load: async ({ projectId, L, f }) => (await fetchAll<Row>((a, b) => supabase.from('v_element_cost').select('*').eq('project_id', projectId).range(a, b)))
       .filter((r) => elOk(L, r.element_id, f) && (!f.spec || r.material_spec_id === f.spec)),
     columns: ({ L, currency }) => [
-      { key: 'element', label: 'Element', value: (r) => L.element(s(r.element_id)) },
-      { key: 'label', label: 'Material' },
-      { key: 'issued_qty', label: 'Issued qty', align: 'right', render: (r) => num(r.issued_qty, 3) },
-      { key: 'unit_price', label: 'Unit price', align: 'right', render: (r) => money(r.unit_price, currency) },
-      { key: 'issued_cost', label: 'Issued cost', align: 'right', render: (r) => money(r.issued_cost, currency) },
-      { key: 'planned_cost', label: 'Take-off value', align: 'right', render: (r) => money(r.planned_cost, currency) },
+      { key: 'element', label: tx('Element'), value: (r) => L.element(s(r.element_id)) },
+      { key: 'label', label: tx('Material') },
+      { key: 'issued_qty', label: tx('Issued qty'), align: 'right', render: (r) => num(r.issued_qty, 3) },
+      { key: 'unit_price', label: tx('Unit price'), align: 'right', render: (r) => money(r.unit_price, currency) },
+      { key: 'issued_cost', label: tx('Issued cost'), align: 'right', render: (r) => money(r.issued_cost, currency) },
+      { key: 'planned_cost', label: tx('Take-off value'), align: 'right', render: (r) => money(r.planned_cost, currency) },
     ],
   },
 ];
 
 const GROUPS: { label: string; keys: string[] }[] = [
-  { label: 'Requests', keys: ['mr_register', 'ageing'] },
-  { label: 'Store', keys: ['grn_register', 'ledger', 'stock_status', 'issues', 'wastage', 'supplier'] },
-  { label: 'Progress', keys: ['progress', 'delays', 'consumption'] },
-  { label: 'Cost', keys: ['cost'] },
+  { get label() { return tx('Requests'); }, keys: ['mr_register', 'ageing'] },
+  { get label() { return tx('Store'); }, keys: ['grn_register', 'ledger', 'stock_status', 'issues', 'wastage', 'supplier'] },
+  { get label() { return tx('Progress'); }, keys: ['progress', 'delays', 'consumption'] },
+  { get label() { return tx('Cost'); }, keys: ['cost'] },
 ];
 
 /** Summary strip values per report (totals above the table). */
@@ -346,16 +347,16 @@ export function Reports() {
 
   // Filters in words for the print header.
   const words = L ? [
-    f.block && `Block ${L.block(f.block)}`, f.level && `Level ${L.level(f.level)}`, f.element && `Element ${L.element(f.element)}`, f.spec && L.spec(f.spec),
-    f.store && L.store(f.store), (f.from || f.to) && `${f.from || '…'} – ${f.to || '…'}`, f.user && (ageingUsers ? f.user : L.person(f.user)), f.supplier && `Supplier “${f.supplier}”`, f.over && 'Over threshold only',
+    f.block && `${tx('Block')} ${L.block(f.block)}`, f.level && `${tx('Level')} ${L.level(f.level)}`, f.element && `${tx('Element')} ${L.element(f.element)}`, f.spec && L.spec(f.spec),
+    f.store && L.store(f.store), (f.from || f.to) && `${f.from || '…'} – ${f.to || '…'}`, f.user && (ageingUsers ? f.user : L.person(f.user)), f.supplier && `Supplier “${f.supplier}”`, f.over && tx('Over threshold only'),
   ].filter(Boolean).join(' · ') : '';
   const term = search.toLowerCase();
 
   return (
-    <Page title="Reports" subtitle={`${auth.project?.code ?? ''} · filter, then export to Excel or print (FR-RP-01/02/04)`}>
+    <Page title={tx('Reports')} subtitle={`${auth.project?.code ?? ''} · ${tx('filter, then export to Excel or print (FR-RP-01/02/04)')}`}>
       <div className="reports-layout">
-        <nav className="report-list no-print" aria-label="Reports">
-          <input type="search" placeholder="Find a report…" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Find a report" />
+        <nav className="report-list no-print" aria-label={tx('Reports')}>
+          <input type="search" placeholder={tx('Find a report…')} value={search} onChange={(e) => setSearch(e.target.value)} aria-label={tx('Find a report')} />
           {GROUPS.map((g) => {
             const items = available.filter((r) => g.keys.includes(r.key) && (!term || r.title.toLowerCase().includes(term)));
             if (!items.length) return null;
@@ -378,15 +379,15 @@ export function Reports() {
           </div>
           {L && (
             <FilterBar active={filterCount} onClear={clearFilters}>
-              {has('block') && <FilterSelect label="Block" value={f.block} onChange={(v) => { set('block')(v); }} options={L.blocks.map((b) => ({ value: b.id, label: b.code }))} />}
-              {has('level') && <FilterSelect label="Level" value={f.level} onChange={set('level')} options={L.levels.filter((l) => !f.block || l.block_id === f.block).map((l) => ({ value: l.id, label: `${L.block(l.block_id)}/${l.code}` }))} />}
-              {has('element') && <FilterSelect label="Element" value={f.element} onChange={set('element')} options={L.elements.filter((e) => (!f.block || e.block_id === f.block) && (!f.level || e.level_id === f.level)).map((e) => ({ value: e.id, label: L.element(e.id) }))} />}
-              {has('spec') && <FilterSelect label="Material" value={f.spec} onChange={set('spec')} options={L.specs.map((x) => ({ value: x.id, label: x.label }))} />}
-              {has('store') && <FilterSelect label="Store" value={f.store} onChange={set('store')} options={L.stores.map((x) => ({ value: x.id, label: x.name }))} />}
-              {has('date') && <><FilterDate label="From" value={f.from} onChange={set('from')} /><FilterDate label="To" value={f.to} onChange={set('to')} /></>}
-              {has('user') && <FilterSelect label="User" value={f.user} onChange={set('user')} options={L.profiles.map((p) => ({ value: ageingUsers ? p.full_name : p.id, label: p.full_name || p.email || '' }))} />}
-              {has('supplier') && <FilterText label="Supplier" value={f.supplier} onChange={set('supplier')} />}
-              {has('over') && <FilterToggle label="Over threshold only" checked={f.over} onChange={set('over')} />}
+              {has('block') && <FilterSelect label={tx('Block')} value={f.block} onChange={(v) => { set('block')(v); }} options={L.blocks.map((b) => ({ value: b.id, label: b.code }))} />}
+              {has('level') && <FilterSelect label={tx('Level')} value={f.level} onChange={set('level')} options={L.levels.filter((l) => !f.block || l.block_id === f.block).map((l) => ({ value: l.id, label: `${L.block(l.block_id)}/${l.code}` }))} />}
+              {has('element') && <FilterSelect label={tx('Element')} value={f.element} onChange={set('element')} options={L.elements.filter((e) => (!f.block || e.block_id === f.block) && (!f.level || e.level_id === f.level)).map((e) => ({ value: e.id, label: L.element(e.id) }))} />}
+              {has('spec') && <FilterSelect label={tx('Material')} value={f.spec} onChange={set('spec')} options={L.specs.map((x) => ({ value: x.id, label: x.label }))} />}
+              {has('store') && <FilterSelect label={tx('Store')} value={f.store} onChange={set('store')} options={L.stores.map((x) => ({ value: x.id, label: x.name }))} />}
+              {has('date') && <><FilterDate label={tx('From')} value={f.from} onChange={set('from')} /><FilterDate label={tx('To')} value={f.to} onChange={set('to')} /></>}
+              {has('user') && <FilterSelect label={tx('User')} value={f.user} onChange={set('user')} options={L.profiles.map((p) => ({ value: ageingUsers ? p.full_name : p.id, label: p.full_name || p.email || '' }))} />}
+              {has('supplier') && <FilterText label={tx('Supplier')} value={f.supplier} onChange={set('supplier')} />}
+              {has('over') && <FilterToggle label={tx('Over threshold only')} checked={f.over} onChange={set('over')} />}
             </FilterBar>
           )}
           <ErrorBanner error={q.error ?? lk.error} onRetry={q.reload} />
@@ -397,7 +398,7 @@ export function Reports() {
           )}
           <DataTable rows={q.data ?? []} loading={!q.data || !ctx} columns={ctx ? def.columns(ctx) : []} exportName={`${auth.project?.code ?? 'project'}-${def.key}`} pageSize={100}
             filtered={filterCount > 0} onClearFilters={clearFilters} urlKey="" key={def.key}
-            empty={{ title: 'Nothing to report yet', body: def.description }}
+            empty={{ title: tx('Nothing to report yet'), body: def.description }}
             rowKey={(r, i) => s(r.id ?? r.mr_line_id ?? r.supplier) + i} />
           <Signatures />
         </div>

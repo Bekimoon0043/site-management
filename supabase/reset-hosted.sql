@@ -41,7 +41,7 @@ begin
     execute $c$
       select cron.unschedule(jobname) from cron.job
       where jobname in ('generate-lookahead', 'lookahead-reminders', 'refresh-lookahead', 'run-alert-rules',
-                        'sm-holiday-reminders', 'sm-security-reminders', 'sm-message-retention')
+                        'sm-holiday-reminders', 'sm-security-reminders', 'sm-message-retention', 'sm-hse-reminders', 'sm-access-expiry', 'sm-notice-reminders', 'sm-warranty-reminders', 'sm-advance-reminders')
     $c$;
   end if;
 end $$;

@@ -5,12 +5,14 @@ import { get, putPending, type Row } from './db';
 import { myId } from './me';
 
 type Name = keyof RpcMapDrawings;
-const NAMES: Record<Name, true> = { save_drawing_pin: true, delete_drawing_pin: true };
+// Only pin RPCs have a local optimistic copy; the rest (acknowledge_drawing, links, release…) just queue and sync.
+const NAMES: Partial<Record<Name, true>> = { save_drawing_pin: true, delete_drawing_pin: true };
 export const DRAWING_RPCS = new Set<string>(Object.keys(NAMES));
 
 interface RevisionRow { id: string; document_id: string; project_id: string }
 
 export function applyOptimisticDrawings<N extends Name>(rpc: N, payload: RpcMapDrawings[N], op: string): void {
+  if (!NAMES[rpc]) return;
   const t = new Date().toISOString();
   if (rpc === 'delete_drawing_pin') {
     const cur = get<Row>('drawing_pins', (payload as RpcMapDrawings['delete_drawing_pin']).id);

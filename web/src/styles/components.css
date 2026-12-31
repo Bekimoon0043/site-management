@@ -65,7 +65,7 @@
     color: var(--text); font-size: var(--fs-xs); font-weight: var(--fw-semibold); line-height: 18px; text-align: center; font-variant-numeric: tabular-nums;
   }
   .nav-count.hot { background: var(--accent); color: var(--accent-fg); }
-  .nav-group-toggle { display: flex; align-items: center; gap: 4px; width: 100%; min-height: 0; border: 0; background: none; border-radius: var(--radius); justify-content: flex-start; cursor: pointer; }
+  .nav-group-toggle { display: flex; align-items: center; gap: 4px; width: 100%; min-height: 0; border: 0; background: none; border-radius: var(--radius); justify-content: flex-start; text-align: left; cursor: pointer; }
   .nav-group-toggle:hover:not(:disabled) { background: var(--surface-3); border: 0; }
   .nav-group-toggle .chev { transition: transform var(--dur-fast) ease-out; }
   .nav-group-toggle[aria-expanded='true'] .chev { transform: rotate(90deg); }

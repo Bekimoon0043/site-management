@@ -8,6 +8,7 @@ import { Field, Modal, ReasonModal, ErrorBanner, toast, useBusy } from '../ui';
 import { etb } from '../payments/data';
 import { canFin, finRpc } from './data';
 
+import { L, L as tx } from '../../lib/i18n';
 const today = () => new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
 
 export function FinanceActions({ docType, id, number, status, preparedBy, checkedBy, net, variance, onDone }: {
@@ -36,22 +37,22 @@ export function FinanceActions({ docType, id, number, status, preparedBy, checke
     <div className="stack tight no-print">
       <ErrorBanner error={error} />
       <div className="row" style={{ flexWrap: 'wrap' }}>
-        {canSubmit && <button className="primary" disabled={busy} onClick={() => void act('submit', 'submitted for checking')}><Send size={14} aria-hidden />Submit for checking</button>}
-        {canCheck && <button className="primary" disabled={busy} onClick={() => void act('check', 'checked — sent to the manager')}><Check size={14} aria-hidden />Checked — send for approval</button>}
+        {canSubmit && <button className="primary" disabled={busy} onClick={() => void act('submit', 'submitted for checking')}><Send size={14} aria-hidden />{L('Submit for checking')}</button>}
+        {canCheck && <button className="primary" disabled={busy} onClick={() => void act('check', 'checked — sent to the manager')}><Check size={14} aria-hidden />{L('Checked — send for approval')}</button>}
         {canApprove && <button className="primary" disabled={busy} onClick={() => (variance ? setDlg('override') : void act('approve', 'approved — sent to finance'))}>
-          <Check size={14} aria-hidden />{variance ? 'Approve despite variance…' : 'Approve for payment'}</button>}
-        {canPayIt && <button className="primary" disabled={busy} onClick={() => setDlg('pay')}><CircleDollarSign size={14} aria-hidden />Record payment ({etb(net)} ETB)</button>}
-        {canReturn && <button disabled={busy} onClick={() => setDlg('return')}><Undo2 size={14} aria-hidden />Return for correction</button>}
-        {canReturn && <button className="danger" disabled={busy} onClick={() => setDlg('reject')}><X size={14} aria-hidden />Reject</button>}
+          <Check size={14} aria-hidden />{variance ? L('Approve despite variance…') : L('Approve for payment')}</button>}
+        {canPayIt && <button className="primary" disabled={busy} onClick={() => setDlg('pay')}><CircleDollarSign size={14} aria-hidden />{L('Record payment (')}{etb(net)}{' '}{L('ETB)')}</button>}
+        {canReturn && <button disabled={busy} onClick={() => setDlg('return')}><Undo2 size={14} aria-hidden />{L('Return for correction')}</button>}
+        {canReturn && <button className="danger" disabled={busy} onClick={() => setDlg('reject')}><X size={14} aria-hidden />{L('Reject')}</button>}
       </div>
       {(dlg === 'return' || dlg === 'reject') && (
-        <ReasonModal title={`${dlg === 'return' ? 'Return' : 'Reject'} ${number}`} label={dlg === 'return' ? 'What must be corrected?' : 'Why is it rejected?'}
-          confirm={dlg === 'return' ? 'Return' : 'Reject'} danger={dlg === 'reject'} onClose={() => setDlg(null)}
+        <ReasonModal title={`${dlg === 'return' ? 'Return' : 'Reject'} ${number}`} label={dlg === 'return' ? L('What must be corrected?') : L('Why is it rejected?')}
+          confirm={dlg === 'return' ? tx('Return') : tx('Reject')} danger={dlg === 'reject'} onClose={() => setDlg(null)}
           onSubmit={async (comment) => { await finRpc('finance_doc_action', { doc_type: docType, id, action: dlg, comment }); toast.success(`${number} ${dlg === 'return' ? 'returned' : 'rejected'}`); onDone?.(); }} />
       )}
       {dlg === 'override' && (
-        <ReasonModal title={`Approve ${number} despite the 3-way match variance`} label="Why is it approved anyway? (kept on the invoice)" confirm="Approve"
-          onClose={() => setDlg(null)} onSubmit={async (comment) => { await finRpc('finance_doc_action', { doc_type: docType, id, action: 'approve', comment }); toast.success(`${number} approved — sent to finance`); onDone?.(); }} />
+        <ReasonModal title={`${tx('Approve')} ${number} ${tx('despite the 3-way match variance')}`} label={L('Why is it approved anyway? (kept on the invoice)')} confirm={tx('Approve')}
+          onClose={() => setDlg(null)} onSubmit={async (comment) => { await finRpc('finance_doc_action', { doc_type: docType, id, action: 'approve', comment }); toast.success(`${number} ${tx('approved — sent to finance')}`); onDone?.(); }} />
       )}
       {dlg === 'pay' && <PayModal docType={docType} id={id} number={number} net={net} onClose={() => setDlg(null)} onDone={onDone} />}
     </div>
@@ -65,19 +66,19 @@ function PayModal({ docType, id, number, net, onClose, onDone }: { docType: Fina
   const { busy, error, run } = useBusy();
   const go = () => void run(async () => {
     await finRpc('finance_doc_action', { doc_type: docType, id, action: 'pay', payment_method: method, payment_ref: ref.trim() || undefined, payment_date: date });
-    toast.success(`${number} paid`);
+    toast.success(`${number} ${tx('paid')}`);
     onClose();
     onDone?.();
   });
   return (
-    <Modal title={`Payment voucher — ${number}`} subtitle={`Net payable ${etb(net)} ETB`} onClose={onClose}
-      footer={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || (method !== 'cash' && !ref.trim())} onClick={go}>{busy && <span className="spinner" />}Record payment</button></>}>
+    <Modal title={`${tx('Payment voucher')} — ${number}`} subtitle={`${tx('Net payable')} ${etb(net)} ETB`} onClose={onClose}
+      footer={<><button onClick={onClose}>{L('Cancel')}</button><button className="primary" disabled={busy || (method !== 'cash' && !ref.trim())} onClick={go}>{busy && <span className="spinner" />}{L('Record payment')}</button></>}>
       <ErrorBanner error={error} />
       <div className="form-grid">
-        <Field label="Paid by"><select value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>
-          {(Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[]).map((m) => <option key={m} value={m}>{PAYMENT_METHOD_LABELS[m]}</option>)}</select></Field>
-        <Field label={method === 'cash' ? 'Reference (optional)' : 'Transfer / cheque no.'} required={method !== 'cash'}><input value={ref} onChange={(e) => setRef(e.target.value)} /></Field>
-        <Field label="Payment date"><input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} /></Field>
+        <Field label={L('Paid by')}><select value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>
+          {(Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[]).map((m) => <option key={m} value={m}>{tx(PAYMENT_METHOD_LABELS[m])}</option>)}</select></Field>
+        <Field label={method === 'cash' ? L('Reference (optional)') : L('Transfer / cheque no.')} required={method !== 'cash'}><input value={ref} onChange={(e) => setRef(e.target.value)} /></Field>
+        <Field label={L('Payment date')}><input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} /></Field>
       </div>
     </Modal>
   );

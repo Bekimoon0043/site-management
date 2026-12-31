@@ -1,5 +1,5 @@
 // Plant & equipment (offline): daily machine log, owned / hired register, meter,
-// hours, fuel, idle reasons and breakdowns. ?id= opens a machine; &log=1 its daily log.
+// hours, fuel, idle reasons and breakdowns. ?id= opens a machine; &log=1 its daily log; &fuel=1 records fuel given.
 import React, { useState } from 'react';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useData, useSession } from '../../lib/app';
@@ -16,17 +16,20 @@ import {
   useForm, useUnsavedGuard, type Errors,
 } from '../../components/ui';
 import { DateField } from '../../components/pickers';
+import { canPlant, type FuelIssue } from '../../lib/contract-plant';
 import type { Tone } from '../../theme';
 
 const CATEGORIES = Object.keys(PLANT_CATEGORY_LABELS) as PlantCategory[];
 const logTone = (s: PlantLogStatus): Tone => s === 'working' ? 'success' : s === 'idle' ? 'warning' : 'danger';
-const plantTone = (s: PlantStatus): 'success' | 'danger' | 'neutral' => s === 'active' ? 'success' : s === 'under_repair' ? 'danger' : 'neutral';
+const LOG_LABEL: Record<PlantLogStatus, string> = { working: 'Working', idle: 'Idle', breakdown: 'Breakdown' };
+const plantTone = (s: PlantStatus): 'success' | 'danger' | 'neutral' => s === 'active' ? 'success' : s === 'under_repair' || s === 'service_hold' ? 'danger' : 'neutral';
 
 export default function PlantScreen() {
-  const params = useLocalSearchParams<{ id?: string; new?: '1'; edit?: '1'; log?: '1'; date?: string }>();
+  const params = useLocalSearchParams<{ id?: string; new?: '1'; edit?: '1'; log?: '1'; fuel?: '1'; date?: string }>();
   const item = useData(() => params.id ? get<PlantItem>('plant_items', params.id) : null, [params.id]);
   if (params.new === '1' || params.edit === '1') return <PlantForm key={item?.id ?? 'new'} item={item} />;
   if (params.id && !item) return <Screen><Stack.Screen options={{ title: 'Plant & equipment' }} /><EmptyState icon="cloud-off-outline" title="Not on this phone yet" body="Sync and try again." /></Screen>;
+  if (item && params.fuel === '1') return <PlantFuelForm key={item.id} plant={item} />;
   if (item && params.log === '1') return <PlantLogForm key={`${item.id}-${params.date ?? today()}`} plant={item} day={params.date ?? today()} />;
   if (item) return <PlantDetail plant={item} />;
   return <PlantHome />;
@@ -49,7 +52,7 @@ function PlantHome() {
   return (
     <Screen footer={canEdit ? <ActionBar primary={{ title: 'Add machine', variant: 'hero', icon: 'plus', onPress: add }} /> : undefined}>
       <Stack.Screen options={{ title: 'Plant & equipment' }} />
-      <ChipGroup<'daily' | 'register'> value={view} onChange={setView} options={[{ value: 'daily', label: 'Daily log' }, { value: 'register', label: 'Register' }]} />
+      <ChipGroup<'daily' | 'register'> value={view} onChange={setView} options={[{ value: 'daily', label: 'Daily log' }, { value: 'register', label: 'Machines' }]} />
       {view === 'daily' ? <>
         <DateField label="Log date" value={day} onChange={setDay} />
         {day > today() ? <Banner tone="warning" text="Future days cannot be logged." /> : null}
@@ -68,12 +71,12 @@ function PlantHome() {
             meta={view === 'daily' ? log ? [log.operator_name, log.work_done ?? log.breakdown_note ?? log.idle_reason].filter(Boolean).join(' · ') || null : 'Not logged for this day'
               : [p.plate_no, p.last_meter != null && p.meter_unit !== 'none' ? `${fmtQty(p.last_meter, 1)} ${p.meter_unit}` : null].filter(Boolean).join(' · ') || null}
             icon="excavator" iconTone={view === 'daily' && log ? logTone(log.status) : plantTone(p.status)}
-            chip={view === 'daily' ? log ? { label: log.status, tone: logTone(log.status) } : { label: 'Not logged', tone: 'warning' }
+            chip={view === 'daily' ? log ? { label: LOG_LABEL[log.status], tone: logTone(log.status) } : { label: 'Not logged yet', tone: 'warning' }
               : { label: PLANT_STATUS_LABELS[p.status], tone: plantTone(p.status) }}
             sync={(view === 'daily' && log ? log._pending : p._pending) ? 'pending' : null} chevron
             onPress={view === 'daily' && canLog && day <= today() ? (id) => router.push(`/site/plant?id=${id}&log=1&date=${day}`) : (id) => router.push(`/site/plant?id=${id}`)} />;
         })}
-      </Card> : <EmptyState icon="excavator" title="No plant registered" body="Add excavators, mixers, vibrators, generators, cranes, trucks and other machines on site."
+      </Card> : <EmptyState icon="excavator" title="No machines yet" body="Add excavators, mixers, vibrators, generators, cranes, trucks and other machines on site."
         action={canEdit ? { label: 'Add machine', onPress: add } : undefined} />}
     </Screen>
   );
@@ -89,6 +92,9 @@ function PlantDetail({ plant }: { plant: PlantItem }) {
   const todayLog = logs.find((l) => l.log_date === today());
   const canLog = canSite(profile.role, 'plant.log') && plant.status !== 'off_hire';
   const openLog = (date: string) => router.push(`/site/plant?id=${plant.id}&log=1&date=${date}`);
+  const fuel = useData(() => list<FuelIssue>('plant_fuel_issues', { project: project.id })
+    .filter((f) => f.plant_id === plant.id).sort((a, b) => b.issue_date.localeCompare(a.issue_date)).slice(0, 10), [project.id, plant.id]);
+  const canFuel = canPlant(profile.role, 'plant.fuel') && plant.status !== 'off_hire';
   return (
     <Screen footer={canLog ? <ActionBar primary={{ title: todayLog ? "Edit today's log" : 'Log today', variant: 'hero', icon: 'clipboard-list-outline', onPress: () => openLog(today()) }} /> : undefined}>
       <Stack.Screen options={{ title: `${plant.code} · ${plant.name}` }} />
@@ -104,19 +110,26 @@ function PlantDetail({ plant }: { plant: PlantItem }) {
         <SyncChip entityId={plant.id} showSynced />
       </Card>
       {plant.status === 'under_repair' ? <Banner tone="danger" title="Under repair" text="A breakdown was reported. Record a working log only after the machine is fit to return to service." /> : null}
+      {plant.status === 'service_hold' ? <Banner tone="danger" title="Service hold" text="This machine may not work until the service is recorded and released on the web console." /> : null}
       <Grid columns={2}>
         <KpiTile label="Worked · recent logs" value={fmtQty(worked, 1)} sub={`${recent.length} days`} zeroIsGood={false} />
         <KpiTile label="Utilisation" value={total ? `${fmtQty(100 * worked / total, 1)}%` : '—'} sub="Worked / all recorded hours" zeroIsGood={false} />
       </Grid>
+      {canFuel ? <Button title="Issue fuel" variant="outline" icon="water-outline" onPress={() => router.push(`/site/plant?id=${plant.id}&fuel=1`)} /> : null}
       {canSite(profile.role, 'plant.edit') ? <Button title="Edit machine / off-hire" variant="outline" icon="pencil-outline" onPress={() => router.push(`/site/plant?id=${plant.id}&edit=1`)} /> : null}
       <Section title="Daily logs">
         {recent.length ? <Card flush>{recent.map((l) => <ListRow key={l.id} id={l.log_date} title={fmtDate(l.log_date)}
           subtitle={`${fmtQty(l.hours_worked, 1)} h worked · ${fmtQty(l.hours_idle, 1)} h idle · ${fmtQty(l.hours_breakdown, 1)} h breakdown`}
           meta={[l.operator_name, `${fmtQty(l.fuel_litres, 0)} l fuel`, l.work_done ?? l.breakdown_note ?? l.idle_reason].filter(Boolean).join(' · ')}
-          icon="clipboard-text-outline" iconTone={logTone(l.status)} chip={{ label: l.status, tone: logTone(l.status) }} sync={l._pending ? 'pending' : null}
+          icon="clipboard-text-outline" iconTone={logTone(l.status)} chip={{ label: LOG_LABEL[l.status], tone: logTone(l.status) }} sync={l._pending ? 'pending' : null}
           chevron onPress={canLog ? openLog : undefined} />)}</Card>
           : <EmptyState compact icon="clipboard-text-outline" title="No daily logs" body="Record the meter, operator, hours, fuel and work done each day." />}
       </Section>
+      {fuel.length ? <Section title="Fuel given">
+        <Card flush>{fuel.map((f) => <ListRow key={f.id} id={f.id} title={`${fmtQty(f.litres, 0)} l`} subtitle={fmtDate(f.issue_date)}
+          meta={[f.meter_reading != null ? `${fmtQty(f.meter_reading, 1)} ${plant.meter_unit}` : null, f.note].filter(Boolean).join(' · ') || null}
+          icon="water-outline" sync={f._pending ? 'pending' : null} />)}</Card>
+      </Section> : null}
     </Screen>
   );
 }
@@ -182,7 +195,8 @@ function PlantForm({ item }: { item: PlantItem | null }) {
         {!item && meterUnit !== 'none' ? <Field label="Current reading" optional value={meter} onChangeText={setMeter} error={errors.meter} name="meter" keyboardType="decimal-pad" /> : null}
         {item && meterUnit !== 'none' ? <Banner tone="info" text="The current reading is updated by daily logs and cannot be reduced here." /> : null}
         {item ? <ChipGroup<PlantStatus> label="Status" value={status} onChange={setStatus}
-          options={(Object.keys(PLANT_STATUS_LABELS) as PlantStatus[]).map((v) => ({ value: v, label: PLANT_STATUS_LABELS[v], tone: plantTone(v) }))} /> : null}
+          options={(Object.keys(PLANT_STATUS_LABELS) as PlantStatus[]).filter((v) => v !== 'service_hold' || item.status === 'service_hold')
+            .map((v) => ({ value: v, label: PLANT_STATUS_LABELS[v], tone: plantTone(v) }))} /> : null}
         <Field label="Notes" optional value={notes} onChangeText={setNotes} multiline />
       </Card>
     </Screen>
@@ -285,6 +299,48 @@ function PlantLogForm({ plant, day }: { plant: PlantItem; day: string }) {
       </Card>
       {status === 'breakdown' ? <Banner tone="danger" title="Stop and isolate unsafe plant" text="The coordinator and manager are notified when this breakdown syncs. A later working log returns the machine to active." /> : null}
       <PhotoStrip projectId={project.id} entityType="plant_log" entityId={id} label="Meter / damage photos" />
+    </Screen>
+  );
+}
+
+function PlantFuelForm({ plant }: { plant: PlantItem }) {
+  const { profile } = useSession();
+  const form = useForm();
+  const [id] = useState(() => uuid());
+  const [day, setDay] = useState(today());
+  const [litres, setLitres] = useState('');
+  const [meter, setMeter] = useState(plant.last_meter == null ? '' : String(plant.last_meter));
+  const [note, setNote] = useState('');
+  const [errors, setErrors] = useState<Errors>({});
+  const disable = useUnsavedGuard(litres !== '' || note !== '', { what: 'fuel issue' });
+  if (!canPlant(profile.role, 'plant.fuel')) return <Screen><Stack.Screen options={{ title: plant.code }} /><EmptyState icon="lock-outline" title="Not permitted" body="Ask the store keeper or site engineer to record fuel." /></Screen>;
+  const save = () => {
+    const e: Errors = {};
+    if (!(Number(litres) > 0)) e.litres = 'Enter the litres given';
+    else if (Number(litres) > 2000) e.litres = 'More than 2000 litres — check the figure';
+    if (meter && (!Number.isFinite(Number(meter)) || Number(meter) < 0)) e.meter = 'Enter a valid meter reading';
+    if (day > today()) e.day = 'Cannot record a future day';
+    setErrors(e);
+    if (Object.keys(e).length) { form.focusFirstError(e); return; }
+    try {
+      enqueue('issue_plant_fuel', { id, plant_id: plant.id, issue_date: day, litres: Number(litres),
+        meter_reading: plant.meter_unit !== 'none' && meter ? Number(meter) : undefined, note: note.trim() || undefined },
+        { entityType: 'plant_item', entityId: plant.id, label: `${plant.code} fuel ${litres} l` });
+      haptic('confirm'); toast.success(`${fmtQty(Number(litres), 0)} l saved for ${plant.code}`);
+      disable(); router.replace(`/site/plant?id=${plant.id}`);
+    } catch (err) { showError(err); }
+  };
+  return (
+    <Screen form={form} footer={<ActionBar primary={{ title: 'Save fuel', variant: 'hero', icon: 'check', onPress: save }} />}>
+      <Stack.Screen options={{ title: `${plant.code} · fuel` }} />
+      <Card>
+        <InfoRow label="Machine" value={`${plant.code} · ${plant.name}`} />
+        <DateField label="Date" value={day} onChange={setDay} />
+        {errors.day ? <Text variant="bodySm" tone="danger">{errors.day}</Text> : null}
+        <Field label="Litres" value={litres} onChangeText={setLitres} error={errors.litres} name="litres" keyboardType="decimal-pad" />
+        {plant.meter_unit !== 'none' ? <Field label="Meter reading" optional value={meter} onChangeText={setMeter} error={errors.meter} name="meter" keyboardType="decimal-pad" /> : null}
+        <Field label="Note" optional value={note} onChangeText={setNote} placeholder="From bowser, jerrycans" />
+      </Card>
     </Screen>
   );
 }

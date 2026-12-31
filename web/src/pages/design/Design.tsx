@@ -3,7 +3,7 @@
 // What each person sees and may do is decided per folder by the administrator (Design access); the database enforces it.
 import { useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { FilePlus2, FolderPlus, Printer, Send, ShieldCheck, Map as MapIcon } from 'lucide-react';
+import { ClipboardCheck, FilePlus2, FolderPlus, Printer, Send, ShieldCheck, Map as MapIcon } from 'lucide-react';
 import { useAuth, useProjectId } from '../../lib/auth';
 import { useAsync } from '../../lib/hooks';
 import { check, supabase } from '../../lib/supabase';
@@ -25,6 +25,7 @@ import {
 } from '../../components/design/data';
 import '../../components/design/design.css';
 
+import { L } from '../../lib/i18n';
 export const STATE_TONE: Record<DesignState, Tone> = { wip: 'neutral', shared: 'info', published: 'success', archived: 'neutral' };
 export const STATUS_TONE: Record<RevisionStatus, Tone> = {
   draft: 'neutral', under_review: 'warning', approved: 'success', approved_with_comments: 'success', revise_resubmit: 'danger', rejected: 'danger',
@@ -48,28 +49,29 @@ export function Design() {
   const { busy, run } = useBusy();
   const ensure = () => void run(async () => {
     const r = await designRpc('design_ensure_folders', { project_id: projectId });
-    toast.success(`${r.created ?? 0} folders created`);
+    toast.success(`${r.created ?? 0} ${L("folders created")}`);
     folders.reload();
   });
   const pending = mine.data?.length ?? 0;
   return (
-    <Page title="Design" subtitle="Design documents, revisions, reviews, comments and transmittals — each person sees only the folders opened to them"
+    <Page title={L("Design")} subtitle={L("Design documents, revisions, reviews, comments and transmittals — each person sees only the folders opened to them")}
       actions={<>
-        {isExternalRole(role) && modules.data?.includes('drawings') && <Link className="button" to="/drawings"><MapIcon size={16} aria-hidden />Drawings register</Link>}
-        {role === 'admin' && <Link className="button" to="/design/access"><ShieldCheck size={16} aria-hidden />Access control</Link>}
+        {isExternalRole(role) && modules.data?.includes('drawings') && <Link className="button" to="/drawings"><MapIcon size={16} aria-hidden />{L("Drawings register")}</Link>}
+        {isExternalRole(role) && modules.data?.includes('quality') && <Link className="button" to="/quality-review"><ClipboardCheck size={16} aria-hidden />{L("Quality")}</Link>}
+        {role === 'admin' && <Link className="button" to="/design/access"><ShieldCheck size={16} aria-hidden />{L("Access control")}</Link>}
       </>}>
-      <Tabs label="Design" value={tab} onChange={setTab} tabs={[
-        { key: 'register', label: 'Register', count: docs.data?.length },
-        { key: 'reviews', label: 'My reviews', count: pending, hot: pending > 0 },
-        { key: 'transmittals', label: 'Transmittals' },
-        { key: 'changes', label: 'Design changes' },
-        { key: 'activity', label: 'History' },
+      <Tabs label={L("Design")} value={tab} onChange={setTab} tabs={[
+        { key: 'register', label: L("Register"), count: docs.data?.length },
+        { key: 'reviews', label: L("My reviews"), count: pending, hot: pending > 0 },
+        { key: 'transmittals', label: L("Transmittals") },
+        { key: 'changes', label: L("Design changes") },
+        { key: 'activity', label: L("History") },
       ]} />
       <ErrorBanner error={folders.error ?? docs.error} onRetry={() => { folders.reload(); docs.reload(); }} />
       {tab === 'register' && (!folders.data ? <Loading lines={8} /> : !folders.data.length ? (
-        <Empty title="No design folders yet" action={canSetup ? <button className="primary" disabled={busy} onClick={ensure}><FolderPlus size={16} aria-hidden />Create the standard folders</button> : undefined}>
-          {canSetup ? 'Start with one folder per discipline (Architectural, Structural, MEP, Civil, Landscape, Interior, Other) — you can add your own later.'
-            : 'No design folder has been opened to you on this project yet. Ask the administrator for access.'}
+        <Empty title={L("No design folders yet")} action={canSetup ? <button className="primary" disabled={busy} onClick={ensure}><FolderPlus size={16} aria-hidden />{L("Create the standard folders")}</button> : undefined}>
+          {canSetup ? L("Start with one folder per discipline (Architectural, Structural, MEP, Civil, Landscape, Interior, Other) — you can add your own later.")
+            : L("No design folder has been opened to you on this project yet. Ask the administrator for access.")}
         </Empty>
       ) : <Register projectId={projectId} folders={folders.data} docs={docs.data} reload={() => { folders.reload(); docs.reload(); }} canSetup={canSetup} />)}
       {tab === 'reviews' && <MyReviews rows={mine.data} />}
@@ -106,16 +108,16 @@ function Register({ projectId, folders, docs, reload, canSetup }: {
   const overdue = (d: DesignDocumentRow) => !!d.review_due && d.review_due < today() && d.last_review_status === 'open';
   return (
     <div className="dz-layout">
-      <Card title="Folders" flush>
-        <nav className="dz-folders" aria-label="Design folders">
-          <button type="button" className={`dz-folder${!folder ? ' active' : ''}`} onClick={() => pick('')}>All documents<span className="n">{docs?.length ?? ''}</span></button>
+      <Card title={L("Folders")} flush>
+        <nav className="dz-folders" aria-label={L("Design folders")}>
+          <button type="button" className={`dz-folder${!folder ? ' active' : ''}`} onClick={() => pick('')}>{L("All documents")}<span className="n">{docs?.length ?? ''}</span></button>
           {top.map((f) => (
             <div key={f.id}>
-              <button type="button" className={`dz-folder${folder?.id === f.id ? ' active' : ''}`} onClick={() => pick(f.id)} title={`Your access: ${LEVEL_LABELS[f.my_level]}`}>
+              <button type="button" className={`dz-folder${folder?.id === f.id ? ' active' : ''}`} onClick={() => pick(f.id)} title={`${L("Your access:")} ${L(LEVEL_LABELS[f.my_level])}`}>
                 <span>{f.code ? `${f.code} · ` : ''}{f.name}</span><span className="n">{f.documents}</span>
               </button>
               {visible.filter((c) => c.parent_id === f.id).map((c) => (
-                <button key={c.id} type="button" className={`dz-folder child${folder?.id === c.id ? ' active' : ''}`} onClick={() => pick(c.id)} title={`Your access: ${LEVEL_LABELS[c.my_level]}`}>
+                <button key={c.id} type="button" className={`dz-folder child${folder?.id === c.id ? ' active' : ''}`} onClick={() => pick(c.id)} title={`${L("Your access:")} ${L(LEVEL_LABELS[c.my_level])}`}>
                   <span>{c.name}</span><span className="n">{c.documents}</span>
                 </button>
               ))}
@@ -124,38 +126,38 @@ function Register({ projectId, folders, docs, reload, canSetup }: {
         </nav>
         {canFolder && (
           <div style={{ padding: 8 }}>
-            <button className="small" onClick={() => setNewFolder({ parent: folder })}><FolderPlus size={14} aria-hidden />{folder ? 'Sub-folder' : 'New folder'}</button>
+            <button className="small" onClick={() => setNewFolder({ parent: folder })}><FolderPlus size={14} aria-hidden />{folder ? L("Sub-folder") : L("New folder")}</button>
           </div>
         )}
       </Card>
       <div className="stack tight" style={{ minWidth: 0 }}>
-        <PrintHeader title="Design document register" filters={folder ? `Folder ${folder.name}` : 'All folders'} />
-        <Card flush title={folder ? folder.name : 'All documents'} sub={folder ? `Your access: ${LEVEL_LABELS[folder.my_level]}` : undefined}
+        <PrintHeader title={L("Design document register")} filters={folder ? `Folder ${folder.name}` : 'All folders'} />
+        <Card flush title={folder ? folder.name : L("All documents")} sub={folder ? `${L("Your access:")} ${L(LEVEL_LABELS[folder.my_level])}` : undefined}
           actions={<div className="row">
-            <SearchInput value={q} onChange={setQ} placeholder="Doc no., title…" width={200} />
-            <select aria-label="State" value={state} onChange={(e) => setState(e.target.value)}>
-              <option value="">All states</option>{(Object.keys(STATE_LABELS) as DesignState[]).map((s) => <option key={s} value={s}>{STATE_LABELS[s]}</option>)}
+            <SearchInput value={q} onChange={setQ} placeholder={L("Doc no., title…")} width={200} />
+            <select aria-label={L("State")} value={state} onChange={(e) => setState(e.target.value)}>
+              <option value="">{L("All states")}</option>{(Object.keys(STATE_LABELS) as DesignState[]).map((s) => <option key={s} value={s}>{L(STATE_LABELS[s])}</option>)}
             </select>
-            <button className="small" onClick={() => window.print()}><Printer size={14} aria-hidden />Print register</button>
-            {canUploadHere && <button className="small primary" onClick={() => setAdding(true)}><FilePlus2 size={14} aria-hidden />New document</button>}
+            <button className="small" onClick={() => window.print()}><Printer size={14} aria-hidden />{L("Print register")}</button>
+            {canUploadHere && <button className="small primary" onClick={() => setAdding(true)}><FilePlus2 size={14} aria-hidden />{L("New document")}</button>}
           </div>}>
           <DataTable rows={rows} rowKey={(r) => r.id} loading={!docs} exportName="design-register" onRowClick={(r) => nav(`/design/doc/${r.id}`)}
-            empty={{ title: 'No documents here', body: canUploadHere ? 'Register a drawing, specification or report and upload its first revision.' : 'Nothing has been shared with you in this folder yet.' }}
+            empty={{ title: L("No documents here"), body: canUploadHere ? L("Register a drawing, specification or report and upload its first revision.") : L("Nothing has been shared with you in this folder yet.") }}
             columns={[
-              { key: 'doc_no', label: 'Doc no.', id: true },
-              { key: 'title', label: 'Title' },
-              { key: 'folder_name', label: 'Folder', value: (r) => r.folder_name ?? '' },
-              { key: 'doc_type', label: 'Type', value: (r) => DOC_TYPE_LABELS[r.doc_type] },
-              { key: 'current_rev', label: 'Rev', value: (r) => r.current_rev ?? '' },
-              { key: 'current_state', label: 'State', value: (r) => (r.current_state ? STATE_LABELS[r.current_state] : ''),
-                render: (r) => (r.current_state ? <Badge tone={STATE_TONE[r.current_state]} icon={null} label={STATE_LABELS[r.current_state]} /> : '—') },
-              { key: 'current_suitability', label: 'Code', value: (r) => r.current_suitability ?? '' },
-              { key: 'current_status', label: 'Status', value: (r) => (r.current_status ? REVISION_STATUS_LABELS[r.current_status] : ''),
-                render: (r) => (r.current_status ? <Badge tone={STATUS_TONE[r.current_status]} icon={null} label={REVISION_STATUS_LABELS[r.current_status]} /> : '—') },
-              { key: 'review', label: 'Review', value: (r) => r.last_review_no ?? '',
+              { key: 'doc_no', label: L("Doc no."), id: true },
+              { key: 'title', label: L("Title") },
+              { key: 'folder_name', label: L("Folder"), value: (r) => r.folder_name ?? '' },
+              { key: 'doc_type', label: L("Type"), value: (r) => L(DOC_TYPE_LABELS[r.doc_type]) },
+              { key: 'current_rev', label: L("Rev"), value: (r) => r.current_rev ?? '' },
+              { key: 'current_state', label: L("State"), value: (r) => (r.current_state ? L(STATE_LABELS[r.current_state]) : ''),
+                render: (r) => (r.current_state ? <Badge tone={STATE_TONE[r.current_state]} icon={null} label={L(STATE_LABELS[r.current_state])} /> : '—') },
+              { key: 'current_suitability', label: L("Code"), value: (r) => r.current_suitability ?? '' },
+              { key: 'current_status', label: L("Status"), value: (r) => (r.current_status ? L(REVISION_STATUS_LABELS[r.current_status]) : ''),
+                render: (r) => (r.current_status ? <Badge tone={STATUS_TONE[r.current_status]} icon={null} label={L(REVISION_STATUS_LABELS[r.current_status])} /> : '—') },
+              { key: 'review', label: L("Review"), value: (r) => r.last_review_no ?? '',
                 render: (r) => (r.last_review_no ? <span>{r.last_review_no}{r.last_review_status === 'open' && r.review_due ? <> · <span className={overdue(r) ? 'danger-text' : 'muted'}>{overdue(r) ? 'overdue' : `due ${date(r.review_due)}`}</span></> : ''}</span> : '—') },
-              { key: 'open_comments', label: 'Open comments', align: 'right', value: (r) => r.open_comments, render: (r) => (r.open_comments ? <b>{r.open_comments}</b> : '—') },
-              { key: 'current_rev_at', label: 'Revised', value: (r) => r.current_rev_at ?? '', render: (r) => date(r.current_rev_at) },
+              { key: 'open_comments', label: L("Open comments"), align: 'right', value: (r) => r.open_comments, render: (r) => (r.open_comments ? <b>{r.open_comments}</b> : '—') },
+              { key: 'current_rev_at', label: L("Revised"), value: (r) => r.current_rev_at ?? '', render: (r) => date(r.current_rev_at) },
             ]} />
         </Card>
       </div>
@@ -171,19 +173,19 @@ function FolderDialog({ projectId, parent, onClose, onDone }: { projectId: strin
   const { busy, error, run } = useBusy();
   const save = () => void run(async () => {
     await designRpc('save_design_folder', { id: crypto.randomUUID(), project_id: projectId, parent_id: parent?.id ?? null, name: f.name.trim(), code: f.code.trim() || null, discipline: f.discipline });
-    toast.success(`Folder ${f.name.trim()} created`);
+    toast.success(`${L("Folder")} ${f.name.trim()} ${L("created")}`);
     onDone();
   });
   return (
-    <Modal title={parent ? `New sub-folder in ${parent.name}` : 'New design folder'} subtitle="It inherits the access of its parent until the administrator sets its own" onClose={onClose}
-      footer={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || !f.name.trim()} onClick={save}>{busy && <span className="spinner" />}Create</button></>}>
+    <Modal title={parent ? `${L("New sub-folder in")} ${parent.name}` : L("New design folder")} subtitle={L("It inherits the access of its parent until the administrator sets its own")} onClose={onClose}
+      footer={<><button onClick={onClose}>{L("Cancel")}</button><button className="primary" disabled={busy || !f.name.trim()} onClick={save}>{busy && <span className="spinner" />}{L("Create")}</button></>}>
       <ErrorBanner error={error} />
       <div className="form-grid">
-        <Field label="Name" required><input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Fire protection" /></Field>
-        <Field label="Code"><input value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} placeholder="FP" maxLength={20} /></Field>
-        <Field label="Discipline">
+        <Field label={L("Name")} required><input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder={L("Fire protection")} /></Field>
+        <Field label={L("Code")}><input value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} placeholder="FP" maxLength={20} /></Field>
+        <Field label={L("Discipline")}>
           <select value={f.discipline} onChange={(e) => setF({ ...f, discipline: e.target.value as DesignDiscipline })}>
-            {DESIGN_DISCIPLINES.map((d) => <option key={d} value={d}>{DISCIPLINE_LABELS[d]}</option>)}
+            {DESIGN_DISCIPLINES.map((d) => <option key={d} value={d}>{L(DISCIPLINE_LABELS[d])}</option>)}
           </select>
         </Field>
       </div>
@@ -206,33 +208,33 @@ function NewDocument({ projectId, folders, folderId, onClose, onDone }: {
       revision: { id: revId, rev: f.rev.trim() || undefined, notes: f.notes.trim() || undefined },
     });
     if (file) await uploadDesignFile(file, { projectId, entityType: 'design_revision', entityId: revId });
-    toast.success(`${f.doc_no.trim()} registered${file ? ' with its file' : ''} — work in progress until you share it`);
+    toast.success(`${f.doc_no.trim()} ${L("registered")}${file ? ` ${L("with its file")}` : ''} — ${L("work in progress until you share it")}`);
     onDone(id);
   });
   return (
-    <Drawer title="New design document" subtitle="Registered as work in progress (S0): only the author team sees it until it is shared" onClose={onClose}
-      footer={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || !f.folder_id || !f.doc_no.trim() || !f.title.trim()} onClick={save}>{busy && <span className="spinner" />}Save</button></>}>
+    <Drawer title={L("New design document")} subtitle={L("Registered as work in progress (S0): only the author team sees it until it is shared")} onClose={onClose}
+      footer={<><button onClick={onClose}>{L("Cancel")}</button><button className="primary" disabled={busy || !f.folder_id || !f.doc_no.trim() || !f.title.trim()} onClick={save}>{busy && <span className="spinner" />}{L("Save")}</button></>}>
       <ErrorBanner error={error} />
       <div className="form-grid">
-        <Field label="Folder" required>
+        <Field label={L("Folder")} required>
           <select value={f.folder_id} onChange={(e) => setF({ ...f, folder_id: e.target.value })}>
             {folders.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
           </select>
         </Field>
-        <Field label="Document no." required hint="Project-Originator-Zone-Level-Type-Role-Number, or your own scheme">
-          <input value={f.doc_no} onChange={(e) => setF({ ...f, doc_no: e.target.value })} placeholder="PRJ-ARC-ZZ-01-DR-A-1001" />
+        <Field label={L("Document no.")} required hint={L("Project-Originator-Zone-Level-Type-Role-Number, or your own scheme")}>
+          <input value={f.doc_no} onChange={(e) => setF({ ...f, doc_no: e.target.value })} placeholder={L("PRJ-ARC-ZZ-01-DR-A-1001")} />
         </Field>
-        <Field label="Title" required wide><input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="First floor plan" /></Field>
-        <Field label="Type">
+        <Field label={L("Title")} required wide><input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder={L("First floor plan")} /></Field>
+        <Field label={L("Type")}>
           <select value={f.doc_type} onChange={(e) => setF({ ...f, doc_type: e.target.value as DesignDocType })}>
-            {DESIGN_DOC_TYPES.map((t) => <option key={t} value={t}>{DOC_TYPE_LABELS[t]}</option>)}
+            {DESIGN_DOC_TYPES.map((t) => <option key={t} value={t}>{L(DOC_TYPE_LABELS[t])}</option>)}
           </select>
         </Field>
-        <Field label="Originator"><input value={f.originator} onChange={(e) => setF({ ...f, originator: e.target.value })} placeholder="Design firm" /></Field>
-        <Field label="First revision" hint="P01 = preliminary, C01 = construction, or A"><input value={f.rev} onChange={(e) => setF({ ...f, rev: e.target.value })} maxLength={10} /></Field>
-        <Field label="Revision notes" wide><input value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} placeholder="First issue" /></Field>
-        <Field label="Description" wide><textarea rows={2} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
-        <Field label="File" wide hint="PDF or image opens in the viewer; DWG, DXF, IFC, RVT, Office and ZIP are kept for download (max 50 MB)">
+        <Field label={L("Originator")}><input value={f.originator} onChange={(e) => setF({ ...f, originator: e.target.value })} placeholder={L("Design firm")} /></Field>
+        <Field label={L("First revision")} hint={L("P01 = preliminary, C01 = construction, or A")}><input value={f.rev} onChange={(e) => setF({ ...f, rev: e.target.value })} maxLength={10} /></Field>
+        <Field label={L("Revision notes")} wide><input value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} placeholder={L("First issue")} /></Field>
+        <Field label={L("Description")} wide><textarea rows={2} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
+        <Field label={L("File")} wide hint={L("PDF or image opens in the viewer; DWG, DXF, IFC, RVT, Office and ZIP are kept for download (max 50 MB)")}>
           <input type="file" accept={DESIGN_ACCEPT} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
         </Field>
       </div>
@@ -246,18 +248,18 @@ function NewDocument({ projectId, folders, folderId, onClose, onDone }: {
 function MyReviews({ rows }: { rows: Awaited<ReturnType<typeof loadMyReviews>> | undefined }) {
   const nav = useNavigate();
   return (
-    <Card flush title="Reviews waiting for my outcome" sub="Overdue first — open the document to read it, comment and give A / B / C / D">
+    <Card flush title={L("Reviews waiting for my outcome")} sub={L("Overdue first — open the document to read it, comment and give A / B / C / D")}>
       <DataTable rows={rows ?? []} rowKey={(r) => r.step.id} loading={!rows} exportName="my-design-reviews"
         onRowClick={(r) => nav(`/design/doc/${r.review.document_id}#reviews`)}
-        empty={{ title: 'Nothing to review', body: 'When a document is submitted to you for review or approval it appears here and in Approvals.' }}
+        empty={{ title: L("Nothing to review"), body: L("When a document is submitted to you for review or approval it appears here and in Approvals.") }}
         columns={[
-          { key: 'number', label: 'Review', id: true, value: (r) => r.review.number },
-          { key: 'doc', label: 'Document', value: (r) => (r.doc ? `${r.doc.doc_no} rev ${r.doc.current_rev ?? ''} — ${r.doc.title}` : '') },
-          { key: 'purpose', label: 'Purpose', value: (r) => PURPOSE_LABELS[r.review.purpose] },
-          { key: 'mode', label: 'Mode', value: (r) => humanize(r.review.mode) },
-          { key: 'due', label: 'Due', value: (r) => r.step.due_date ?? r.review.due_date ?? '',
+          { key: 'number', label: L("Review"), id: true, value: (r) => r.review.number },
+          { key: 'doc', label: L("Document"), value: (r) => (r.doc ? `${r.doc.doc_no} rev ${r.doc.current_rev ?? ''} — ${r.doc.title}` : '') },
+          { key: 'purpose', label: L("Purpose"), value: (r) => L(PURPOSE_LABELS[r.review.purpose]) },
+          { key: 'mode', label: L("Mode"), value: (r) => humanize(r.review.mode) },
+          { key: 'due', label: L("Due"), value: (r) => r.step.due_date ?? r.review.due_date ?? '',
             render: (r) => { const d = r.step.due_date ?? r.review.due_date; if (!d) return '—'; const x = dueIn(d); return <span className={x.late ? 'danger-text' : ''}>{date(d)} · {x.text}</span>; } },
-          { key: 'submitted', label: 'Submitted', value: (r) => r.review.submitted_at, render: (r) => dateTime(r.review.submitted_at) },
+          { key: 'submitted', label: L("Submitted"), value: (r) => r.review.submitted_at, render: (r) => dateTime(r.review.submitted_at) },
         ]} />
     </Card>
   );
@@ -269,7 +271,7 @@ export function DesignReviewRedirect() {
   const q = useAsync(async () => check(await supabase.from('design_reviews').select('document_id').eq('id', id).maybeSingle()) as { document_id: string } | null, [id], { key: 'design-review-doc' });
   if (q.error) return <div className="page"><ErrorBanner error={q.error} /></div>;
   if (!q.data && q.loading) return <div className="page"><Loading lines={4} /></div>;
-  if (!q.data) return <div className="page"><Empty title="Review not found">It was removed or you no longer have access to it.</Empty></div>;
+  if (!q.data) return <div className="page"><Empty title={L("Review not found")}>{L("It was removed or you no longer have access to it.")}</Empty></div>;
   return <Navigate to={`/design/doc/${q.data.document_id}#reviews`} replace />;
 }
 
@@ -285,7 +287,7 @@ function Transmittals({ projectId, docs, folders, me }: { projectId: string; doc
   const { run } = useBusy();
   const ack = (t: TransmittalRow) => void run(async () => {
     await designRpc('acknowledge_design_transmittal', { id: t.id });
-    toast.success(`${t.number} acknowledged`);
+    toast.success(`${t.number} ${L("acknowledged")}`);
     q.reload();
   });
   const names = q.data?.names ?? new Map<string, PersonName>();
@@ -293,38 +295,38 @@ function Transmittals({ projectId, docs, folders, me }: { projectId: string; doc
   return (
     <>
       <ErrorBanner error={q.error} onRetry={q.reload} />
-      <Card flush title="Transmittals" sub="Formal issue of document revisions to named people, with acknowledgement of receipt"
-        actions={canSend ? <button className="small primary" onClick={() => setSending(true)}><Send size={14} aria-hidden />New transmittal</button> : undefined}>
+      <Card flush title={L("Transmittals")} sub={L("Formal issue of document revisions to named people, with acknowledgement of receipt")}
+        actions={canSend ? <button className="small primary" onClick={() => setSending(true)}><Send size={14} aria-hidden />{L("New transmittal")}</button> : undefined}>
         <DataTable rows={q.data?.rows ?? []} rowKey={(r) => r.id} loading={!q.data} exportName="transmittals" onRowClick={(r) => setOpen(r.id)}
-          empty={{ title: 'No transmittals yet', body: canSend ? 'Send shared or published revisions to the consultant, client or site team.' : 'Transmittals sent to you appear here.' }}
+          empty={{ title: L("No transmittals yet"), body: canSend ? L("Send shared or published revisions to the consultant, client or site team.") : L("Transmittals sent to you appear here.") }}
           columns={[
-            { key: 'number', label: 'No.', id: true },
-            { key: 'subject', label: 'Subject' },
-            { key: 'purpose', label: 'Purpose', value: (r) => PURPOSE_LABELS[r.purpose] },
-            { key: 'items', label: 'Documents', align: 'right', value: (r) => r.items.length },
-            { key: 'to', label: 'To', value: (r) => r.recipients.map((x) => personName(names, x.user_id)).join(', ') },
-            { key: 'ack', label: 'Acknowledged', value: (r) => `${r.recipients.filter((x) => x.acknowledged_at).length}/${r.recipients.length}`,
+            { key: 'number', label: L("No."), id: true },
+            { key: 'subject', label: L("Subject") },
+            { key: 'purpose', label: L("Purpose"), value: (r) => L(PURPOSE_LABELS[r.purpose]) },
+            { key: 'items', label: L("Documents"), align: 'right', value: (r) => r.items.length },
+            { key: 'to', label: L("To"), value: (r) => r.recipients.map((x) => personName(names, x.user_id)).join(', ') },
+            { key: 'ack', label: L("Acknowledged"), value: (r) => `${r.recipients.filter((x) => x.acknowledged_at).length}/${r.recipients.length}`,
               render: (r) => { const n = r.recipients.filter((x) => x.acknowledged_at).length; return <Badge tone={n === r.recipients.length ? 'success' : 'warning'} icon={null} label={`${n}/${r.recipients.length}`} />; } },
-            { key: 'sent', label: 'Sent', value: (r) => r.sent_at, render: (r) => `${dateTime(r.sent_at)} · ${personName(names, r.sent_by)}` },
+            { key: 'sent', label: L("Sent"), value: (r) => r.sent_at, render: (r) => `${dateTime(r.sent_at)} · ${personName(names, r.sent_by)}` },
           ]} />
       </Card>
       {cur && (
-        <Drawer title={`${cur.number} — ${cur.subject}`} subtitle={`${PURPOSE_LABELS[cur.purpose]} · sent ${dateTime(cur.sent_at)} by ${personName(names, cur.sent_by)}`} onClose={() => setOpen(null)}
+        <Drawer title={`${cur.number} — ${cur.subject}`} subtitle={`${L(PURPOSE_LABELS[cur.purpose])} ${L("· sent")} ${dateTime(cur.sent_at)} by ${personName(names, cur.sent_by)}`} onClose={() => setOpen(null)}
           footer={<>
-            <button onClick={() => window.print()}><Printer size={14} aria-hidden />Print</button>
-            {cur.recipients.some((x) => x.user_id === me && !x.acknowledged_at) && <button className="primary" onClick={() => ack(cur)}>Acknowledge receipt</button>}
+            <button onClick={() => window.print()}><Printer size={14} aria-hidden />{L("Print")}</button>
+            {cur.recipients.some((x) => x.user_id === me && !x.acknowledged_at) && <button className="primary" onClick={() => ack(cur)}>{L("Acknowledge receipt")}</button>}
           </>}>
-          <PrintHeader title={`Transmittal ${cur.number}`} />
+          <PrintHeader title={`${L("Transmittal")} ${cur.number}`} />
           <div className="stack tight">
-            {cur.recipient_company && <div><b>To company:</b> {cur.recipient_company}</div>}
+            {cur.recipient_company && <div><b>{L("To company:")}</b> {cur.recipient_company}</div>}
             {cur.message && <p style={{ whiteSpace: 'pre-wrap' }}>{cur.message}</p>}
-            <h4>Documents</h4>
+            <h4>{L("Documents")}</h4>
             <ul>{cur.items.map((i) => {
               const d = docs.find((x) => i.label.startsWith(x.doc_no));
               return <li key={i.revision_id}>{d ? <Link to={`/design/doc/${d.id}`}>{i.label}</Link> : i.label}</li>;
             })}</ul>
-            <h4>Recipients</h4>
-            <ul>{cur.recipients.map((x) => <li key={x.user_id}>{personName(names, x.user_id)} — {x.acknowledged_at ? `acknowledged ${dateTime(x.acknowledged_at)}` : <span className="danger-text">not yet acknowledged</span>}</li>)}</ul>
+            <h4>{L("Recipients")}</h4>
+            <ul>{cur.recipients.map((x) => <li key={x.user_id}>{personName(names, x.user_id)} — {x.acknowledged_at ? `acknowledged ${dateTime(x.acknowledged_at)}` : <span className="danger-text">{L("not yet acknowledged")}</span>}</li>)}</ul>
           </div>
         </Drawer>
       )}
@@ -347,32 +349,32 @@ function NewTransmittal({ projectId, docs, onClose, onDone }: { projectId: strin
       id: crypto.randomUUID(), project_id: projectId, subject: f.subject.trim(), purpose: f.purpose, message: f.message.trim() || null,
       recipient_company: f.recipient_company.trim() || null, revision_ids: docs.filter((d) => picked.has(d.id)).map((d) => d.current_revision_id!), recipients: [...to],
     });
-    toast.success(`${r.number} sent to ${r.recipients} ${Number(r.recipients) === 1 ? 'person' : 'people'}`);
+    toast.success(`${r.number} ${L("sent to")} ${r.recipients} ${Number(r.recipients) === 1 ? L("person") : L("people")}`);
     onDone();
   });
   return (
-    <Drawer size="lg" title="New transmittal" subtitle="The current revision of each document is issued; work-in-progress revisions are shared first" onClose={onClose}
-      footer={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || !f.subject.trim() || !picked.size || !to.size} onClick={send}>{busy && <span className="spinner" />}Send</button></>}>
+    <Drawer size="lg" title={L("New transmittal")} subtitle={L("The current revision of each document is issued; work-in-progress revisions are shared first")} onClose={onClose}
+      footer={<><button onClick={onClose}>{L("Cancel")}</button><button className="primary" disabled={busy || !f.subject.trim() || !picked.size || !to.size} onClick={send}>{busy && <span className="spinner" />}{L("Send")}</button></>}>
       <ErrorBanner error={error} />
       <div className="form-grid">
-        <Field label="Subject" required wide><input value={f.subject} onChange={(e) => setF({ ...f, subject: e.target.value })} placeholder="Structural drawings for construction — Block A" /></Field>
-        <Field label="Purpose">
+        <Field label={L("Subject")} required wide><input value={f.subject} onChange={(e) => setF({ ...f, subject: e.target.value })} placeholder={L("Structural drawings for construction — Block A")} /></Field>
+        <Field label={L("Purpose")}>
           <select value={f.purpose} onChange={(e) => setF({ ...f, purpose: e.target.value as ReviewPurpose })}>
-            {(Object.keys(PURPOSE_LABELS) as ReviewPurpose[]).map((p) => <option key={p} value={p}>{PURPOSE_LABELS[p]}</option>)}
+            {(Object.keys(PURPOSE_LABELS) as ReviewPurpose[]).map((p) => <option key={p} value={p}>{L(PURPOSE_LABELS[p])}</option>)}
           </select>
         </Field>
-        <Field label="To company"><input value={f.recipient_company} onChange={(e) => setF({ ...f, recipient_company: e.target.value })} /></Field>
-        <Field label="Message" wide><textarea rows={3} value={f.message} onChange={(e) => setF({ ...f, message: e.target.value })} /></Field>
+        <Field label={L("To company")}><input value={f.recipient_company} onChange={(e) => setF({ ...f, recipient_company: e.target.value })} /></Field>
+        <Field label={L("Message")} wide><textarea rows={3} value={f.message} onChange={(e) => setF({ ...f, message: e.target.value })} /></Field>
       </div>
-      <h4>Documents ({picked.size})</h4>
+      <h4>{L("Documents (")}{picked.size})</h4>
       <div className="stack tight" style={{ maxHeight: 240, overflow: 'auto' }}>
         {docs.length ? docs.map((d) => (
           <label key={d.id} className="row nowrap"><input type="checkbox" checked={picked.has(d.id)} onChange={() => toggle(picked, setPicked, d.id)} />
-            <span>{d.doc_no} rev {d.current_rev} — {d.title} <span className="muted">({d.current_state ? STATE_LABELS[d.current_state] : ''})</span></span></label>
-        )) : <span className="muted">You have no documents you can issue.</span>}
+            <span>{d.doc_no} rev {d.current_rev} — {d.title} <span className="muted">({d.current_state ? L(STATE_LABELS[d.current_state]) : ''})</span></span></label>
+        )) : <span className="muted">{L("You have no documents you can issue.")}</span>}
       </div>
-      <h4>Recipients ({to.size})</h4>
-      {!first ? <p className="muted">Choose a document first: only people who may view its folder can receive it.</p>
+      <h4>{L("Recipients (")}{to.size})</h4>
+      {!first ? <p className="muted">{L("Choose a document first: only people who may view its folder can receive it.")}</p>
         : !people.data ? <Loading lines={3} /> : (
           <div className="stack tight" style={{ maxHeight: 240, overflow: 'auto' }}>
             {people.data.filter((p) => designCan(p.level, 'view')).map((p) => (
@@ -410,42 +412,42 @@ function Changes({ projectId, docs, me, role }: { projectId: string; docs: Desig
   return (
     <>
       <ErrorBanner error={q.error} onRetry={q.reload} />
-      <Card flush title="Design change register" sub="Proposed design changes with their reason, cost / time impact and decision"
-        actions={canRaise ? <button className="small primary" onClick={() => setAdding(true)}><FilePlus2 size={14} aria-hidden />Propose a change</button> : undefined}>
+      <Card flush title={L("Design change register")} sub={L("Proposed design changes with their reason, cost / time impact and decision")}
+        actions={canRaise ? <button className="small primary" onClick={() => setAdding(true)}><FilePlus2 size={14} aria-hidden />{L("Propose a change")}</button> : undefined}>
         <DataTable rows={q.data?.rows ?? []} rowKey={(r) => r.id} loading={!q.data} exportName="design-changes" onRowClick={(r) => setOpen(r.id)}
-          empty={{ title: 'No design changes', body: 'Record each change to the design — client request, site condition, coordination clash — and its impact.' }}
+          empty={{ title: L("No design changes"), body: L("Record each change to the design — client request, site condition, coordination clash — and its impact.") }}
           columns={[
-            { key: 'number', label: 'No.', id: true },
-            { key: 'title', label: 'Change' },
-            { key: 'origin', label: 'Origin', value: (r) => CHANGE_ORIGIN_LABELS[r.origin] },
-            { key: 'impact', label: 'Impact', value: (r) => [r.cost_impact && 'cost', r.time_impact && 'time'].filter(Boolean).join(' + ') || 'none' },
-            { key: 'docs', label: 'Documents', align: 'right', value: (r) => r.document_ids.length },
-            { key: 'status', label: 'Status', value: (r) => r.status, render: (r) => <Badge tone={CHANGE_TONE[r.status]} icon={null} label={humanize(r.status)} /> },
-            { key: 'raised', label: 'Raised', value: (r) => r.created_at, render: (r) => `${date(r.created_at)} · ${personName(names, r.raised_by)}` },
+            { key: 'number', label: L("No."), id: true },
+            { key: 'title', label: L("Change") },
+            { key: 'origin', label: L("Origin"), value: (r) => L(CHANGE_ORIGIN_LABELS[r.origin]) },
+            { key: 'impact', label: L("Impact"), value: (r) => [r.cost_impact && 'cost', r.time_impact && 'time'].filter(Boolean).join(' + ') || 'none' },
+            { key: 'docs', label: L("Documents"), align: 'right', value: (r) => r.document_ids.length },
+            { key: 'status', label: L("Status"), value: (r) => r.status, render: (r) => <Badge tone={CHANGE_TONE[r.status]} icon={null} label={humanize(r.status)} /> },
+            { key: 'raised', label: L("Raised"), value: (r) => r.created_at, render: (r) => `${date(r.created_at)} · ${personName(names, r.raised_by)}` },
           ]} />
       </Card>
       {cur && (
-        <Drawer title={`${cur.number} — ${cur.title}`} subtitle={`${CHANGE_ORIGIN_LABELS[cur.origin]} · ${humanize(cur.status)}`} onClose={() => setOpen(null)}
+        <Drawer title={`${cur.number} — ${cur.title}`} subtitle={`${L(CHANGE_ORIGIN_LABELS[cur.origin])} · ${humanize(cur.status)}`} onClose={() => setOpen(null)}
           footer={<>
-            {canDecide(cur) && <><button className="danger" onClick={() => setRejecting(cur)}>Reject</button><button className="primary" onClick={() => decide(cur, 'approved')}>Approve</button></>}
-            {cur.status === 'approved' && docs.some((d) => cur.document_ids.includes(d.id) && designCan(d.my_level, 'upload')) && <button className="primary" onClick={() => decide(cur, 'implemented')}>Mark implemented</button>}
-            {cur.status === 'proposed' && cur.raised_by === me && <button onClick={() => decide(cur, 'withdrawn')}>Withdraw</button>}
+            {canDecide(cur) && <><button className="danger" onClick={() => setRejecting(cur)}>{L("Reject")}</button><button className="primary" onClick={() => decide(cur, 'approved')}>{L("Approve")}</button></>}
+            {cur.status === 'approved' && docs.some((d) => cur.document_ids.includes(d.id) && designCan(d.my_level, 'upload')) && <button className="primary" onClick={() => decide(cur, 'implemented')}>{L("Mark implemented")}</button>}
+            {cur.status === 'proposed' && cur.raised_by === me && <button onClick={() => decide(cur, 'withdrawn')}>{L("Withdraw")}</button>}
           </>}>
           <div className="stack tight">
-            {cur.reason && <div><b>Reason:</b> {cur.reason}</div>}
+            {cur.reason && <div><b>{L("Reason:")}</b> {cur.reason}</div>}
             {cur.description && <p style={{ whiteSpace: 'pre-wrap' }}>{cur.description}</p>}
-            <div><b>Cost impact:</b> {cur.cost_impact ? `yes${cur.cost_note ? ` — ${cur.cost_note}` : ''}` : 'no'}</div>
-            <div><b>Time impact:</b> {cur.time_impact ? `yes${cur.time_days ? ` — ${cur.time_days} days` : ''}` : 'no'}</div>
-            <div><b>Raised:</b> {dateTime(cur.created_at)} by {personName(names, cur.raised_by)}</div>
-            {cur.decided_at && <div><b>Decision:</b> {humanize(cur.status)} {dateTime(cur.decided_at)} by {personName(names, cur.decided_by)}{cur.decision_note ? ` — ${cur.decision_note}` : ''}</div>}
-            <h4>Affected documents</h4>
-            <ul>{cur.document_ids.map((id) => { const d = docs.find((x) => x.id === id); return <li key={id}>{d ? <Link to={`/design/doc/${d.id}`}>{d.doc_no} — {d.title}</Link> : 'A document you cannot open'}</li>; })}</ul>
-            {(cur.cost_impact || cur.time_impact) && cur.status === 'approved' && <Banner tone="info">Cost or time impact: raise the variation / EOT claim in Contract administration.</Banner>}
+            <div><b>{L("Cost impact:")}</b> {cur.cost_impact ? `yes${cur.cost_note ? ` — ${cur.cost_note}` : ''}` : 'no'}</div>
+            <div><b>{L("Time impact:")}</b> {cur.time_impact ? `yes${cur.time_days ? ` — ${cur.time_days} days` : ''}` : 'no'}</div>
+            <div><b>{L("Raised:")}</b> {dateTime(cur.created_at)} by {personName(names, cur.raised_by)}</div>
+            {cur.decided_at && <div><b>{L("Decision:")}</b> {humanize(cur.status)} {dateTime(cur.decided_at)} by {personName(names, cur.decided_by)}{cur.decision_note ? ` — ${cur.decision_note}` : ''}</div>}
+            <h4>{L("Affected documents")}</h4>
+            <ul>{cur.document_ids.map((id) => { const d = docs.find((x) => x.id === id); return <li key={id}>{d ? <Link to={`/design/doc/${d.id}`}>{d.doc_no} — {d.title}</Link> : L("A document you cannot open")}</li>; })}</ul>
+            {(cur.cost_impact || cur.time_impact) && cur.status === 'approved' && <Banner tone="info">{L("Cost or time impact: raise the variation / EOT claim in Contract administration.")}</Banner>}
           </div>
         </Drawer>
       )}
-      {rejecting && <ReasonModal title={`Reject ${rejecting.number}`} label="Reason" danger confirm="Reject" onClose={() => setRejecting(null)}
-        onSubmit={async (note) => { await designRpc('decide_design_change', { id: rejecting.id, decision: 'rejected', note }); toast.success(`${rejecting.number} rejected`); setRejecting(null); q.reload(); }} />}
+      {rejecting && <ReasonModal title={`${L("Reject")} ${rejecting.number}`} label={L("Reason")} danger confirm="Reject" onClose={() => setRejecting(null)}
+        onSubmit={async (note) => { await designRpc('decide_design_change', { id: rejecting.id, decision: 'rejected', note }); toast.success(`${rejecting.number} ${L("rejected")}`); setRejecting(null); q.reload(); }} />}
       {adding && <NewChange projectId={projectId} docs={docs} onClose={() => setAdding(false)} onDone={() => { setAdding(false); q.reload(); }} />}
     </>
   );
@@ -461,28 +463,28 @@ function NewChange({ projectId, docs, onClose, onDone }: { projectId: string; do
       origin: f.origin, cost_impact: f.cost_impact, time_impact: f.time_impact, cost_note: f.cost_note.trim() || null,
       time_days: f.time_days ? Number(f.time_days) : null, document_ids: [...picked],
     });
-    toast.success(`${r.number} proposed`);
+    toast.success(`${r.number} ${L("proposed")}`);
     onDone();
   });
   return (
-    <Drawer title="Propose a design change" onClose={onClose}
-      footer={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || !f.title.trim()} onClick={save}>{busy && <span className="spinner" />}Propose</button></>}>
+    <Drawer title={L("Propose a design change")} onClose={onClose}
+      footer={<><button onClick={onClose}>{L("Cancel")}</button><button className="primary" disabled={busy || !f.title.trim()} onClick={save}>{busy && <span className="spinner" />}{L("Propose")}</button></>}>
       <ErrorBanner error={error} />
       <div className="form-grid">
-        <Field label="Change" required wide><input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Move the stair core 600 mm east" /></Field>
-        <Field label="Origin">
+        <Field label={L("Change")} required wide><input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder={L("Move the stair core 600 mm east")} /></Field>
+        <Field label={L("Origin")}>
           <select value={f.origin} onChange={(e) => setF({ ...f, origin: e.target.value as ChangeOrigin })}>
-            {(Object.keys(CHANGE_ORIGIN_LABELS) as ChangeOrigin[]).map((o) => <option key={o} value={o}>{CHANGE_ORIGIN_LABELS[o]}</option>)}
+            {(Object.keys(CHANGE_ORIGIN_LABELS) as ChangeOrigin[]).map((o) => <option key={o} value={o}>{L(CHANGE_ORIGIN_LABELS[o])}</option>)}
           </select>
         </Field>
-        <Field label="Reason" wide><input value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></Field>
-        <Field label="Description" wide><textarea rows={3} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
-        <Field label="Cost impact" check><input type="checkbox" checked={f.cost_impact} onChange={(e) => setF({ ...f, cost_impact: e.target.checked })} /></Field>
-        {f.cost_impact && <Field label="Cost note"><input value={f.cost_note} onChange={(e) => setF({ ...f, cost_note: e.target.value })} placeholder="Extra formwork, ≈ 2 days of crane" /></Field>}
-        <Field label="Time impact" check><input type="checkbox" checked={f.time_impact} onChange={(e) => setF({ ...f, time_impact: e.target.checked })} /></Field>
-        {f.time_impact && <Field label="Days"><input type="number" min={0} max={3650} value={f.time_days} onChange={(e) => setF({ ...f, time_days: e.target.value })} /></Field>}
+        <Field label={L("Reason")} wide><input value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></Field>
+        <Field label={L("Description")} wide><textarea rows={3} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
+        <Field label={L("Cost impact")} check><input type="checkbox" checked={f.cost_impact} onChange={(e) => setF({ ...f, cost_impact: e.target.checked })} /></Field>
+        {f.cost_impact && <Field label={L("Cost note")}><input value={f.cost_note} onChange={(e) => setF({ ...f, cost_note: e.target.value })} placeholder={L("Extra formwork, ≈ 2 days of crane")} /></Field>}
+        <Field label={L("Time impact")} check><input type="checkbox" checked={f.time_impact} onChange={(e) => setF({ ...f, time_impact: e.target.checked })} /></Field>
+        {f.time_impact && <Field label={L("Days")}><input type="number" min={0} max={3650} value={f.time_days} onChange={(e) => setF({ ...f, time_days: e.target.value })} /></Field>}
       </div>
-      <h4>Affected documents</h4>
+      <h4>{L("Affected documents")}</h4>
       <div className="stack tight" style={{ maxHeight: 260, overflow: 'auto' }}>
         {docs.map((d) => (
           <label key={d.id} className="row nowrap"><input type="checkbox" checked={picked.has(d.id)}
@@ -501,17 +503,17 @@ function History({ projectId, docs }: { projectId: string; docs: DesignDocumentR
   const q = useAsync(() => loadProjectActivity(projectId), [projectId], { key: 'design-activity' });
   const byId = useMemo(() => new Map(docs.map((d) => [d.id, d])), [docs]);
   return (
-    <Card flush title="Design history" sub="Every upload, state change, review, comment, transmittal and decision (latest 500)">
+    <Card flush title={L("Design history")} sub={L("Every upload, state change, review, comment, transmittal and decision (latest 500)")}>
       <ErrorBanner error={q.error} onRetry={q.reload} />
       <DataTable rows={q.data?.rows ?? []} rowKey={(r) => r.id} loading={!q.data} exportName="design-history"
-        empty={{ title: 'Nothing yet' }}
+        empty={{ title: L("Nothing yet") }}
         columns={[
-          { key: 'created_at', label: 'When', render: (r) => dateTime(r.created_at) },
-          { key: 'doc', label: 'Document', value: (r) => (r.document_id ? byId.get(r.document_id)?.doc_no ?? '' : ''),
+          { key: 'created_at', label: L("When"), render: (r) => dateTime(r.created_at) },
+          { key: 'doc', label: L("Document"), value: (r) => (r.document_id ? byId.get(r.document_id)?.doc_no ?? '' : ''),
             render: (r) => { const d = r.document_id ? byId.get(r.document_id) : null; return d ? <Link to={`/design/doc/${d.id}`}>{d.doc_no}</Link> : '—'; } },
-          { key: 'action', label: 'Action', value: (r) => humanize(r.action) },
-          { key: 'detail', label: 'Detail', value: (r) => r.detail ?? '' },
-          { key: 'actor', label: 'By', value: (r) => personName(q.data!.names, r.actor) },
+          { key: 'action', label: L("Action"), value: (r) => humanize(r.action) },
+          { key: 'detail', label: L("Detail"), value: (r) => r.detail ?? '' },
+          { key: 'actor', label: L("By"), value: (r) => personName(q.data!.names, r.actor) },
         ]} />
     </Card>
   );

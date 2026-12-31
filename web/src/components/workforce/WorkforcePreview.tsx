@@ -10,11 +10,14 @@ import { date, dateTime, num } from '../../lib/format';
 import { TIME_CARD_STATUS_LABELS, canWorkforce } from '../../lib/contract-workforce';
 import { Badge, Banner, ErrorBanner, Loading, ReasonModal, useBusy } from '../ui';
 import { loadRoster, loadScansOn, loadTimeCard, wfRpc } from './data';
+import { LABOUR_ENTITY_TYPES, LabourPreview } from '../labour/LabourPreview';
 import './workforce.css';
 
+import { L as tx } from '../../lib/i18n';
 interface Props { row: PlanQueueRow; L: Lookups; onDone: (msg: string) => void; onActions: (a: { approve?: () => void; reject?: () => void }) => void }
 
 export function WorkforcePreview(props: Props) {
+  if (LABOUR_ENTITY_TYPES.has(props.row.entity_type)) return <LabourPreview {...props} />;
   return props.row.entity_type === 'time_card' ? <TimeCardPreview {...props} /> : <CertificatePreview {...props} />;
 }
 
@@ -42,20 +45,20 @@ function TimeCardPreview({ row, L, onDone, onActions }: Props) {
     <div className="inbox-preview-body">
       <div className="inbox-preview-head">
         <h2><Link to="/time-cards">{c.number} · {date(c.work_date)} <ExternalLink size={14} aria-hidden /></Link></h2>
-        <div className="meta"><Badge tone={c.status === 'returned' ? 'danger' : 'warning'} label={TIME_CARD_STATUS_LABELS[c.status]} icon={null} /> · recorded by {L.person(c.recorded_by)} {dateTime(c.captured_at ?? c.created_at)}</div>
+        <div className="meta"><Badge tone={c.status === 'returned' ? 'danger' : 'warning'} label={tx(TIME_CARD_STATUS_LABELS[c.status])} icon={null} />{' '}{tx('· recorded by')}{' '}{L.person(c.recorded_by)} {dateTime(c.captured_at ?? c.created_at)}</div>
       </div>
       <ErrorBanner error={error} />
-      {c.return_comment && <Banner tone="warn">Returned: “{c.return_comment}” — open the card to correct it.</Banner>}
-      {c.gps_outside && <Banner tone="warn"><MapPinOff size={14} aria-hidden /> Recorded outside the site boundary — ask why before approving.</Banner>}
-      {!!sq.data && notSeen > 0 && <Banner tone="warn"><ShieldQuestion size={14} aria-hidden /> {notSeen} of {c.lines.length} worker{c.lines.length === 1 ? '' : 's'} not checked at the gate that day.</Banner>}
-      <dl className="kv"><dt>Workers</dt><dd>{c.workers} · {num(c.man_days, 1)} man-days{Number(c.ot_hours) ? ` · ${num(c.ot_hours, 1)} h overtime` : ''}</dd>
-        {c.note && <><dt>Note</dt><dd>{c.note}</dd></>}</dl>
+      {c.return_comment && <Banner tone="warn">{tx('Returned: “')}{c.return_comment}{tx('” — open the card to correct it.')}</Banner>}
+      {c.gps_outside && <Banner tone="warn"><MapPinOff size={14} aria-hidden />{' '}{tx('Recorded outside the site boundary — ask why before approving.')}</Banner>}
+      {!!sq.data && notSeen > 0 && <Banner tone="warn"><ShieldQuestion size={14} aria-hidden /> {notSeen} {tx('of')} {c.lines.length} {tx(c.lines.length === 1 ? 'worker' : 'workers')}{' '}{tx('not checked at the gate that day.')}</Banner>}
+      <dl className="kv"><dt>{tx('Workers')}</dt><dd>{c.workers} · {num(c.man_days, 1)} man-days{Number(c.ot_hours) ? ` · ${num(c.ot_hours, 1)} ${tx('h overtime')}` : ''}</dd>
+        {c.note && <><dt>{tx('Note')}</dt><dd>{c.note}</dd></>}</dl>
       <table className="wf-table wf-lines"><tbody>
         {c.lines.map((l) => <tr key={l.id}><td>{w(l.worker_id)?.badge_no}</td><td>{w(l.worker_id)?.full_name ?? '…'}</td><td>{w(l.worker_id)?.trade_name}</td>
-          <td>{Number(l.day_value) === 1 ? 'Full day' : 'Half day'}</td><td className="num">{Number(l.ot_hours) ? `${num(l.ot_hours, 1)} h OT` : ''}</td>
-          <td>{scanned.has(l.worker_id) ? <span className="muted">At gate</span> : <span className="wf-flag">Not seen</span>}</td></tr>)}
+          <td>{Number(l.day_value) === 1 ? tx('Full day') : tx('Half day')}</td><td className="num">{Number(l.ot_hours) ? `${num(l.ot_hours, 1)} h OT` : ''}</td>
+          <td>{scanned.has(l.worker_id) ? <span className="muted">{tx('At gate')}</span> : <span className="wf-flag">{tx('Not seen')}</span>}</td></tr>)}
       </tbody></table>
-      {ret && <ReasonModal title={`Return ${c.number}`} label="What needs correcting" onClose={() => setRet(false)}
+      {ret && <ReasonModal title={`${tx('Return')} ${c.number}`} label={tx('What needs correcting')} onClose={() => setRet(false)}
         onSubmit={async (comment) => { await wfRpc('time_card_action', { time_card_id: c.id, action: 'return', comment }); setRet(false); onDone(`${c.number} returned`); }} />}
     </div>
   );
@@ -67,12 +70,12 @@ function CertificatePreview({ row, onActions }: Props) {
     <div className="inbox-preview-body">
       <div className="inbox-preview-head">
         <h2><Link to="/workers">{row.title} <ExternalLink size={14} aria-hidden /></Link></h2>
-        <div className="meta">Badge {row.number} · <Badge tone={row.status === 'expired' ? 'danger' : 'warning'} label={row.status === 'expired' ? 'Expired' : 'Expiring'} icon={null} /></div>
+        <div className="meta">{tx('Badge')}{' '}{row.number} · <Badge tone={row.status === 'expired' ? 'danger' : 'warning'} label={row.status === 'expired' ? tx('Expired') : tx('Expiring')} icon={null} /></div>
       </div>
-      <p>Record the renewed certificate (with a photo of it) on the worker register. {row.status === 'expired'
-        ? 'If the trade requires it, the worker is refused at the gate and cannot be booked on a time card until it is renewed.'
-        : 'Once it expires the worker is refused at the gate if the trade requires it.'}</p>
-      <Link className="button" to="/workers">Open the worker register</Link>
+      <p>{tx('Record the renewed certificate (with a photo of it) on the worker register.')}{' '}{row.status === 'expired'
+        ? tx('If the trade requires it, the worker is refused at the gate and cannot be booked on a time card until it is renewed.')
+        : tx('Once it expires the worker is refused at the gate if the trade requires it.')}</p>
+      <Link className="button" to="/workers">{tx('Open the worker register')}</Link>
     </div>
   );
 }

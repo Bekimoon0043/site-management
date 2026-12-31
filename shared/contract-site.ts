@@ -82,22 +82,26 @@ export const permitLive = (w: Pick<WorkPermit, 'status' | 'valid_from' | 'valid_
 // Plant & equipment
 // ---------------------------------------------------------------------------
 export type PlantCategory = 'excavator' | 'loader' | 'crane' | 'mixer' | 'vibrator' | 'generator' | 'truck' | 'pump' | 'compactor' | 'other';
-export type PlantStatus = 'active' | 'under_repair' | 'off_hire';
+export type PlantStatus = 'active' | 'under_repair' | 'service_hold' | 'off_hire';
 export type PlantLogStatus = 'working' | 'idle' | 'breakdown';
 export const PLANT_CATEGORY_LABELS: Record<PlantCategory, string> = {
   excavator: 'Excavator', loader: 'Loader', crane: 'Crane / hoist', mixer: 'Concrete mixer', vibrator: 'Vibrator', generator: 'Generator',
   truck: 'Truck / tipper', pump: 'Pump', compactor: 'Compactor / roller', other: 'Other',
 };
-export const PLANT_STATUS_LABELS: Record<PlantStatus, string> = { active: 'Active', under_repair: 'Under repair', off_hire: 'Off hire / left site' };
+export const PLANT_STATUS_LABELS: Record<PlantStatus, string> = { active: 'Active', under_repair: 'Under repair', service_hold: 'Service hold', off_hire: 'Off hire / left site' };
 export interface PlantItem {
   id: string; project_id: string; code: string; name: string; category: PlantCategory; ownership: 'owned' | 'hired'; supplier: string | null;
   plate_no: string | null; meter_unit: 'hours' | 'km' | 'none'; last_meter: number | null; status: PlantStatus; on_site_from: string | null;
   notes: string | null; created_by: string | null; created_at: string; updated_at: string;
+  /** 20261230000050_plant_equipment.sql */
+  asset_tag?: string | null; specification?: string | null; service_interval_hours?: number | null; service_interval_days?: number | null;
+  last_service_meter?: number | null; last_service_date?: string | null; fuel_norm_lph?: number | null; hold_reason?: string | null;
 }
 export interface PlantLog {
   id: string; project_id: string; plant_id: string; log_date: string; operator_name: string | null; meter_start: number | null; meter_end: number | null;
   hours_worked: number; hours_idle: number; hours_breakdown: number; fuel_litres: number; status: PlantLogStatus; idle_reason: string | null;
   breakdown_note: string | null; work_done: string | null; element_id: string | null; created_by: string; created_at: string; updated_at: string;
+  task_id?: string | null;   // 20261230000050_plant_equipment.sql
 }
 /** public.plant_utilisation(project, from, to) */
 export interface PlantUtilisation {

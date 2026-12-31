@@ -41,6 +41,8 @@
   /* My day: role home with big quick actions (touch-sized, 48 px+) */
   .myday { display: flex; flex-direction: column; gap: var(--sp-4); }
   .myday-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--sp-3); }
+  .myday-stop { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3); border-radius: var(--radius); background: var(--danger-soft); color: var(--danger-on); border: 1px solid currentColor; text-decoration: none; }
+  .myday-stop span { flex: 1; }
   .myday-action { display: flex; align-items: center; gap: var(--sp-3); min-height: 56px; padding: var(--sp-3) var(--sp-4);
     background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); color: var(--text);
     font-weight: var(--fw-semibold); text-decoration: none; }
